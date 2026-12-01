@@ -630,7 +630,7 @@
   .find .svc a.sp { background: #1db954; }
   .find .svc a.ap { background: #fa2d48; }
   .find .svc a.yt { background: #ff0000; }
-  .find .svc button.sh { background: #333a48; }   /* share — neutral ink, not a brand */
+  .find .svc button.sh, .find .svc button.cp { background: #333a48; }   /* share / copy — neutral ink, not a brand */
   .find .svc a:active, .find .svc button:active { filter: brightness(.85); }
   /* Deck picker — Finds rows shrunk to selection size; the tick carries the state */
   .deck-title-in { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--glass-brd); background: var(--card); color: var(--text); font-size: 14px; outline: none; }
@@ -5470,8 +5470,27 @@ const SVC_ICONS = {
   // "catalogs and discovery services": a search link needs no licence, but it can't
   // be evidenced by a document either, and a document is all Apple will accept.
   yt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
-  sh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>'
+  sh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>',
+  cp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
 };
+
+// Copy "Title - Artist" so the user can paste it into the search box of whatever
+// music app they use. Added 2026-12-01 as the stand-in for the Spotify/YouTube links
+// App Review made us remove (see SVC_ICONS.yt): plain text, no brand, no third-party
+// URL, so there is nothing to evidence. Keep it unbranded.
+async function copyFindName(t) {
+  const text = t.title + " - " + t.artist;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+  if (!ok) {   // older WebKit / no clipboard permission: the textarea fallback
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove();
+    } catch (_) {}
+  }
+  toast(ok ? "Copied “" + text + "” — paste it in any music app" : "Couldn't copy the song name");
+}
 
 // Share a Find anywhere (iMessage, WhatsApp, whatever the phone offers). The link is
 // the exact Apple Music page when we can verify it (plays a preview for anyone) and
@@ -5558,8 +5577,10 @@ function updateFinds() {
       '<button class="mini rm" title="Remove from Finds" aria-label="Remove from Finds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
       '<div class="svc">' +
         '<a class="ap" href="' + ap + '" target="_blank" rel="noopener" title="Open in Apple Music" aria-label="Apple Music">' + SVC_ICONS.ap + '</a>' +
+        '<button class="cp" title="Copy song name" aria-label="Copy song name">' + SVC_ICONS.cp + '</button>' +
         '<button class="sh" title="Share this song" aria-label="Share">' + SVC_ICONS.sh + '</button>' +
       '</div>';
+    row.querySelector(".cp").onclick = () => copyFindName(t);
     row.querySelector(".sh").onclick = () => shareFind(t);
     row.querySelector(".mini").onclick = async () => {
       const owner = radioOn ? (radioList[radioIdx] && radioList[radioIdx].id) : findsPlayingId;
