@@ -4633,9 +4633,9 @@ function showScreen(name) {
   if (name !== "discover" && name !== "deckmode") {
     if (!radioOn) audio.pause();                    // Finds radio keeps playing across these tabs
   } else if (name === "discover") {
-    // If Finds owned the audio (radio OR a single tapped song), reload the deck's own
-    // track — resuming would keep the Finds song playing under the card's slider.
-    const findsOwned = radioOn || findsPlayingId != null;
+    // If anything else owned the audio (Finds radio, a tapped Find, or a friend's deck),
+    // reload the card's own track: resuming would play that other song under the card.
+    const findsOwned = radioOn || findsPlayingId != null || audio.src !== discoverSrc;
     findsPlayingId = null;
     if (radioOn) radioStop();
     if (state.current) { if (findsOwned) playTrack(state.current); else safePlay(); }
@@ -5050,11 +5050,13 @@ function ensureHot(track) {
 }
 function showBestTag() { const card = deck.querySelector(".card:not(.ghost)"); const tag = card && card.querySelector(".besttag"); if (tag) tag.classList.add("show"); }
 
+var discoverSrc = "";   // what the Discover card last loaded, to tell it apart from a friend deck's song
 function playTrack(track) {
   const token = ++audioToken;
   audio.onloadedmetadata = null;
   audio.loop = true;                                // keep the preview looping so it never dies mid-listen
   audio.src = track.preview;
+  discoverSrc = audio.src;
   try { audio.currentTime = 0; } catch (_) {}
   renderWave(track);
   renderHotMark(track);                             // clears the previous song's marker
