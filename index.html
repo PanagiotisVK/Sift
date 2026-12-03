@@ -880,6 +880,21 @@
   .gsheet-x { background: rgba(255,255,255,.08); border: 0; color: var(--text); width: 30px; height: 30px; border-radius: 50%; font-size: 13px; cursor: pointer; line-height: 1; }
   .gsheet-sub { color: var(--muted); font-size: 12.5px; margin: 6px 0 14px; line-height: 1.4; }
   .gsheet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Pass it on (1.2): the paper plane on the card, and the friend sheet it opens */
+  .card .pass-btn { position: absolute; bottom: 24px; right: 16px; z-index: 5; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(9,9,11,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .card .pass-btn svg { width: 19px; height: 19px; margin: 1px 1px 0 0; }
+  .card .pass-btn:active { transform: scale(.92); }
+  .card.has-pass .meta { padding-right: 64px; }   /* long titles stop short of the plane */
+  .pass-song { display: flex; align-items: center; gap: 12px; margin: 10px 0 14px; }
+  .pass-song img { width: 48px; height: 48px; border-radius: var(--r-sm); object-fit: cover; flex-shrink: 0; }
+  .pass-song b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pass-song small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pass-song > div { min-width: 0; }
+  .dsend-row .pass-why { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dsend-row.best { border-color: rgba(255,255,255,.4); }
+  .dsend-row.best .pass-why { color: var(--text); }
+  .pass-empty { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 4px 0 12px; }
+  .pass-link { width: 100%; margin-top: 4px; }
   /* Shef's Cookbook — saved tastes ("recipes") at the top of the Tune sheet */
   .cb { margin: 14px 0 16px; padding: 14px; border: 1px solid var(--glass-brd); border-radius: var(--r-md); background: var(--card); }
   .cb-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 15px; color: #fff; }
@@ -1939,6 +1954,17 @@
       <input id="gsGenreSearch" class="genre-search" placeholder="Search genres…" autocomplete="off" style="margin-bottom:10px;" />
       <div class="famrow" id="gsFamRow"></div>
       <div class="gsheet-chips" id="genreSheetChips"></div>
+    </div>
+  </div>
+
+  <!-- Pass it on (1.2): the song on the card, straight to friends. A one-song deck
+       under the hood, so it lands in their "Decks for you" like any other. -->
+  <div class="gsheet-ov" id="passSheet" style="display:none;">
+    <div class="gsheet">
+      <div class="gsheet-head"><span>Pass it to…</span><button class="gsheet-x" id="passSheetX" aria-label="Close">✕</button></div>
+      <div class="pass-song" id="passSong"></div>
+      <div id="passList"></div>
+      <button class="btn-mini ghost pass-link" id="passLink">Send as a link instead</button>
     </div>
   </div>
 
@@ -4585,8 +4611,16 @@ function renderCard(track) {
     '<span class="reason">' + esc(track.reason || "Discovery") + '<span class="reason-go">›</span></span>' +
     '<span class="besttag">🔥 best part</span>' +
     '<h2 class="title">' + esc(track.title) + '</h2>' +
-    '<p class="artist">' + esc(track.artist) + '<span class="artist-go">›</span></p></div>';
+    '<p class="artist">' + esc(track.artist) + '<span class="artist-go">›</span></p></div>' +
+    (SB && me_profile ? '<button class="pass-btn" aria-label="Pass this song to a friend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5 10.6 13.4"/><path d="M21.5 2.5l-7 19-3.9-8.1-8.1-3.9z"/></svg></button>' : "");
   deck.appendChild(card);
+  const pEl = card.querySelector(".pass-btn");
+  if (pEl) {
+    card.classList.add("has-pass");
+    // A tap, never the start of a swipe: the card's drag listens for pointerdown.
+    pEl.addEventListener("pointerdown", e => e.stopPropagation());
+    pEl.addEventListener("click", e => { e.stopPropagation(); openPassSheet(); });
+  }
   attachDrag(card);
   card.querySelector(".art").addEventListener("click", () => safePlay());
   const aEl = card.querySelector(".artist");
@@ -5531,6 +5565,91 @@ async function cookRecipe(id) {
   save();
   next();
 }
+
+/* ---------- Pass it on (1.2) — send the song on the card to friends ----------
+   One deck per song per sheet opening, sent to every friend you tap. Friends are
+   ordered by how likely they are to love it, from the taste summary their profile
+   already publishes (top artists, top genres) against this artist's tags. */
+let _pass = null;   // { trackId, deckId } — the one-song deck made for this song
+function passScore(t, p) {
+  const arts = (p.top_artists || []).map(x => String(x).toLowerCase());
+  const gensRaw = p.top_genres || [], gens = gensRaw.map(x => String(x).toLowerCase());
+  let score = 0, why = "";
+  if (t.artist && arts.includes(t.artist.toLowerCase())) { score += 3; why = "loves " + t.artist; }
+  const tags = tagsOf(t.artistId).map(x => String(x).toLowerCase());
+  if (t.genre) tags.push(String(t.genre).toLowerCase());
+  const gi = gens.findIndex(g => g && tags.some(x => x === g || x.includes(g) || g.includes(x)));
+  if (gi >= 0) { score += gi === 0 ? 2 : 1; if (!why) why = "into " + gensRaw[gi]; }
+  return { score, why };
+}
+async function passDeck(t) {
+  if (_pass && _pass.trackId === t.id) return _pass.deckId;
+  const track = { id: t.id, title: t.title, artist: t.artist, cover: t.cover, preview: t.preview };
+  // The title is generated, never typed, so nothing user-written reaches the friend.
+  const { data, error } = await SB.from("decks").insert({ owner: me_profile.id, title: "A song from @" + me_profile.username, tracks: [track] }).select().single();
+  if (error) throw error;
+  _pass = { trackId: t.id, deckId: data.id };
+  bumpUsage("decks_sent");
+  return data.id;
+}
+async function openPassSheet() {
+  const t = state.current;
+  if (!t || !SB || !me_profile) return;
+  document.getElementById("passSong").innerHTML = (t.cover ? '<img src="' + esc(t.cover) + '" alt="" />' : "") +
+    '<div><b>' + esc(t.title) + '</b><small>' + esc(t.artist) + '</small></div>';
+  const list = document.getElementById("passList");
+  list.innerHTML = '<div class="pass-empty">Finding your friends…</div>';
+  document.getElementById("passSheet").style.display = "flex";
+  const friends = await myFriends();
+  if (state.current !== t) return;   // swiped on while loading
+  if (!friends.length) {
+    list.innerHTML = '<div class="pass-empty">Add friends on the Friends tab and you can pass them songs straight from here. Or send this one as a link.</div>';
+    return;
+  }
+  // Their taste summaries, for the ordering. A failed read just means no ordering.
+  let taste = {};
+  try {
+    const { data } = await SB.from("profiles").select("id,top_genres,top_artists").in("id", friends.map(f => f.id));
+    (data || []).forEach(r => { taste[r.id] = r; });
+  } catch (_) {}
+  const ranked = friends.map(p => Object.assign({ p }, passScore(t, taste[p.id] || {})))
+    .sort((a, b) => b.score - a.score || String(a.p.username).localeCompare(String(b.p.username)));
+  list.innerHTML = "";
+  ranked.forEach((f, i) => {
+    const best = i === 0 && f.score > 0;
+    const row = document.createElement("div");
+    row.className = "dsend-row" + (best ? " best" : "");
+    const why = best ? ("would love this · " + f.why) : f.why;
+    row.innerHTML = avatarHtml(f.p, "dsend-av") +
+      '<div class="dsend-n">@' + esc(f.p.username || "?") + (why ? '<span class="pass-why">' + esc(why) + "</span>" : "") +
+      '</div><button class="btn-mini">Send</button>';
+    const btn = row.querySelector("button");
+    btn.onclick = async () => {
+      if (btn.classList.contains("sent")) return;
+      btn.textContent = "…";
+      try {
+        const deckId = await passDeck(t);
+        const { error } = await SB.from("deck_sends").insert({ deck_id: deckId, sender: me_profile.id, recipient: f.p.id });
+        if (error && !/duplicate|23505/i.test((error.message || "") + (error.code || ""))) throw error;
+        btn.textContent = "Sent ✓"; btn.classList.add("sent");
+      } catch (e) {
+        btn.textContent = "Send";
+        toast("Couldn't send. Check your connection.");
+      }
+    };
+    list.appendChild(row);
+  });
+}
+function closePassSheet() { document.getElementById("passSheet").style.display = "none"; }
+document.getElementById("passSheetX").onclick = closePassSheet;
+document.getElementById("passSheet").onclick = e => { if (e.target.id === "passSheet") closePassSheet(); };
+document.getElementById("passLink").onclick = async () => {
+  const t = state.current;
+  if (!t || !SB || !me_profile) return;
+  try { const id = await passDeck(t); shareDeck(WEB_URL + "?deck=" + id, 1); }
+  catch (_) { toast("Couldn't make a link. Check your connection."); }
+};
+attachSheetDrag("passSheet", closePassSheet);
 
 /* ---------- Why this song? — the honest answer, from the data Sift actually used ---------- */
 function openWhySheet() {
@@ -7077,7 +7196,7 @@ async function renderDeckInbox() {
       const d = dmap[s.deck_id]; if (!d) return;
       const row = document.createElement("div"); row.className = "inbox-row";
       row.innerHTML = '<div class="inbox-ic">🎁</div><div class="inbox-body"><b>@' + esc(nmap[s.sender] || "someone") + '</b> sent you “' + esc(d.title || "a deck") + '”' +
-        '<div class="inbox-sub">' + ((d.tracks || []).length) + ' songs · ' + timeAgo(s.created_at) + '</div></div><button class="btn-mini">Swipe it</button>';
+        '<div class="inbox-sub">' + ((d.tracks || []).length) + ((d.tracks || []).length === 1 ? ' song · ' : ' songs · ') + timeAgo(s.created_at) + '</div></div><button class="btn-mini">Swipe it</button>';
       row.querySelector("button").onclick = async () => {
         try { await SB.from("deck_sends").update({ opened: true }).eq("id", s.id); } catch (_) {}
         openDeck(s.deck_id);
@@ -7087,7 +7206,8 @@ async function renderDeckInbox() {
   } catch (e) { wrap.innerHTML = ""; /* deck_sends table not provisioned yet — inbox stays silent */ }
 }
 async function shareDeck(link, n) {
-  const text = "I made you a deck of " + n + " songs on Sift 🎧 — swipe through and tell me which you love:";
+  const text = n === 1 ? "Found this on Sift and thought of you 🎧 Have a listen:"
+    : "I made you a deck of " + n + " songs on Sift 🎧 — swipe through and tell me which you love:";
   try {
     if (navigator.share) await navigator.share({ title: "Sift deck", text, url: link });
     else { await navigator.clipboard.writeText(text + " " + link); toast("Deck link copied!"); }
@@ -7109,7 +7229,7 @@ async function renderMyDecks() {
       const link = WEB_URL + "?deck=" + d.id;
       const nT = d.tracks ? d.tracks.length : 0;
       const el = document.createElement("div"); el.className = "deckrow";
-      el.innerHTML = '<div class="dr-meta"><div class="dr-t">' + esc(d.title || "Deck") + '</div><div class="dr-s">' + nT + ' songs · ' + swipers + (swipers === 1 ? ' friend swiped' : ' friends swiped') + (totalLoves ? ' · ' + totalLoves + ' ♥' : '') + '</div></div><button class="btn-mini ghost dr-share">Share</button>';
+      el.innerHTML = '<div class="dr-meta"><div class="dr-t">' + esc(d.title || "Deck") + '</div><div class="dr-s">' + nT + (nT === 1 ? ' song · ' : ' songs · ') + swipers + (swipers === 1 ? ' friend swiped' : ' friends swiped') + (totalLoves ? ' · ' + totalLoves + ' ♥' : '') + '</div></div><button class="btn-mini ghost dr-share">Share</button>';
       el.querySelector(".dr-share").onclick = () => shareDeck(link, nT);
       if (res.length) {
         const det = document.createElement("div"); det.className = "dr-det";
