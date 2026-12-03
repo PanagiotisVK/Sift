@@ -23,7 +23,7 @@ WHAT THE CODE DOES (already written, commit below)
 
 
 [x] STEP 1. Make a Sign in with Apple key - DONE 25 Sep by Claude.
-    Key ID VC236BSWG7, file ~/Downloads/AuthKey_VC236BSWG7.p8
+    Key ID VC236BSWG7, file ~/Documents/Keys/AuthKey_VC236BSWG7.p8
 ======================================================================
     Certificates, Identifiers & Profiles -> Keys -> blue (+)
     [ ] Key Name: Sift Sign in with Apple
@@ -45,7 +45,7 @@ WHAT THE CODE DOES (already written, commit below)
 ======================================================================
     Claude can't read key files, so YOU run the command that sends the key
     to Supabase. It looks like:
-        ! npx supabase secrets set --project-ref dqteepkjhnlidjireelt APPLE_SIWA_KEY_ID=VC236BSWG7 APPLE_SIWA_PRIVATE_KEY="$(cat ~/Downloads/AuthKey_VC236BSWG7.p8)"
+        ! npx supabase secrets set --project-ref dqteepkjhnlidjireelt APPLE_SIWA_KEY_ID=VC236BSWG7 APPLE_SIWA_PRIVATE_KEY="$(cat ~/Documents/Keys/AuthKey_VC236BSWG7.p8)"
     Then move the .p8 somewhere safe (not Downloads), e.g. a password manager.
 
 
