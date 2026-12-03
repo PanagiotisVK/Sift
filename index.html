@@ -7964,7 +7964,7 @@ function renderDmCard(track) {
     '<div class="progress" id="dmProg"></div><div class="tint"></div>' +
     '<div class="stamp love">🔥 love</div><div class="stamp nope">nope</div><div class="stamp heard">heard it</div>' +
     '<div class="art" style="background-image:url(\'' + (track.cover || "") + '\')"></div>' +
-    '<div class="dm-hint" id="dmHint">▶ Tap to play</div>' +
+    '<div class="dm-hint" id="dmHint" style="display:none">▶ Tap to play</div>' +   // only shown if the song is paused or iOS blocked it
     '<div class="meta"><h2 class="title">' + esc(track.title) + '</h2><p class="artist">' + esc(track.artist) + '</p></div>';
   dmDeck.appendChild(card);
   attachDeckDrag(card);
@@ -7976,10 +7976,13 @@ async function playDm(track) {
   const token = ++audioToken;
   const url = await resolvePreview(track);
   if (token !== audioToken) return;                 // a newer card took over while we fetched
-  audio.onloadedmetadata = null; audio.loop = true; audio.src = url;
-  try { audio.currentTime = 0; } catch (_) {}
+  audio.onloadedmetadata = null; audio.loop = true;
+  if (audio.src !== url) { audio.src = url; try { audio.currentTime = 0; } catch (_) {} }   // the first song is already loading from "Start swiping"
   const applyHot = () => { if (token !== audioToken) return; const h = hotStarts[track.id]; if (h && h > 1.5 && audio.currentTime < 2.5) { try { audio.currentTime = h; } catch (_) {} } };
   audio.onloadedmetadata = applyHot; safePlay();
+  // Each song starts by itself. Only if it still hasn't started a few seconds later
+  // (iOS refused, or a very slow network) does the card ask for a tap.
+  setTimeout(() => { if (token === audioToken && audio.paused && dmCurrent === track) { const h = document.getElementById("dmHint"); if (h) h.style.display = ""; } }, 3000);
   ensureHot(track).then(applyHot);
   if (dmQueue[0]) resolvePreview(dmQueue[0]).then(() => ensureHot(dmQueue[0])); // warm the next song
 }
