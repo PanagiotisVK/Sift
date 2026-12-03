@@ -7475,6 +7475,13 @@ async function runPushTap(d) {
     if (ok) { btn.textContent = "Added ✓"; setTimeout(closeAddSheet, 1400); }
     else btn.disabled = false;
   };
+  // The App Store app before 1.1 doesn't know siftmusic:// links. If the page is still
+  // showing a moment after the tap, the app didn't open: say what to do instead.
+  document.getElementById("addOpenApp").addEventListener("click", () => {
+    setTimeout(() => {
+      if (!document.hidden) acctMsg("addSheetMsg", "Didn't open? Update Sift from the App Store, then tap the link again. Or add @" + addTarget + " by username in the Friends tab.");
+    }, 1800);
+  });
   document.getElementById("pushSheetX").onclick = closePushSheet;
   document.getElementById("pushNo").onclick = closePushSheet;
   document.getElementById("pushSheet").onclick = e => { if (e.target.id === "pushSheet") closePushSheet(); };
