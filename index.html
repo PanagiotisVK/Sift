@@ -818,6 +818,20 @@
   .dm-loved .dl-a { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dm-loved .dl-heart { color: var(--love); font-size: 16px; }
   .dm-end-note { color: var(--muted); font-size: 13px; margin-top: 16px; }
+  /* 1.2: react to a song a friend sent — a fixed set, never typed text (Guideline 1.2) */
+  .dm-loved .dl-react { display: flex; gap: 2px; flex-shrink: 0; }
+  .dm-loved .dl-react button { border: 0; background: transparent; font-size: 18px; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; opacity: .45; filter: grayscale(.6); padding: 0; }
+  .dm-loved .dl-react button.on { opacity: 1; filter: none; background: rgba(255,255,255,.12); }
+  .dm-end-new { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  /* 1.2: "Put on" — who you've put onto new music, and who put you on */
+  .puton { margin-top: 18px; padding: 14px; border: 1px solid var(--glass-brd); border-radius: var(--r-md); background: var(--card); }
+  .puton-big { font-size: 15px; color: var(--text); line-height: 1.4; }
+  .puton-big b { font-size: 22px; }
+  .puton-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .puton-chip { font-size: 12.5px; padding: 6px 10px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text); }
+  .puton-chip b { margin-left: 4px; }
+  .puton-lbl { color: var(--muted); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; margin-top: 14px; }
+  .dr-friend .dr-react { margin-left: 2px; }
   /* Bottom tab bar — flat, edge-to-edge, native iOS/Spotify style */
   .tabbar { display: flex; background: rgba(10,10,12,.86); border-top: 1px solid var(--glass-brd); margin: 0; padding: 8px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 5; }
   .tab { flex: 1; background: transparent; border: 0; color: var(--faint); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; padding: 2px 0; transition: color .15s; }
@@ -1745,6 +1759,7 @@
         <div class="acct-sub">Pick Finds to bundle into a deck and send it to a friend to swipe through — you'll see which ones they loved.</div>
         <button class="btn-mini" id="btnCreateDeck" style="margin-top:10px;">Pick songs for a deck</button>
         <div class="acct-msg" id="deckMsg"></div>
+        <div id="putOn"></div>
         <div id="myDecks"></div>
       </div>
       <button class="btn-primary" id="btnInvite" style="margin-top:18px;">Invite a friend to Sift</button>
@@ -1886,6 +1901,7 @@
         <div class="dock">
           <div class="controls">
             <div class="ctrl-wrap"><button class="ctrl big nope" id="dmNope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="ctrl-label">Nope</div></div>
+            <div class="ctrl-wrap"><button class="ctrl small heard" id="dmHeard" aria-label="Heard it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7.2v4.8l3.4 2.1"/></svg></button><div class="ctrl-label">Heard it</div></div>
             <div class="ctrl-wrap"><button class="ctrl small replay" id="dmPlay"></button><div class="ctrl-label">Play</div></div>
             <div class="ctrl-wrap"><button class="ctrl big love" id="dmLove"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button><div class="ctrl-label">Love</div></div>
           </div>
@@ -7067,6 +7083,10 @@ window._refreshSocial = function () { if (SB && me_session && me_profile) { sync
    their loves back). Reuses the same audio + "best part" engine.
    ============================================================ */
 let dmQueue = [], dmLoved = [], dmDeckMeta = null, dmCurrent = null, dmIndex = 0, dmTotal = 0, dmSender = "A friend";
+// 1.2: songs the swiper already knew (ids), and their reactions { trackId: emoji }.
+// Both go back to the sender with the loves, so "you put them on" counts only new songs.
+let dmHeard = [], dmReact = {};
+const REACTIONS = ["🔥", "🤯", "😍", "🫡"];
 
 // --- Sender: pick songs, create + share + see results ---
 // The deck used to auto-grab the latest 12 Finds; now a picker sheet lets you choose.
@@ -7220,7 +7240,9 @@ async function renderMyDecks() {
     const { data: decks } = await SB.from("decks").select("id,title,tracks,created_at").eq("owner", me_session.user.id).order("created_at", { ascending: false });
     if (!decks || !decks.length) { wrap.innerHTML = ""; return; }
     const ids = decks.map(d => d.id);
-    const { data: results } = await SB.from("deck_results").select("deck_id,swiper_name,loved").in("deck_id", ids);
+    let { data: results, error: rErr } = await SB.from("deck_results").select("deck_id,swiper_name,loved,heard,reactions").in("deck_id", ids);
+    if (rErr) ({ data: results } = await SB.from("deck_results").select("deck_id,swiper_name,loved").in("deck_id", ids));   // before the 1.2 columns exist
+    renderPutOn(results || []);
     const byDeck = {}; (results || []).forEach(r => { (byDeck[r.deck_id] = byDeck[r.deck_id] || []).push(r); });
     wrap.innerHTML = '<div class="acct-title" style="margin-top:18px;">Decks you sent</div>';
     decks.forEach(d => {
@@ -7234,14 +7256,53 @@ async function renderMyDecks() {
       if (res.length) {
         const det = document.createElement("div"); det.className = "dr-det";
         det.innerHTML = res.map(r => {
-          const loved = (r.loved || []);
-          return '<div class="dr-friend"><b>@' + esc(r.swiper_name || "someone") + '</b> loved ' + loved.length + (loved.length ? ': ' + loved.map(x => esc(x.title)).join(", ") : '') + '</div>';
+          const loved = (r.loved || []), knew = (r.heard || []).length, re = r.reactions || {};
+          // Only ever render an emoji from the fixed set: the column is the swiper's to write.
+          const rx = id => REACTIONS.includes(re[id]) ? '<span class="dr-react">' + re[id] + '</span>' : "";
+          return '<div class="dr-friend"><b>@' + esc(r.swiper_name || "someone") + '</b> loved ' + loved.length +
+            (loved.length ? ': ' + loved.map(x => esc(x.title) + rx(x.id)).join(", ") : '') +
+            (knew ? ' · knew ' + knew : '') + '</div>';
         }).join("");
         el.appendChild(det);
       }
       wrap.appendChild(el);
     });
   } catch (e) { /* offline */ }
+}
+/* ---------- Put on (1.2) — discovery as credit between friends ----------
+   Out: songs friends loved from decks you sent (a love is a new song: knowing it is
+   its own verdict now). In: songs you loved from decks friends sent you. Both come
+   from rows RLS already lets you read: results on your decks, and your own results. */
+async function renderPutOn(myDeckResults) {
+  const box = document.getElementById("putOn");
+  if (!box || !SB || !me_session) return;
+  const out = {};
+  (myDeckResults || []).forEach(r => {
+    const n = (r.loved || []).length;
+    if (n && r.swiper_name) out[r.swiper_name] = (out[r.swiper_name] || 0) + n;
+  });
+  const inn = {};
+  try {
+    const { data: mine } = await SB.from("deck_results").select("deck_id,loved").eq("swiper", me_session.user.id);
+    const got = (mine || []).filter(r => (r.loved || []).length);
+    if (got.length) {
+      const { data: ds } = await SB.from("decks").select("id,owner").in("id", got.map(r => r.deck_id));
+      const owner = {}; (ds || []).forEach(d => { owner[d.id] = d.owner; });
+      const ownerIds = [...new Set(Object.values(owner))].filter(id => id && id !== me_session.user.id);
+      const { data: ps } = ownerIds.length ? await SB.from("profiles").select("id,username").in("id", ownerIds) : { data: [] };
+      const uname = {}; (ps || []).forEach(p => { uname[p.id] = p.username; });
+      got.forEach(r => { const u = uname[owner[r.deck_id]]; if (u) inn[u] = (inn[u] || 0) + r.loved.length; });
+    }
+  } catch (_) {}
+  const total = Object.values(out).reduce((a, b) => a + b, 0);
+  const chips = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    .map(([u, n]) => '<span class="puton-chip">@' + esc(u) + '<b>' + n + '</b></span>').join("");
+  if (!total && !Object.keys(inn).length) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="puton">' +
+    (total ? '<div class="puton-big">🎧 You\'ve put friends onto <b>' + total + '</b> new ' + (total === 1 ? "song" : "songs") + '</div><div class="puton-row">' + chips(out) + '</div>'
+           : '<div class="puton-big">🎧 Send a friend a song they\'ve never heard</div>') +
+    (Object.keys(inn).length ? '<div class="puton-lbl">Your crate diggers</div><div class="puton-row">' + chips(inn) + '</div>' : '') +
+    '</div>';
 }
 
 // --- "Swipe their taste": a friend's recent Finds as an instant in-app deck.
@@ -7255,7 +7316,7 @@ function startTasteSwipe(p, fresh) {
   findsPlayingId = null; artistPlayingId = null;
   audio.pause();
   dmQueue = q.map(t => Object.assign({}, t));       // copies — never mutate the profile data
-  dmTotal = dmQueue.length; dmIndex = 0; dmLoved = [];
+  dmTotal = dmQueue.length; dmIndex = 0; dmLoved = []; dmHeard = []; dmReact = {};
   dmSender = "@" + (p.username || "friend");
   document.getElementById("dmIntroTitle").textContent = dmSender + "'s recent taste";
   document.getElementById("dmIntroSub").textContent = dmTotal + (dmTotal === 1 ? " song" : " songs") + " they loved lately";
@@ -7295,7 +7356,7 @@ async function openDeck(deckId) {
     document.getElementById("dmIntroBack").style.display = "none";
     document.getElementById("dmClose").style.display = "none";
     dmQueue = deck.tracks.filter(t => t && (t.id || t.preview)).slice();
-    dmTotal = dmQueue.length; dmIndex = 0; dmLoved = [];
+    dmTotal = dmQueue.length; dmIndex = 0; dmLoved = []; dmHeard = []; dmReact = {};
     dmSender = "A friend";
     try { const { data: op } = await SB.from("profiles").select("username").eq("id", deck.owner).maybeSingle(); if (op && op.username) dmSender = "@" + op.username; } catch (_) {}
     document.getElementById("dmIntroTitle").textContent = dmSender + " sent you a deck";
@@ -7334,6 +7395,7 @@ function updateDmBars() {
 function showDmBurst(kind) {
   const burst = document.getElementById("dmBurst"); if (!burst) return;
   if (kind === "love") { burst.textContent = "🔥 " + pick(LOVE_REMARKS); burst.style.color = "var(--love)"; }
+  else if (kind === "heard") { burst.textContent = "Knew it"; burst.style.color = "var(--heard)"; }
   else { burst.textContent = pick(NOPE_REMARKS); burst.style.color = "var(--nope)"; }
   burst.classList.remove("show"); void burst.offsetWidth; burst.classList.add("show");
 }
@@ -7357,7 +7419,7 @@ function renderDmCard(track) {
   const card = document.createElement("div"); card.className = "card";
   card.innerHTML =
     '<div class="progress" id="dmProg"></div><div class="tint"></div>' +
-    '<div class="stamp love">🔥 love</div><div class="stamp nope">nope</div>' +
+    '<div class="stamp love">🔥 love</div><div class="stamp nope">nope</div><div class="stamp heard">heard it</div>' +
     '<div class="art" style="background-image:url(\'' + (track.cover || "") + '\')"></div>' +
     '<div class="dm-hint" id="dmHint">▶ Tap to play</div>' +
     '<div class="meta"><h2 class="title">' + esc(track.title) + '</h2><p class="artist">' + esc(track.artist) + '</p></div>';
@@ -7382,12 +7444,13 @@ function dmDecide(kind, kin) {
   if (!dmCurrent) return;
   if (kind === "love") Haptic.love(); else Haptic.drop();
   showDmBurst(kind);
+  if (kind === "heard" && dmCurrent.id) { dmHeard.push(dmCurrent.id); state.knownIds.add(dmCurrent.id); }   // you know it — Discover won't serve it either
   // friend mode keeps the whole track (it's headed for your Finds); deck results stay slim
   if (kind === "love") dmLoved.push(dmFriendMode ? dmCurrent : { id: dmCurrent.id, title: dmCurrent.title, artist: dmCurrent.artist, cover: dmCurrent.cover });
   if (dmFriendMode && dmCurrent.id) state.knownIds.add(dmCurrent.id); // seen either way — won't resurface on Discover or next taste-swipe
   const card = document.getElementById("dmDeck").querySelector(".card:not(.ghost)");
   if (!card) { dmNext(); return; }
-  let x = kind === "love" ? 650 : -650, y = 60, rot = kind === "love" ? 25 : -25;
+  let x = kind === "love" ? 650 : kind === "heard" ? 0 : -650, y = kind === "heard" ? -750 : 60, rot = kind === "love" ? 25 : kind === "heard" ? 0 : -25;
   if (kin && (Math.abs(kin.vx) > 0.05 || Math.abs(kin.vy) > 0.05)) {
     x = kin.dx + kin.vx * 150; y = kin.dy + kin.vy * 150;
     const mag = Math.hypot(x, y) || 1; if (mag < 750) { x = x / mag * 750; y = y / mag * 750; }
@@ -7399,9 +7462,9 @@ function dmDecide(kind, kin) {
   setTimeout(dmNext, 250);
 }
 function attachDeckDrag(card) {
-  const love = card.querySelector(".stamp.love"), nope = card.querySelector(".stamp.nope"), tint = card.querySelector(".tint");
+  const love = card.querySelector(".stamp.love"), nope = card.querySelector(".stamp.nope"), heard = card.querySelector(".stamp.heard"), tint = card.querySelector(".tint");
   let dragging = false, startX = 0, startY = 0, dx = 0, dy = 0, lastX = 0, lastY = 0, lastT = 0, vx = 0, vy = 0, armed = false; const TH = 120;
-  function clearFx() { love.style.opacity = nope.style.opacity = 0; tint.style.opacity = 0; }
+  function clearFx() { love.style.opacity = nope.style.opacity = 0; if (heard) heard.style.opacity = 0; tint.style.opacity = 0; }
   function spring() { card.style.transition = "transform .38s cubic-bezier(.2,1.35,.4,1)"; card.style.transform = "translate(0,0) rotate(0deg)"; clearFx(); }
   card.addEventListener("pointerdown", e => { dragging = true; startX = e.clientX; startY = e.clientY; dx = dy = 0; armed = false; lastX = e.clientX; lastY = e.clientY; lastT = performance.now(); vx = vy = 0; try { card.setPointerCapture(e.pointerId); } catch (_) {} card.style.transition = "none"; });
   card.addEventListener("pointermove", e => {
@@ -7413,13 +7476,30 @@ function attachDeckDrag(card) {
     if (past !== armed) { armed = past; if (past) Haptic.tick(); }   // same commit-line tick as the main deck
     card.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (dx / 20) + "deg)";
     clearFx();
-    if (dx > 0) { const prog = Math.min(dx / TH, 1); love.style.opacity = Math.min(dx / 80, 1); love.style.transform = "rotate(12deg) scale(" + (0.75 + prog * 0.55) + ")"; tint.style.background = "radial-gradient(circle at 82% 50%, rgba(255,255,255," + (0.15 + prog * 0.45) + "), transparent 68%)"; tint.style.opacity = 1; }
+    if (heard && dy < -40 && Math.abs(dy) > Math.abs(dx)) { heard.style.opacity = Math.min(-dy / 120, 1); }
+    else if (dx > 0) { const prog = Math.min(dx / TH, 1); love.style.opacity = Math.min(dx / 80, 1); love.style.transform = "rotate(12deg) scale(" + (0.75 + prog * 0.55) + ")"; tint.style.background = "radial-gradient(circle at 82% 50%, rgba(255,255,255," + (0.15 + prog * 0.45) + "), transparent 68%)"; tint.style.opacity = 1; }
     else if (dx < 0) { const prog = Math.min(-dx / TH, 1); nope.style.opacity = Math.min(-dx / 80, 1); nope.style.transform = "rotate(-12deg) scale(" + (0.75 + prog * 0.55) + ")"; tint.style.background = "radial-gradient(circle at 18% 50%, rgba(0,0,0," + (0.15 + prog * 0.45) + "), transparent 68%)"; tint.style.opacity = 1; }
     if (e.cancelable) e.preventDefault();
   });
-  function end() { if (!dragging) return; dragging = false; const kin = { dx, dy, vx, vy }; if (dx > TH) dmDecide("love", kin); else if (dx < -TH) dmDecide("nope", kin); else spring(); }
+  function end() {
+    if (!dragging) return; dragging = false; const kin = { dx, dy, vx, vy };
+    if (dy < -140 && Math.abs(dy) > Math.abs(dx)) dmDecide("heard", kin);   // swipe up, as on Discover
+    else if (dx > TH) dmDecide("love", kin); else if (dx < -TH) dmDecide("nope", kin); else spring();
+  }
   card.addEventListener("pointerup", end);
   card.addEventListener("pointercancel", end);
+}
+// The result row the sender reads. heard + reactions are 1.2 columns: a database
+// without them yet rejects the whole row, so retry with only the original fields.
+let _reactT = null;
+async function saveDeckResult() {
+  if (!(SB && me_session && me_profile && dmDeckMeta)) return false;
+  const base = { deck_id: dmDeckMeta.id, swiper: me_session.user.id, swiper_name: me_profile.username, loved: dmLoved };
+  try {
+    let { error } = await SB.from("deck_results").upsert(Object.assign({ heard: dmHeard, reactions: dmReact }, base));
+    if (error && /heard|reactions|column/i.test(error.message || "")) ({ error } = await SB.from("deck_results").upsert(base));
+    return !error;
+  } catch (_) { return false; }
 }
 async function dmFinish() {
   audio.pause();
@@ -7428,11 +7508,14 @@ async function dmFinish() {
   const t = document.getElementById("dmTitle"); if (t) t.textContent = dmFriendMode ? "You sifted their taste 🎉" : "Deck complete 🎉";
   const sub = document.getElementById("dmSub"); if (sub) sub.textContent = "";
   const dmDeck = document.getElementById("dmDeck");
-  const lovedHtml = dmLoved.map(x => '<div class="dm-loved"><img src="' + (x.cover || "") + '" alt="" /><div class="dl-meta"><div class="dl-t">' + esc(x.title) + '</div><div class="dl-a">' + esc(x.artist) + '</div></div><span class="dl-heart">♥</span></div>').join("");
+  const lovedHtml = dmLoved.map(x => '<div class="dm-loved"><img src="' + (x.cover || "") + '" alt="" /><div class="dl-meta"><div class="dl-t">' + esc(x.title) + '</div><div class="dl-a">' + esc(x.artist) + '</div></div>' +
+    (dmFriendMode || !dmDeckMeta || !me_profile ? '<span class="dl-heart">♥</span>' : '<span class="dl-react" data-id="' + esc(String(x.id)) + '">' + REACTIONS.map(e => '<button aria-label="React ' + e + '">' + e + '</button>').join("") + '</span>') +
+    '</div>').join("");
   dmDeck.innerHTML =
     '<div class="dm-end">' +
       '<div class="dm-end-big">' + n + '<span>/' + dmTotal + '</span></div>' +
       '<div class="dm-end-sub">you loved ' + n + (n === 1 ? ' song' : ' songs') + ' from ' + esc(dmSender) + '</div>' +
+      (!dmFriendMode && dmDeckMeta && dmHeard.length < dmTotal ? '<div class="dm-end-new">' + (dmTotal - dmHeard.length) + ' of ' + dmTotal + ' were new to you</div>' : '') +
       (lovedHtml ? '<div class="dm-loved-list">' + lovedHtml + '</div>' : '') +
       '<div id="dmSaveMsg" class="dm-end-note"></div>' +
     '</div>';
@@ -7442,8 +7525,16 @@ async function dmFinish() {
     const added = dmSaveFriendLoves();
     setSave(added ? ("Saved to your Finds ♥") : (n ? "Already in your Finds ✓" : ""));
   } else if (SB && me_session && me_profile && dmDeckMeta) {
-    try { await SB.from("deck_results").upsert({ deck_id: dmDeckMeta.id, swiper: me_session.user.id, swiper_name: me_profile.username, loved: dmLoved }); setSave("Sent back to " + dmSender + " ✓"); }
-    catch (e) { setSave("Couldn't save — check your connection."); }
+    if (await saveDeckResult()) setSave("Sent back to " + dmSender + " ✓" + (n ? " · tap an emoji to react" : ""));
+    else setSave("Couldn't save — check your connection.");
+    endWrap.querySelectorAll(".dl-react").forEach(r => r.querySelectorAll("button").forEach((b, i) => {
+      b.onclick = () => {
+        const id = r.dataset.id, e = REACTIONS[i];
+        if (dmReact[id] === e) delete dmReact[id]; else dmReact[id] = e;
+        r.querySelectorAll("button").forEach((x, j) => x.classList.toggle("on", dmReact[id] === REACTIONS[j]));
+        clearTimeout(_reactT); _reactT = setTimeout(saveDeckResult, 700);   // a few taps, one save
+      };
+    }));
   } else {
     setSave("Make a free account to send your loves back!");
   }
@@ -7461,6 +7552,7 @@ audio.addEventListener("pause", () => { const h = document.getElementById("dmHin
   const st = document.getElementById("dmStart"); if (st) st.onclick = dmStartSwiping;
   const l = document.getElementById("dmLove"); if (l) l.onclick = () => dmDecide("love");
   const nn = document.getElementById("dmNope"); if (nn) nn.onclick = () => dmDecide("nope");
+  const hh = document.getElementById("dmHeard"); if (hh) hh.onclick = () => dmDecide("heard");
   const pp = document.getElementById("dmPlay"); if (pp) { pp.onclick = () => { if (audio.paused) safePlay(); else audio.pause(); }; pp.innerHTML = ICON_PLAY; }
   const cx = document.getElementById("dmClose"); if (cx) cx.onclick = dmExitToFriends;
   const ib = document.getElementById("dmIntroBack"); if (ib) ib.onclick = dmExitToFriends;
