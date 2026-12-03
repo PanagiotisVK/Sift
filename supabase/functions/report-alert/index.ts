@@ -10,8 +10,8 @@
 //
 // Secrets (Project Settings → Edge Functions → Secrets):
 //   RESEND_API_KEY  — from resend.com → API Keys
-//   ALERT_EMAIL     — where alerts go. Without a verified domain, Resend only delivers
-//                     to the email address the Resend account was created with.
+//   ALERT_EMAIL     — where alerts go (any address: siftmusic.app is verified in Resend,
+//                     the same account that sends Sift's sign-up emails)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -68,7 +68,7 @@ Reported user id: ${esc(r.reported)}</p>`;
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: Deno.env.get("ALERT_FROM") || "Sift reports <onboarding@resend.dev>",
+      from: Deno.env.get("ALERT_FROM") || "Sift reports <hello@siftmusic.app>",
       to: [to],
       subject: `Sift: ${reported} was reported`,
       html,
