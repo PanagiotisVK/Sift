@@ -117,7 +117,8 @@ async function send(p: Push): Promise<number> {
   const { data: tokens } = await db.from("push_tokens").select("token,env").eq("user_id", p.to);
   if (!tokens || !tokens.length) return 0;
   const auth = await apnsToken();
-  const payload = JSON.stringify({ aps: { alert: { title: p.title, body: p.body }, sound: "default" }, ...p.data });
+  // thread-id: iOS stacks notifications from the same friend into one group (1.1)
+  const payload = JSON.stringify({ aps: { alert: { title: p.title, body: p.body }, sound: "default", "thread-id": "from-" + p.from }, ...p.data });
   let sent = 0;
   await Promise.all(tokens.map(async (t: { token: string; env: string }) => {
     const host = t.env === "sandbox" ? "api.sandbox.push.apple.com" : "api.push.apple.com";

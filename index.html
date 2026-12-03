@@ -6796,6 +6796,15 @@ async function maybeShowAway(events) {
   seen();
   const order = { send: 0, result: 1, request: 2, friend: 3 };
   fresh.sort((a, b) => order[a.kind] - order[b.kind] || t(b) - t(a));
+  // one row per friend for the songs they sent (newest first, so the row keeps their latest time)
+  const firstSend = {};
+  for (let i = 0; i < fresh.length; i++) {
+    const e = fresh[i];
+    if (e.kind !== "send") continue;
+    const k = e.who || e.sendId;
+    if (!firstSend[k]) { firstSend[k] = e; e.group = [e]; continue; }
+    firstSend[k].group.push(e); fresh.splice(i, 1); i--;
+  }
   const list = document.getElementById("awayList");
   list.innerHTML = "";
   const close = () => { document.getElementById("awaySheet").style.display = "none"; };
@@ -6804,14 +6813,11 @@ async function maybeShowAway(events) {
     const who = "<b>@" + esc(e.who || "someone") + "</b>";
     let ic = e.icon, line, btn = "See", act = goFriends;
     if (e.kind === "send") {
-      const n = counts[e.deckId];
+      const g = e.group || [e];
+      const n = g.reduce((a, x) => a + (counts[x.deckId] || 0), 0);
       line = who + " sent you " + (n === 1 ? "a song" : n ? n + " songs" : "some songs");
       btn = "Swipe";
-      act = async () => {
-        close();
-        try { await SB.from("deck_sends").update({ opened: true }).eq("id", e.sendId); } catch (_) {}
-        openDeck(e.deckId);
-      };
+      act = () => { close(); openSendStack(g.map(x => ({ id: x.sendId, deck_id: x.deckId, created_at: x.time }))); };
     } else if (e.kind === "result") {
       if (e.n) { ic = "🔥"; line = who + " loved " + e.n + " of your songs"; }
       else line = who + " swiped your songs";
@@ -7495,6 +7501,20 @@ async function runPushTap(d) {
   if (!d) return;
   awayArmed = false;   // you came for this one thing; no catch-up sheet on top of it
   if (d.type === "deck" && d.deck && me_session) {
+    // 1.1: open this song plus anything else that friend has waiting, as one stack
+    let stack = null;
+    try {
+      const { data: dk } = await SB.from("decks").select("owner").eq("id", d.deck).maybeSingle();
+      if (dk && dk.owner) {
+        const { data: more } = await SB.from("deck_sends").select("id,deck_id,created_at")
+          .eq("recipient", me_session.user.id).eq("sender", dk.owner).eq("opened", false).limit(40);
+        if (more && more.length) {
+          stack = more;
+          if (!more.some(s => s.deck_id === d.deck)) stack = more.concat([{ id: d.send, deck_id: d.deck, created_at: new Date().toISOString() }]);
+        }
+      }
+    } catch (_) {}
+    if (stack) { openSendStack(stack.filter(s => s.id)); return; }
     if (d.send) { try { await SB.from("deck_sends").update({ opened: true }).eq("id", d.send); } catch (_) {} }
     openDeck(d.deck);
     return;
@@ -7682,13 +7702,19 @@ document.getElementById("btnDeckDone").onclick = closeDeckSheet;
 attachSheetDrag("deckSheet", closeDeckSheet);
 
 // --- Receiver: "Decks for you" inbox on the Friends tab ---
+// Mark a friend's waiting sends opened and swipe them as one stack, oldest first.
+async function openSendStack(sends) {
+  const list = sends.slice().sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+  try { await SB.from("deck_sends").update({ opened: true }).in("id", list.map(s => s.id)); } catch (_) {}
+  return openDeckStack(list.map(s => s.deck_id));
+}
 async function renderDeckInbox() {
   const wrap = document.getElementById("deckInbox");
   if (!wrap || !SB || !me_session) return;
   try {
     const { data: sends } = await SB.from("deck_sends").select("id,deck_id,sender,created_at")
       .eq("recipient", me_session.user.id).eq("opened", false)
-      .order("created_at", { ascending: false }).limit(10);
+      .order("created_at", { ascending: false }).limit(40);
     if (!sends || !sends.length) { wrap.innerHTML = ""; return; }
     const [{ data: dks }, { data: profs }] = await Promise.all([
       SB.from("decks").select("id,title,tracks").in("id", sends.map(s => s.deck_id)),
@@ -7697,7 +7723,19 @@ async function renderDeckInbox() {
     const dmap = {}; (dks || []).forEach(d => dmap[d.id] = d);
     const nmap = {}; (profs || []).forEach(p => nmap[p.id] = p.username);
     wrap.innerHTML = '<div class="acct-title">Decks for you</div>';
-    sends.forEach(s => {
+    // 1.1: everything waiting from one friend is one row, newest friend first
+    const groups = [], gmap = {};
+    sends.forEach(s => { if (!dmap[s.deck_id]) return; if (!gmap[s.sender]) { gmap[s.sender] = []; groups.push(gmap[s.sender]); } gmap[s.sender].push(s); });
+    groups.forEach(g => {
+      if (g.length < 2) return;
+      const n = g.reduce((a, s) => a + (dmap[s.deck_id].tracks || []).length, 0);
+      const row = document.createElement("div"); row.className = "inbox-row";
+      row.innerHTML = '<div class="inbox-ic">🎁</div><div class="inbox-body"><b>@' + esc(nmap[g[0].sender] || "someone") + '</b> sent you ' + n + ' songs' +
+        '<div class="inbox-sub">' + g.length + ' sends · latest ' + timeAgo(g[0].created_at) + '</div></div><button class="btn-mini">Swipe them</button>';
+      row.querySelector("button").onclick = () => openSendStack(g);
+      wrap.appendChild(row);
+    });
+    groups.filter(g => g.length === 1).map(g => g[0]).forEach(s => {
       const d = dmap[s.deck_id]; if (!d) return;
       const row = document.createElement("div"); row.className = "inbox-row";
       row.innerHTML = '<div class="inbox-ic">🎁</div><div class="inbox-body"><b>@' + esc(nmap[s.sender] || "someone") + '</b> sent you “' + esc(d.title || "a deck") + '”' +
@@ -7837,11 +7875,21 @@ function dmExitToFriends() {
 
 // --- Receiver: open a shared deck and swipe it ---
 let dmInApp = false;   // 1.1: opened inside the running app (inbox, catch-up sheet, notification), not from a web link at launch
-async function openDeck(deckId, fromLaunchLink) {
+// 1.1: several sends from one friend open as one stack. Each track remembers which
+// deck it came from (_deck), so every answer is saved against its own deck.
+let dmDecks = [], dmHeardDeck = [];
+function openDeck(deckId, fromLaunchLink) { return openDeckStack([deckId], fromLaunchLink); }
+async function openDeckStack(deckIds, fromLaunchLink) {
   if (!SB) return false;
+  deckIds = [...new Set((deckIds || []).filter(Boolean))];
+  if (!deckIds.length) return false;
   try {
-    const { data: deck } = await SB.from("decks").select("*").eq("id", deckId).maybeSingle();
-    if (!deck || !deck.tracks || !deck.tracks.length) { toast("That deck couldn't be found."); return false; }
+    const { data: rows } = await SB.from("decks").select("*").in("id", deckIds);
+    const byId = {}; (rows || []).forEach(d => { byId[d.id] = d; });
+    const decks = deckIds.map(id => byId[id]).filter(d => d && d.tracks && d.tracks.length);
+    if (!decks.length) { toast("That deck couldn't be found."); return false; }
+    const deck = decks[0];
+    dmDecks = decks; dmHeardDeck = [];
     dmDeckMeta = deck; dmFriendMode = false;
     const scr = document.querySelector(".screen.active");
     dmInApp = !fromLaunchLink && !!scr && scr.id !== "onboarding";
@@ -7849,11 +7897,12 @@ async function openDeck(deckId, fromLaunchLink) {
     document.getElementById("dmIntroNote").textContent = "The songs you love get sent back to them";
     document.getElementById("dmIntroBack").style.display = "none";
     document.getElementById("dmClose").style.display = "none";
-    dmQueue = deck.tracks.filter(t => t && (t.id || t.preview)).slice();
+    dmQueue = [];
+    decks.forEach(d => d.tracks.filter(t => t && (t.id || t.preview)).forEach(t => dmQueue.push(Object.assign({}, t, { _deck: d.id }))));
     dmTotal = dmQueue.length; dmIndex = 0; dmLoved = []; dmHeard = []; dmReact = {};
     dmSender = "A friend";
     try { const { data: op } = await SB.from("profiles").select("username").eq("id", deck.owner).maybeSingle(); if (op && op.username) dmSender = "@" + op.username; } catch (_) {}
-    document.getElementById("dmIntroTitle").textContent = dmSender + " sent you a deck";
+    document.getElementById("dmIntroTitle").textContent = dmSender + (decks.length > 1 ? " sent you " + dmTotal + " songs" : " sent you a deck");
     document.getElementById("dmIntroSub").textContent = dmTotal + " songs · swipe right on the ones you love";
     document.getElementById("dmIntro").style.display = "flex";
     document.getElementById("dmSwipe").style.display = "none";
@@ -7938,9 +7987,9 @@ function dmDecide(kind, kin) {
   if (!dmCurrent) return;
   if (kind === "love") Haptic.love(); else Haptic.drop();
   showDmBurst(kind);
-  if (kind === "heard" && dmCurrent.id) { dmHeard.push(dmCurrent.id); state.knownIds.add(dmCurrent.id); }   // you know it — Discover won't serve it either
+  if (kind === "heard" && dmCurrent.id) { dmHeard.push(dmCurrent.id); dmHeardDeck.push({ id: dmCurrent.id, deck: dmCurrent._deck }); state.knownIds.add(dmCurrent.id); }   // you know it — Discover won't serve it either
   // friend mode keeps the whole track (it's headed for your Finds); deck results stay slim
-  if (kind === "love") dmLoved.push(dmFriendMode ? dmCurrent : { id: dmCurrent.id, title: dmCurrent.title, artist: dmCurrent.artist, cover: dmCurrent.cover });
+  if (kind === "love") dmLoved.push(dmFriendMode ? dmCurrent : { id: dmCurrent.id, title: dmCurrent.title, artist: dmCurrent.artist, cover: dmCurrent.cover, _deck: dmCurrent._deck });
   if (dmFriendMode && dmCurrent.id) state.knownIds.add(dmCurrent.id); // seen either way — won't resurface on Discover or next taste-swipe
   const card = document.getElementById("dmDeck").querySelector(".card:not(.ghost)");
   if (!card) { dmNext(); return; }
@@ -7988,10 +8037,20 @@ function attachDeckDrag(card) {
 let _reactT = null;
 async function saveDeckResult() {
   if (!(SB && me_session && me_profile && dmDeckMeta)) return false;
-  const base = { deck_id: dmDeckMeta.id, swiper: me_session.user.id, swiper_name: me_profile.username, loved: dmLoved };
+  const decks = dmDecks.length ? dmDecks : [dmDeckMeta];
+  const one = decks.length === 1;
+  const rows = decks.map(d => {
+    const loved = dmLoved.filter(x => one || x._deck === d.id).map(x => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover }));
+    const ids = new Set(loved.map(x => String(x.id)));
+    const reactions = {}; Object.keys(dmReact).forEach(k => { if (ids.has(String(k))) reactions[k] = dmReact[k]; });
+    const heard = one ? dmHeard.slice() : dmHeardDeck.filter(h => h.deck === d.id).map(h => h.id);
+    return { base: { deck_id: d.id, swiper: me_session.user.id, swiper_name: me_profile.username, loved }, heard, reactions };
+  });
+  // one deck: a single row exactly as before; a stack: one row per deck in one call
+  const full = rows.map(r => Object.assign({ heard: r.heard, reactions: r.reactions }, r.base)), slim = rows.map(r => r.base);
   try {
-    let { error } = await SB.from("deck_results").upsert(Object.assign({ heard: dmHeard, reactions: dmReact }, base));
-    if (error && /heard|reactions|column/i.test(error.message || "")) ({ error } = await SB.from("deck_results").upsert(base));
+    let { error } = await SB.from("deck_results").upsert(one ? full[0] : full);
+    if (error && /heard|reactions|column/i.test(error.message || "")) ({ error } = await SB.from("deck_results").upsert(one ? slim[0] : slim));
     return !error;
   } catch (_) { return false; }
 }
