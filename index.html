@@ -880,6 +880,26 @@
   .gsheet-x { background: rgba(255,255,255,.08); border: 0; color: var(--text); width: 30px; height: 30px; border-radius: 50%; font-size: 13px; cursor: pointer; line-height: 1; }
   .gsheet-sub { color: var(--muted); font-size: 12.5px; margin: 6px 0 14px; line-height: 1.4; }
   .gsheet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Shef's Cookbook — saved tastes ("recipes") at the top of the Tune sheet */
+  .cb { margin: 14px 0 16px; padding: 14px; border: 1px solid var(--glass-brd); border-radius: var(--r-md); background: var(--card); }
+  .cb-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 15px; color: #fff; }
+  .cb-head small { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .cb-sub { color: var(--muted); font-size: 12.5px; margin: 4px 0 10px; line-height: 1.4; }
+  .cb-row { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+  .cb-cook { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--glass-brd); background: var(--glass); color: var(--text); cursor: pointer; font: inherit; }
+  .cb-row.on .cb-cook { border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.10); }
+  .cb-ic { font-size: 18px; flex-shrink: 0; }
+  .cb-t { min-width: 0; flex: 1; }
+  .cb-t b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cb-t small { display: block; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .cb-ren, .cb-del { flex: 0 0 auto; height: 36px; min-width: 36px; border-radius: 18px; border: 0; background: transparent; color: var(--faint); cursor: pointer; font-size: 14px; padding: 0 8px; }
+  .cb-ph { flex: 0 0 auto; width: 36px; }   /* keeps the active row as wide as rows with a delete button */
+  .cb-del.armed { background: rgba(255,90,90,.14); color: var(--danger); font-size: 12.5px; font-weight: 600; }
+  .cb-name-in { flex: 1; min-width: 0; background: var(--glass); border: 1px solid rgba(255,255,255,.45); border-radius: var(--r-sm); color: #fff; font: inherit; font-weight: 600; font-size: 14px; outline: none; padding: 11px 12px; }
+  .cb-actions { display: flex; gap: 8px; }
+  .cb-actions .btn-mini { flex: 1; }
+  .cb-actions .btn-mini[disabled] { opacity: .45; pointer-events: none; }
+  .ob-back { display: none; width: 100%; text-align: left; background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; padding: 2px 0 12px; cursor: pointer; }
   .gsheet-chips .gchip[disabled] { opacity: .5; }
 
   /* Why this song? — the trail, the sound, the cut, the dials */
@@ -1209,6 +1229,7 @@
 
     <!-- ONBOARDING -->
     <section class="screen" id="onboarding">
+      <button class="ob-back" id="obBack"></button>
       <!-- Shef sits beside the heading rather than above it: the scene costs almost
            no vertical space there, and onboarding is the screen where every pixel
            pushed below the fold costs a pick. Filled at boot from the loading
@@ -1881,6 +1902,17 @@
   <div class="gsheet-ov" id="genreSheet" style="display:none;">
     <div class="gsheet">
       <div class="gsheet-head"><span>Tune your mix</span><button class="gsheet-x" id="genreSheetX" aria-label="Close">✕</button></div>
+      <!-- Shef's Cookbook (1.1): each recipe is a whole taste — picks, learned graph,
+           profile, skips, dials. Finds and already-seen songs are shared by all of them. -->
+      <div class="cb" id="cookbook">
+        <div class="cb-head"><span>📖 Shef's Cookbook</span><small id="cbCount"></small></div>
+        <p class="cb-sub" id="cbSub"></p>
+        <div id="cbList"></div>
+        <div class="cb-actions">
+          <button class="btn-mini" id="cbSave">Save this mix</button>
+          <button class="btn-mini ghost" id="cbNew">＋ New recipe</button>
+        </div>
+      </div>
       <div class="tune-label">How far should Sift reach?</div>
       <div class="tune-seg" id="tuneSeg">
         <button data-adv="0">🛋️ Cozy</button><button data-adv="1">⚖️ Balanced</button><button data-adv="2">🧭 Adventurous</button>
@@ -4344,7 +4376,7 @@ function addArtistChip(pic) {
 function updateStart() {
   const n = seedGenres.size + seedArtists.size;
   startBtn.disabled = n < 2;
-  startBtn.textContent = n < 2 ? "Pick at least 2 to start" : "Start discovering →";
+  startBtn.textContent = n < 2 ? "Pick at least 2 to start" : (window.cbPendingNew ? "Start cooking →" : "Start discovering →");
 }
 
 // Building a first deck genuinely takes a while — MusicBrainz allows one request a
@@ -4395,6 +4427,8 @@ function startCooking() {
 
 startBtn.onclick = async () => {
   startBtn.disabled = true; startBtn.textContent = "Building your radar…";
+  if (!document.getElementById("deckStatus")) deck.innerHTML = DECK_COOKING_HTML;
+  document.getElementById("obBack").style.display = "none";
   document.getElementById("tabbar").style.display = "flex";
   showScreen("discover");
   state.seedLabels = [...seedGenres.keys(), ...seedArtists.keys()];
@@ -4442,6 +4476,7 @@ startBtn.onclick = async () => {
   if (state.queue.length < 6) await refill();
   orderQueue();
   save();
+  if (cbPendingNew) cbFinishNew();
   next();
 };
 
@@ -4490,6 +4525,9 @@ document.getElementById("resumeBtn").onclick = async () => {
 
 /* ---------- Deck ---------- */
 const deck = document.getElementById("deck");
+// The kitchen loading scene as authored, so a recipe switch can put Shef back on the
+// stove (setDeckStatus needs its #deckStatus line) after cards have replaced it.
+const DECK_COOKING_HTML = deck.innerHTML;
 function next() {
   updateDailyUI(); // keep the Today's 20 pill honest whenever a new card lands
   if (state.queue.length < 5 && !state.refilling) refill(); // top up in background
@@ -5255,10 +5293,245 @@ async function toggleGenreLive(g, chip) {
   save();
   toast(added ? ("Now mixing in " + g + " — swipe on") : ("Added " + g + " to your mix"));
 }
-function openGenreSheet() { renderGenreSheet(); applyAdventureUI(); applyFreshUI(); applyHapticUI(); document.getElementById("genreSheet").style.display = "flex"; }
+function openGenreSheet() { renderCookbook(); renderGenreSheet(); applyAdventureUI(); applyFreshUI(); applyHapticUI(); document.getElementById("genreSheet").style.display = "flex"; }
 function closeGenreSheet() { document.getElementById("genreSheet").style.display = "none"; }
 document.getElementById("genreSheetX").onclick = closeGenreSheet;
 document.getElementById("genreSheet").onclick = (e) => { if (e.target.id === "genreSheet") closeGenreSheet(); };
+/* ---------- Shef's Cookbook — saved tastes you can switch between (1.1) ----------
+   A recipe is everything that decides what the deck plays: the picks, the artist graph
+   learned from them, the sound and era profiles, skips and bans, and the three dials.
+   It is NOT the Finds list or the seen-songs memory: those are shared, so a switch
+   never loses a song and never replays one. The live taste stays in `state` (and
+   LS_KEY) exactly as before; the active recipe is only written back on a switch, when
+   the app goes to the background, and when the sheet opens. Stored apart from LS_KEY
+   so a full cookbook can never stop the main save. */
+const CB_KEY = "sift_cookbook";
+const CB_MAX = 8;
+let cookbook = { active: null, pendingReturn: null, recipes: [] };
+var cbPendingNew = false;      // a new recipe is being picked on the onboarding screen (var: updateStart reads it at boot)
+let cbRenaming = null;         // id of the recipe whose name is being edited
+let cbDelArmed = null, cbDelTimer = null;
+
+function cbLoad() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CB_KEY) || "null");
+    if (d && Array.isArray(d.recipes)) cookbook = { active: d.active || null, pendingReturn: d.pendingReturn || null, recipes: d.recipes };
+  } catch (_) {}
+}
+function cbSave() {
+  try { localStorage.setItem(CB_KEY, JSON.stringify(cookbook)); return true; }
+  catch (_) { toast("Shef's Cookbook is full on this phone. Delete a recipe."); return false; }
+}
+const cbFind = id => cookbook.recipes.find(r => r.id === id);
+function tasteSnapshot() {
+  return JSON.parse(JSON.stringify({
+    artists: state.artists, nopes: state.nopes, disliked: [...state.disliked],
+    seedLabels: state.seedLabels || [], tagProfile: state.tagProfile, eraProfile: state.eraProfile,
+    adventure: state.adventure, familiarity: state.familiarity, freshFinds: state.freshFinds,
+  }));
+}
+function applyTaste(t) {
+  t = t || {};
+  state.artists = t.artists || {};
+  Object.values(state.artists).forEach(a => { if (a && a.exhausted) a.exhausted = false; });   // a session judgment — see load()
+  state.nopes = t.nopes || {};
+  state.disliked = new Set(t.disliked || []);
+  state.seedLabels = t.seedLabels || [];
+  state.tagProfile = t.tagProfile || null;
+  state.eraProfile = t.eraProfile || null;
+  state.adventure = typeof t.adventure === "number" ? t.adventure : 1;
+  state.familiarity = typeof t.familiarity === "number" ? t.familiarity : 0;
+  state.freshFinds = !!t.freshFinds;
+  state.exploreBoost = 0;
+}
+function tasteIsEmpty() { return !Object.keys(state.artists || {}).length; }
+function cbDefaultName() {
+  const picks = (state.seedLabels || []).slice(0, 2);
+  let name = picks.length ? picks.join(" + ") : "My mix";
+  if (name.length > 30) name = name.slice(0, 29) + "…";
+  let n = name, i = 2;
+  while (cookbook.recipes.some(r => r.name === n)) n = name + " " + i++;
+  return n;
+}
+// Write the live taste back into the recipe it came from.
+function cbSyncActive() {
+  const r = cookbook.active && cbFind(cookbook.active);
+  if (!r || tasteIsEmpty()) return;
+  r.taste = tasteSnapshot();
+  r.updated = Date.now();
+  cbSave();
+}
+function cbAddFromLive(name) {
+  if (cookbook.recipes.length >= CB_MAX || tasteIsEmpty()) return null;
+  const r = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || cbDefaultName(),
+              made: Date.now(), updated: Date.now(), cooked: Date.now(), taste: tasteSnapshot() };
+  cookbook.recipes.push(r);
+  cookbook.active = r.id;
+  if (!cbSave()) { cookbook.recipes.pop(); cookbook.active = null; return null; }
+  return r;
+}
+// A launch that finds no taste but a recipe it was about to return to (the app was
+// closed while a new recipe was being picked) puts that recipe back, so the deck is
+// never left with nothing to cook from.
+function cbBootRepair() {
+  if (!tasteIsEmpty() || !cookbook.pendingReturn) return;
+  const r = cbFind(cookbook.pendingReturn);
+  cookbook.pendingReturn = null;
+  if (r) { applyTaste(r.taste); cookbook.active = r.id; save(); }
+  cbSave();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) cbSyncActive(); });
+
+function cbAgo(ms) {
+  const d = Math.floor((Date.now() - ms) / 86400000);
+  return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? d + " days ago" : d < 30 ? Math.floor(d / 7) + (d < 14 ? " week ago" : " weeks ago") : "a while ago";
+}
+function renderCookbook() {
+  cbSyncActive();
+  const list = document.getElementById("cbList");
+  const n = cookbook.recipes.length, full = n >= CB_MAX;
+  const active = cookbook.active && cbFind(cookbook.active);
+  document.getElementById("cbCount").textContent = n ? n + " / " + CB_MAX : "";
+  document.getElementById("cbSub").textContent = full
+    ? "Your cookbook is full. Delete a recipe to add another."
+    : !n ? "Save this mix as a recipe. Switch moods any time, then come back to it without starting from scratch."
+    : active ? "Shef keeps the recipe you're cooking up to date as you swipe."
+    : "Tap a recipe to cook it, or save this mix as a new one.";
+  // Recipes you cooked most recently first; the one on the stove always on top.
+  const rows = [...cookbook.recipes].sort((a, b) => (b.id === cookbook.active) - (a.id === cookbook.active) || (b.cooked || 0) - (a.cooked || 0));
+  list.innerHTML = "";
+  rows.forEach(r => {
+    const on = r.id === cookbook.active;
+    const row = document.createElement("div");
+    row.className = "cb-row" + (on ? " on" : "");
+    if (cbRenaming === r.id) {
+      row.innerHTML = '<input class="cb-name-in" maxlength="30" aria-label="Recipe name" /><button class="cb-ren" aria-label="Save name">✓</button>';
+      const inp = row.querySelector("input");
+      inp.value = r.name;
+      const done = () => {
+        if (cbRenaming !== r.id) return;
+        const v = inp.value.trim().slice(0, 30);
+        if (v) r.name = v;
+        cbRenaming = null; cbSave(); renderCookbook();
+      };
+      inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); done(); } };
+      inp.onblur = done;
+      row.querySelector(".cb-ren").onmousedown = e => e.preventDefault();   // keep focus so blur doesn't fire first
+      row.querySelector(".cb-ren").onclick = done;
+      list.appendChild(row);
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+      return;
+    }
+    const picks = (r.taste && r.taste.seedLabels || []).slice(0, 3).join(", ");
+    const sub = (on ? "Cooking now" : "Last cooked " + cbAgo(r.cooked || r.made)) + (picks ? " · " + picks : "");
+    const armed = cbDelArmed === r.id;
+    row.innerHTML = '<button class="cb-cook"><span class="cb-ic">' + (on ? "🍳" : "📖") + '</span><span class="cb-t"><b>' + esc(r.name) +
+      '</b><small>' + esc(sub) + '</small></span></button>' +
+      '<button class="cb-ren" aria-label="Rename ' + esc(r.name) + '">✎</button>' +
+      (on ? '<span class="cb-ph" aria-hidden="true"></span>' : '<button class="cb-del' + (armed ? " armed" : "") + '" aria-label="Delete ' + esc(r.name) + '">' + (armed ? "Delete?" : "✕") + "</button>");
+    row.querySelector(".cb-cook").onclick = () => cookRecipe(r.id);
+    row.querySelector(".cb-ren").onclick = () => { cbRenaming = r.id; renderCookbook(); };
+    const del = row.querySelector(".cb-del");
+    if (del) del.onclick = () => {
+      if (cbDelArmed !== r.id) {   // two taps, like Start over: a recipe can be months of swiping
+        cbDelArmed = r.id; clearTimeout(cbDelTimer);
+        cbDelTimer = setTimeout(() => { cbDelArmed = null; renderCookbook(); }, 3000);
+        renderCookbook(); return;
+      }
+      cbDelArmed = null; clearTimeout(cbDelTimer);
+      cookbook.recipes = cookbook.recipes.filter(x => x.id !== r.id);
+      if (cookbook.pendingReturn === r.id) cookbook.pendingReturn = null;
+      cbSave(); renderCookbook();
+      toast("Deleted " + r.name);
+    };
+    list.appendChild(row);
+  });
+  const saveBtn = document.getElementById("cbSave");
+  saveBtn.style.display = active ? "none" : "";
+  saveBtn.disabled = full || tasteIsEmpty();
+  document.getElementById("cbNew").disabled = full;
+}
+document.getElementById("cbSave").onclick = () => {
+  const r = cbAddFromLive();
+  if (!r) return;
+  cbRenaming = r.id;   // straight into naming it; the default is already filled in
+  renderCookbook();
+  toast("Saved to Shef's Cookbook");
+};
+document.getElementById("cbNew").onclick = () => {
+  if (cookbook.recipes.length >= CB_MAX) return;
+  // Nothing gets lost: the mix you're leaving is saved (or brought up to date) first.
+  if (!cookbook.active && !tasteIsEmpty()) {
+    if (!cbAddFromLive()) return;
+  } else cbSyncActive();
+  cookbook.pendingReturn = cookbook.active;
+  cookbook.active = null;
+  cbSave();
+  cbPendingNew = true;
+  if (radioOn) radioStop();
+  audio.pause(); findsPlayingId = null;
+  applyTaste(null);
+  state.queue = []; state.current = null;
+  save();
+  closeGenreSheet();
+  resetOnboarding();
+  const back = cbFind(cookbook.pendingReturn);
+  const ob = document.getElementById("obBack");
+  ob.textContent = back ? "← Back to " + back.name : "← Back";
+  ob.style.display = back ? "block" : "none";
+  document.getElementById("tabbar").style.display = "none";
+  showScreen("onboarding");
+};
+document.getElementById("obBack").onclick = () => { if (cookbook.pendingReturn) cookRecipe(cookbook.pendingReturn); };
+function resetOnboarding() {
+  seedGenres.clear(); seedArtists.clear();
+  genreChips.querySelectorAll(".chip").forEach(el => renderChip(el, el.dataset.g, 0, (GENRE_EMOJI[el.dataset.g] || "🎵") + " "));
+  artistChips.innerHTML = "";
+  const gs = document.getElementById("genreSearch");
+  if (gs && gs.value) { gs.value = ""; gs.dispatchEvent(new Event("input")); }
+  const ai = document.getElementById("artistInput");
+  if (ai) ai.value = "";
+  updateStart();
+}
+// The onboarding start just built the new taste: file it as a recipe.
+function cbFinishNew() {
+  cbPendingNew = false;
+  cookbook.pendingReturn = null;
+  const r = cbAddFromLive();
+  if (r) toast("New recipe in Shef's Cookbook: " + r.name);
+  else cbSave();
+}
+async function cookRecipe(id) {
+  const r = cbFind(id);
+  if (!r) return;
+  if (cookbook.active === id && !cbPendingNew) { closeGenreSheet(); return; }
+  cbSyncActive();
+  cbPendingNew = false;
+  if (radioOn) radioStop();
+  audio.pause(); findsPlayingId = null;
+  closeGenreSheet();
+  document.getElementById("obBack").style.display = "none";
+  document.getElementById("tabbar").style.display = "flex";
+  deck.innerHTML = DECK_COOKING_HTML;
+  showScreen("discover");
+  setDeckStatus("Shef's cooking " + r.name + "…");
+  // A refill already in flight is still building from the OLD taste. Let it land,
+  // then throw its songs away with the rest of the queue.
+  while (state.refilling) await new Promise(res => setTimeout(res, 150));
+  applyTaste(r.taste);
+  cookbook.active = id; cookbook.pendingReturn = null;
+  r.cooked = Date.now();
+  cbSave();
+  state.queue = []; state.current = null;
+  applyAdventureUI(); applyFreshUI();
+  save();
+  await refill();
+  if (state.queue.length < 6) await refill();
+  orderQueue();
+  save();
+  next();
+}
+
 /* ---------- Why this song? — the honest answer, from the data Sift actually used ---------- */
 function openWhySheet() {
   const t = state.current;
@@ -5825,6 +6098,9 @@ document.getElementById("startOver").onclick = () => {
     return;
   }
   clearTimeout(startOverTimer);
+  // The cookbook survives Start over, but nothing may point at the taste being
+  // erased: the next switch would otherwise save the empty slate over that recipe.
+  cookbook.active = null; cookbook.pendingReturn = null; cbSave();
   try { localStorage.removeItem(LS_KEY); } catch (e) {}
   location.reload();
 };
@@ -7289,6 +7565,8 @@ function toast(msg) {
 (function boot() {
   try {
     const returning = load();
+    cbLoad();
+    cbBootRepair();
     bumpUsage("opens");
     applyAdventureUI();
     applyFreshUI();
