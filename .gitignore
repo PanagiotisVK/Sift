@@ -20,3 +20,6 @@ design-previews/
 # App Store screenshot working files — raw device captures and composites.
 # Large binaries; the repo is also the Pages site, so keep them out of it.
 store-shots/
+
+# Supabase CLI working files
+supabase/.temp/
