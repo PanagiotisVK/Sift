@@ -51,5 +51,16 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.pvk.sift</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>siftmusic</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

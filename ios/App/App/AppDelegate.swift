@@ -1,6 +1,7 @@
 import UIKit
 import AVFAudio
 import Capacitor
+import UserNotifications
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -13,6 +14,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // activates itself when audio actually starts, so we don't interrupt other
         // apps' music at launch.)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        // Set before launch finishes, so a notification that launched the app is caught.
+        UNUserNotificationCenter.current().delegate = SiftInbox.shared
         return true
     }
 
@@ -34,6 +37,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
     }
 
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .siftPushToken, object: deviceToken.map { String(format: "%02x", $0) }.joined())
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .siftPushError, object: error.localizedDescription)
+    }
+
     func applicationWillTerminate(_ application: UIApplication) {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
     }
@@ -41,6 +52,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         // Called when the app was launched with a url. Feel free to add additional processing here,
         // but if you want the App API to support tracking app url opens, make sure to keep this call
+        SiftInbox.shared.open(url)   // siftmusic://add/<username>, siftmusic://deck/<id>
         return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
     }
 

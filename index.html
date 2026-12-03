@@ -684,6 +684,13 @@
   .send-songs svg { color: var(--love); }
   #finds .send-songs { margin: 0 4px 12px; width: calc(100% - 8px); }
   .friend.flash { animation: fflash 1.2s ease; }
+  .add-or { color: var(--muted); font-size: 12px; text-align: center; margin: 16px 0 8px; }
+  .add-who { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0 16px; text-align: center; }
+  .add-who .avtr { width: 64px; height: 64px; font-size: 26px; }
+  .add-who b { font-size: 17px; }
+  .add-who small { color: var(--muted); font-size: 12.5px; }
+  .add-a { display: block; text-align: center; text-decoration: none; box-sizing: border-box; margin-bottom: 10px; }
+  #addWebBtns .btn-mini { width: 100%; padding: 12px; }
   @keyframes fflash { 0%,40% { background: rgba(255,255,255,.08); } 100% { background: transparent; } }
   .fdet-actions { display: flex; gap: 8px; margin-top: 10px; }
   .fdet-actions .btn-mini { flex: 1; }
@@ -2001,6 +2008,43 @@
     </div>
   </div>
 
+  <!-- 1.1: add a friend — share your own link, or type their username. The same
+       sheet opens when someone else's add-me link is tapped. -->
+  <div class="gsheet-ov" id="addSheet" style="display:none;">
+    <div class="gsheet">
+      <div class="gsheet-head"><span id="addSheetTitle">Add a friend</span><button class="gsheet-x" id="addSheetX" aria-label="Close">✕</button></div>
+      <div id="addMine">
+        <p class="gsheet-sub">Send them your link. One tap and Sift asks them to add you, and it gets them the app if they don't have it yet.</p>
+        <button class="btn-primary" id="btnShareMyLink">Share my link</button>
+        <div class="add-or">or add them by username</div>
+        <div class="acct-row" style="margin-top:0;">
+          <input id="addSheetInput" placeholder="their username" autocomplete="off" maxlength="20" />
+          <button class="btn-mini" id="addSheetGo" style="flex:0 0 auto;padding:12px 18px;">Add</button>
+        </div>
+      </div>
+      <div id="addTheirs" style="display:none;">
+        <div class="add-who" id="addWho"></div>
+        <div id="addWebBtns" style="display:none;">
+          <a class="btn-primary add-a" id="addOpenApp" href="#">Open in the Sift app</a>
+          <a class="btn-mini ghost add-a" href="https://apps.apple.com/app/id6794400636" target="_blank" rel="noopener">Get Sift for iPhone</a>
+        </div>
+        <button class="btn-primary" id="btnAddThem">Add</button>
+      </div>
+      <div class="acct-msg" id="addSheetMsg"></div>
+    </div>
+  </div>
+
+  <!-- 1.1: asks before iOS does, at a moment when notifications obviously help -->
+  <div class="gsheet-ov" id="pushSheet" style="display:none;">
+    <div class="gsheet">
+      <div class="gsheet-head"><span>Turn on notifications?</span><button class="gsheet-x" id="pushSheetX" aria-label="Close">✕</button></div>
+      <p class="gsheet-sub" id="pushWhy"></p>
+      <p class="gsheet-sub" style="margin-top:-6px;">Only for things friends do: songs they send you, what they thought of yours, and friend requests. Never ads.</p>
+      <button class="btn-primary" id="pushYes">Turn on</button>
+      <button class="btn-mini ghost" id="pushNo" style="width:100%;margin-top:10px;">Not now</button>
+    </div>
+  </div>
+
   <div class="gsheet-ov" id="passSheet" style="display:none;">
     <div class="gsheet">
       <div class="gsheet-head"><span>Pass it to…</span><button class="gsheet-x" id="passSheetX" aria-label="Close">✕</button></div>
@@ -2266,6 +2310,8 @@ const state = {
   shareFinds: true,     // when true, your latest Finds are visible to friends ("swipe their taste")
   activitySeen: 0,      // ms timestamp of newest activity event you've seen
   awaySeen: 0,          // 1.1: newest event already shown in "While you were away"
+  pushAskedAt: 0,       // 1.1: when we last offered notifications (ms)
+  pendingAdd: "",       // 1.1: an add-me link opened before you had an account
   seenCount: 0,         // total songs judged (love+nope+heard) — for the discovery scorecard
   heardCount: 0,        // songs you already knew ("Heard it") — the rest were new to you
   daily: null,          // {date,count,loves,heard,celebrated} — Today's 20 progress
@@ -3872,6 +3918,8 @@ function save() {
       shareFinds: state.shareFinds,
       activitySeen: state.activitySeen,
       awaySeen: state.awaySeen,
+      pushAskedAt: state.pushAskedAt,
+      pendingAdd: state.pendingAdd,
       seenCount: state.seenCount,
       heardCount: state.heardCount,
       daily: state.daily,
@@ -3920,6 +3968,8 @@ function load() {
     if (typeof d.shareFinds === "boolean") state.shareFinds = d.shareFinds;
     if (typeof d.activitySeen === "number") state.activitySeen = d.activitySeen;
     if (typeof d.awaySeen === "number") state.awaySeen = d.awaySeen;
+    if (typeof d.pushAskedAt === "number") state.pushAskedAt = d.pushAskedAt;
+    if (typeof d.pendingAdd === "string") state.pendingAdd = d.pendingAdd;
     if (typeof d.seenCount === "number") state.seenCount = d.seenCount;
     if (typeof d.heardCount === "number") state.heardCount = d.heardCount;
     if (d.daily && d.daily.date) state.daily = d.daily;
@@ -5677,6 +5727,7 @@ async function openPassSheet() {
         const { error } = await SB.from("deck_sends").insert({ deck_id: deckId, sender: me_profile.id, recipient: f.p.id });
         if (error && !/duplicate|23505/i.test((error.message || "") + (error.code || ""))) throw error;
         btn.textContent = "Sent ✓"; btn.classList.add("sent");
+        pushAskSoon = "send";
       } catch (e) {
         btn.textContent = "Send";
         toast("Couldn't send. Check your connection.");
@@ -5685,7 +5736,7 @@ async function openPassSheet() {
     list.appendChild(row);
   });
 }
-function closePassSheet() { document.getElementById("passSheet").style.display = "none"; }
+function closePassSheet() { document.getElementById("passSheet").style.display = "none"; pushAfterSheet(); }
 document.getElementById("passSheetX").onclick = closePassSheet;
 document.getElementById("passSheet").onclick = e => { if (e.target.id === "passSheet") closePassSheet(); };
 document.getElementById("passLink").onclick = async () => {
@@ -6247,7 +6298,7 @@ document.getElementById("btnInvite").onclick = async () => {
   updateFriends(); // make sure the archetype is current even if the You tab hasn't been opened
   const arche = document.getElementById("tcArche").textContent;
   const text = 'I\'m "' + arche + '" on Sift 🎧 — a music discovery app that actually finds you songs you\'ve never heard and will love. Come compare tastes:';
-  const url = WEB_URL; // always the hosted web app (native wrapper can't use its own origin)
+  const url = me_profile ? myAddLink() : WEB_URL; // 1.1: your add-me link; always the hosted web app
   try {
     if (navigator.share) await navigator.share({ title: "Sift", text, url });
     else { await navigator.clipboard.writeText(text + " " + url); toast("Invite copied to clipboard"); }
@@ -6401,6 +6452,7 @@ function renderAcct() {
   renderFriends();
   renderMyDecks();
   applyShareUI();
+  onAccountReady();
 }
 
 // "Friends can swipe my taste" toggle (You tab) — controls the recent_finds profile field
@@ -6549,11 +6601,7 @@ function renderFriendStrip(profs, mine) {
   strip.innerHTML = "";
   const add = document.createElement("button"); add.className = "fs-f fs-add";
   add.innerHTML = '<div class="avtr">+</div><div class="fs-n">Add</div>';
-  add.onclick = () => {
-    const inp = document.getElementById("friendInput");
-    inp.scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => inp.focus(), 350);
-  };
+  add.onclick = () => openAddSheet();
   strip.appendChild(add);
   const ranked = profs.map(p => ({ p, pct: tasteMatch(mine, p), fresh: friendFresh(p).length }))
     .sort((a, b) => (b.fresh > 0) - (a.fresh > 0) || b.pct - a.pct);
@@ -6641,6 +6689,7 @@ async function renderFriendRequests() {
           if (e2 && e2.code !== "23505") throw e2;
           toast("You're now friends with @" + uname + " 🎉");
           renderFriendRequests(); renderFriends(); renderActivity();
+          pushAfter("friend");
         } catch (e) { toast("Couldn't accept — try again."); }
       };
       row.querySelector(".freq-no").onclick = async () => {
@@ -6808,7 +6857,9 @@ async function renderActivity() {
     ).join("");
   } catch (e) { /* offline */ }
 }
-async function loadMe() {
+let meLoaded = false;
+async function loadMe() { try { await loadMeNow(); } finally { meLoaded = true; } }
+async function loadMeNow() {
   if (!SB) { renderAcct(); return; }
   try {
     const { data: { session } } = await SB.auth.getSession();
@@ -6854,7 +6905,7 @@ async function doLogin() {
   } catch (e) { acctMsg("authMsg", "Network error — please try again.", "err"); }
 }
 
-async function doLogout() { if (SB) { try { await SB.auth.signOut(); } catch (e) {} } me_session = null; me_profile = null; findsPulled = false; hideCodeBox(); acctMsg("authMsg", ""); renderAcct(); }
+async function doLogout() { if (SB) { await pushForget(); try { await SB.auth.signOut(); } catch (e) {} } me_session = null; me_profile = null; findsPulled = false; hideCodeBox(); acctMsg("authMsg", ""); renderAcct(); }
 
 /* ---------- Build 24: confirm signup with the emailed code ----------
    Why: the confirmation link points at supabase.co and redirects to github.io while the
@@ -7135,40 +7186,57 @@ async function renameUsername() {
   } catch (e) { acctMsg("unameEditMsg", "Something went wrong — try again.", "err"); }
 }
 
-async function addFriend() {
-  if (!SB || !me_session) return;
-  const v = cleanHandle(document.getElementById("friendInput").value);
-  if (!v) return;
-  if (me_profile && v === me_profile.username) { acctMsg("friendMsg", "That's you! 😄", "err"); return; }
-  acctMsg("friendMsg", "Looking…");
+async function addFriend(name, msgId) {
+  if (!SB || !me_session) return false;
+  msgId = msgId || "friendMsg";
+  const fromInput = name == null;
+  const v = cleanHandle(fromInput ? document.getElementById("friendInput").value : name);
+  if (!v) return false;
+  if (me_profile && v === me_profile.username) { acctMsg(msgId, "That's you! 😄", "err"); return false; }
+  acctMsg(msgId, "Looking…");
   try {
     const { data: prof } = await SB.from("profiles").select("id,username").eq("username", v).maybeSingle();
-    if (!prof) { acctMsg("friendMsg", "No one with that username yet.", "err"); return; }
+    if (!prof) { acctMsg(msgId, "No one with that username yet.", "err"); return false; }
     // A block in either direction ends it here. The database policy refuses it too;
     // this just saves a round trip and never says which side blocked whom.
     try {
       const { data: blk } = await SB.from("blocks").select("blocker")
         .or("and(blocker.eq." + me_session.user.id + ",blocked.eq." + prof.id + "),and(blocker.eq." + prof.id + ",blocked.eq." + me_session.user.id + ")").limit(1);
-      if (blk && blk.length) { acctMsg("friendMsg", "Couldn't send that request.", "err"); return; }
+      if (blk && blk.length) { acctMsg(msgId, "Couldn't send that request.", "err"); return false; }
     } catch (_) { /* table not created yet — policy on the insert is the backstop */ }
+    // They already asked you (e.g. you're opening their link after they added you): accept.
+    try {
+      const { data: theirs } = await SB.from("friendships").select("status").eq("user_id", prof.id).eq("friend_id", me_session.user.id).maybeSingle();
+      if (theirs && theirs.status === "pending") {
+        await SB.from("friendships").update({ status: "accepted" }).eq("user_id", prof.id).eq("friend_id", me_session.user.id);
+        const { error: e2 } = await SB.from("friendships").insert({ user_id: me_session.user.id, friend_id: prof.id, status: "accepted" });
+        if (e2 && e2.code !== "23505") throw e2;
+        acctMsg(msgId, "You're now friends with @" + v + " 🎉", "ok");
+        if (fromInput) document.getElementById("friendInput").value = "";
+        renderFriendRequests(); renderFriends(); renderActivity();
+        return true;
+      }
+    } catch (_) { /* fall through to a normal request */ }
     // Friending is a REQUEST now — the other person accepts before either side is linked.
     let { error } = await SB.from("friendships").insert({ user_id: me_session.user.id, friend_id: prof.id, status: "pending" });
     if (error && /status|schema cache/i.test(error.message || "")) {
       // pre-migration database: fall back to the old instant add
       ({ error } = await SB.from("friendships").insert({ user_id: me_session.user.id, friend_id: prof.id }));
-      if (error && error.code !== "23505") { acctMsg("friendMsg", error.message, "err"); return; }
-      acctMsg("friendMsg", "Added @" + v + " ✓", "ok");
+      if (error && error.code !== "23505") { acctMsg(msgId, error.message, "err"); return false; }
+      acctMsg(msgId, "Added @" + v + " ✓", "ok");
     } else if (error && error.code === "23505") {
-      acctMsg("friendMsg", "Already requested — or you're already friends.", "ok");
+      acctMsg(msgId, "Already requested — or you're already friends.", "ok");
     } else if (error) {
       // a block on either side surfaces as an RLS refusal — don't spell out which
-      acctMsg("friendMsg", /polic|security|row-level/i.test(error.message || "") ? "Couldn't send that request." : error.message, "err"); return;
+      acctMsg(msgId, /polic|security|row-level/i.test(error.message || "") ? "Couldn't send that request." : error.message, "err"); return false;
     } else {
-      acctMsg("friendMsg", "Request sent to @" + v + " — they'll show up in Friends once they accept 🤝", "ok");
+      acctMsg(msgId, "Request sent to @" + v + " — they'll show up in Friends once they accept 🤝", "ok");
     }
-    document.getElementById("friendInput").value = "";
+    if (fromInput) document.getElementById("friendInput").value = "";
     renderFriends();
-  } catch (e) { acctMsg("friendMsg", "Something went wrong — try again.", "err"); }
+    pushAfter("request");
+    return true;
+  } catch (e) { acctMsg(msgId, "Something went wrong — try again.", "err"); return false; }
 }
 
 // Called when the Friends tab opens: refresh my cloud taste + friends' match %.
@@ -7210,7 +7278,7 @@ window._refreshSocial = function () { if (SB && me_session && me_profile) { sync
   document.getElementById("btnSaveReset").onclick = saveNewPass;
   document.getElementById("resetPass").addEventListener("keydown", e => { if (e.key === "Enter") saveNewPass(); });
   document.getElementById("btnSaveUname").onclick = saveUsername;
-  document.getElementById("btnAddFriend").onclick = addFriend;
+  document.getElementById("btnAddFriend").onclick = () => addFriend();
   document.getElementById("friendInput").addEventListener("keydown", e => { if (e.key === "Enter") addFriend(); });
   document.getElementById("unameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveUsername(); });
   document.getElementById("authPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
@@ -7229,6 +7297,182 @@ window._refreshSocial = function () { if (SB && me_session && me_profile) { sync
   loadMe();
   // quietly check for new activity in the background so the Friends dot stays live
   setInterval(() => { if (me_session) renderActivity(); }, 60000);
+})();
+
+/* ============================================================
+   1.1: PUSH NOTIFICATIONS + ADD-BY-LINK
+   Native side: ios/App/App/SiftSocial.swift. Server side:
+   supabase/functions/push + supabase/2026-12-push-1.1.sql.
+   ============================================================ */
+const SOCIAL = (() => {
+  try { const C = window.Capacitor; return isNativeIOS() && C.registerPlugin ? C.registerPlugin("SiftSocial") : null; }
+  catch (_) { return null; }
+})();
+let pushToken = localStorage.getItem("sift_push_token") || "";
+async function pushSave(r) {
+  if (!r || !r.token || !SB || !me_session) return;
+  pushToken = r.token; localStorage.setItem("sift_push_token", r.token);
+  try { await SB.rpc("register_push_token", { p_token: r.token, p_env: r.env || "production" }); } catch (_) {}
+}
+async function pushForget() {
+  if (!pushToken || !SB || !me_session) return;
+  try { await SB.rpc("unregister_push_token", { p_token: pushToken }); } catch (_) {}
+}
+// Already allowed: fetch the token again quietly (iOS can change it).
+async function pushSync() {
+  if (!SOCIAL || !me_profile) return;
+  try { const { status } = await SOCIAL.pushStatus(); if (status === "granted") await pushSave(await SOCIAL.pushRegister()); } catch (_) {}
+}
+const PUSH_WHY = {
+  send: "Find out when they swipe it, and which songs they loved.",
+  request: "Find out when they accept, and when friends send you songs.",
+  friend: "Find out when your friends send you songs.",
+};
+let pushAskSoon = "";
+function pushAfterSheet() { if (pushAskSoon) { const w = pushAskSoon; pushAskSoon = ""; setTimeout(() => pushAfter(w), 450); } }
+// Offered after you've done something social, never at launch. "Not now" waits 14 days;
+// once iOS has asked, the answer is iOS's to keep and we don't ask again.
+async function pushAfter(why) {
+  if (!SOCIAL || !me_profile) return;
+  if (Date.now() - (state.pushAskedAt || 0) < 14 * 864e5) return;
+  let status; try { ({ status } = await SOCIAL.pushStatus()); } catch (_) { return; }
+  if (status !== "prompt") return;
+  if ([...document.querySelectorAll(".gsheet-ov,.coach-ov")].some(o => getComputedStyle(o).display !== "none")) return;
+  state.pushAskedAt = Date.now(); save();
+  document.getElementById("pushWhy").textContent = PUSH_WHY[why] || PUSH_WHY.friend;
+  document.getElementById("pushSheet").style.display = "flex";
+}
+function closePushSheet() { document.getElementById("pushSheet").style.display = "none"; }
+
+// Run something once the app has booted and knows who you are. Coming in from a
+// notification or a link while the "Welcome back" screen is up skips past it.
+function whenReady(fn) {
+  const t0 = Date.now();
+  (function tick() {
+    const active = document.querySelector(".screen.active");
+    if (!active || !meLoaded) { if (Date.now() - t0 < 20000) setTimeout(tick, 300); return; }
+    if (active.id === "welcome") document.getElementById("resumeBtn").click();
+    fn(active.id === "onboarding");
+  })();
+}
+function myAddLink() { return WEB_URL + "?add=" + encodeURIComponent(me_profile ? me_profile.username : ""); }
+
+// --- the add sheet ---
+let addTarget = "";
+function openAddSheet() {
+  addTarget = "";
+  document.getElementById("addSheetTitle").textContent = "Add a friend";
+  document.getElementById("addMine").style.display = "";
+  document.getElementById("addTheirs").style.display = "none";
+  document.getElementById("addSheetInput").value = "";
+  acctMsg("addSheetMsg", "");
+  document.getElementById("addSheet").style.display = "flex";
+}
+function closeAddSheet() { document.getElementById("addSheet").style.display = "none"; }
+// Someone's add-me link was opened (siftmusic://add/name in the app, ?add=name on the web).
+async function offerAdd(name) {
+  name = cleanHandle(name);
+  if (!name) return;
+  const native = isNativeIOS();
+  if (me_profile && name === me_profile.username) { toast("That's your own link 😄"); return; }
+  addTarget = name;
+  document.getElementById("addSheetTitle").textContent = "Add a friend";
+  document.getElementById("addMine").style.display = "none";
+  document.getElementById("addTheirs").style.display = "";
+  document.getElementById("addWebBtns").style.display = native ? "none" : "";
+  document.getElementById("addOpenApp").href = "siftmusic://add/" + encodeURIComponent(name);
+  const btn = document.getElementById("btnAddThem");
+  btn.style.display = me_profile ? "" : "none";
+  btn.disabled = false;
+  btn.textContent = "Add @" + name;
+  acctMsg("addSheetMsg", me_profile ? "" : (native ? "" : "Already have Sift on the web? Sign in on the You tab and open the link again."));
+  document.getElementById("addWho").innerHTML = '<div class="avtr">' + esc(name.charAt(0).toUpperCase()) + '</div><b>@' + esc(name) + '</b><small>wants you on Sift</small>';
+  document.getElementById("addSheet").style.display = "flex";
+  if (SB) {
+    try {
+      let { data: p, error } = await SB.from("profiles").select("id,username,avatar,archetype").eq("username", name).maybeSingle();
+      if (error) ({ data: p } = await SB.from("profiles").select("id,username").eq("username", name).maybeSingle());
+      if (addTarget !== name) return;
+      if (!p) { document.getElementById("addWho").innerHTML = '<b>@' + esc(name) + '</b><small>No one on Sift has that username any more.</small>'; btn.style.display = "none"; return; }
+      document.getElementById("addWho").innerHTML = avatarHtml(p, "avtr") + '<b>@' + esc(p.username) + '</b><small>' + esc(p.archetype || "Fresh Ears") + '</small>';
+    } catch (_) {}
+  }
+}
+// One way in for links: from the app (siftmusic://…) or a web visit (?add=…).
+function openLink(kind, value) {
+  if (kind === "deck") { whenReady(() => openDeck(value)); return; }
+  if (kind !== "add") return;
+  if (!isNativeIOS()) { offerAdd(value); return; }   // web: show it over whatever is on screen
+  whenReady(onboarding => {
+    if (!me_profile) {
+      // No account on this phone yet: remember it and finish after sign-up.
+      state.pendingAdd = cleanHandle(value); save();
+      if (!onboarding) { toast("Make a free account to add @" + state.pendingAdd); showScreen("profile"); }
+      return;
+    }
+    offerAdd(value);
+  });
+}
+function onAccountReady() {
+  pushSync();
+  if (state.pendingAdd && document.querySelector(".screen.active") && document.querySelector(".screen.active").id !== "onboarding") {
+    const n = state.pendingAdd; state.pendingAdd = ""; save();
+    setTimeout(() => offerAdd(n), 500);
+  }
+}
+async function runPushTap(d) {
+  if (!d) return;
+  awayArmed = false;   // you came for this one thing; no catch-up sheet on top of it
+  if (d.type === "deck" && d.deck && me_session) {
+    if (d.send) { try { await SB.from("deck_sends").update({ opened: true }).eq("id", d.send); } catch (_) {} }
+    openDeck(d.deck);
+    return;
+  }
+  document.getElementById("tabbar").style.display = "flex";
+  showScreen("friends");
+}
+(function initPushAndLinks() {
+  document.getElementById("addSheetX").onclick = closeAddSheet;
+  document.getElementById("addSheet").onclick = e => { if (e.target.id === "addSheet") closeAddSheet(); };
+  attachSheetDrag("addSheet", closeAddSheet);
+  document.getElementById("btnShareMyLink").onclick = async () => {
+    if (!me_profile) return;
+    const url = myAddLink(), text = "Add me on Sift 🎧 I'm @" + me_profile.username + ". We can send each other songs:";
+    try {
+      if (navigator.share) await navigator.share({ title: "Add me on Sift", text, url });
+      else { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); }
+    } catch (_) { /* share cancelled */ }
+  };
+  const goAdd = async () => {
+    const ok = await addFriend(document.getElementById("addSheetInput").value, "addSheetMsg");
+    if (ok) document.getElementById("addSheetInput").value = "";
+  };
+  document.getElementById("addSheetGo").onclick = goAdd;
+  document.getElementById("addSheetInput").addEventListener("keydown", e => { if (e.key === "Enter") goAdd(); });
+  document.getElementById("btnAddThem").onclick = async () => {
+    const btn = document.getElementById("btnAddThem");
+    if (!addTarget || btn.disabled) return;
+    btn.disabled = true;
+    const ok = await addFriend(addTarget, "addSheetMsg");
+    if (ok) { btn.textContent = "Added ✓"; setTimeout(closeAddSheet, 1400); }
+    else btn.disabled = false;
+  };
+  document.getElementById("pushSheetX").onclick = closePushSheet;
+  document.getElementById("pushNo").onclick = closePushSheet;
+  document.getElementById("pushSheet").onclick = e => { if (e.target.id === "pushSheet") closePushSheet(); };
+  attachSheetDrag("pushSheet", closePushSheet);
+  document.getElementById("pushYes").onclick = async () => {
+    closePushSheet();
+    try { await pushSave(await SOCIAL.pushRegister()); toast("Notifications on 🔔"); }
+    catch (_) { /* they said no in iOS's own prompt */ }
+  };
+  if (!SOCIAL) return;
+  SOCIAL.addListener("pushTap", d => whenReady(() => runPushTap(d)));
+  SOCIAL.addListener("pushReceived", () => { if (me_session) renderActivity(); });
+  SOCIAL.addListener("openUrl", d => {
+    const m = /^siftmusic:\/\/(add|deck)\/([^/?#]+)/i.exec((d && d.url) || "");
+    if (m) openLink(m[1].toLowerCase(), decodeURIComponent(m[2]));
+  });
 })();
 
 /* ============================================================
@@ -7259,6 +7503,7 @@ function openDeckSheet() {
 }
 function closeDeckSheet() {
   document.getElementById("deckSheet").style.display = "none";
+  pushAfterSheet();
   // reset to step 1 for next time
   document.getElementById("deckSendStep").style.display = "none";
   document.getElementById("deckPickStep").style.display = "block";
@@ -7336,6 +7581,7 @@ function showDeckSendStep(friends) {
         // A duplicate (unique deck+recipient) means it already arrived — that's a success.
         if (error && !/duplicate|23505/i.test((error.message || "") + (error.code || ""))) throw error;
         btn.textContent = "Sent ✓"; btn.classList.add("sent");
+        pushAskSoon = "send";
       } catch (e) {
         // deck_sends not provisioned yet, or offline — the link path always works.
         btn.textContent = "Send";
@@ -7960,6 +8206,8 @@ function toast(msg) {
     // the app showing no screen at all, which from the outside is just a crash.
     if (deckParam) { openDeck(deckParam).then(ok => { if (!ok) showHome(); }).catch(() => showHome()); return; }
     showHome();
+    const addParam = cleanHandle(new URLSearchParams(location.search).get("add") || "");
+    if (addParam) setTimeout(() => openLink("add", addParam), 600);
   } catch (e) {
     // A blank screen is the worst failure this app has: nothing to read, nothing to tap,
     // nothing to report. Anything escaping boot lands here, gets recorded, and we still

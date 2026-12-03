@@ -7,5 +7,6 @@ import Capacitor
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppleMusicAuthPlugin())
+        bridge?.registerPluginInstance(SiftSocialPlugin())
     }
 }
