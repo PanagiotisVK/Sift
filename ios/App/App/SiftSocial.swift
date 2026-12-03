@@ -56,7 +56,8 @@ public class SiftSocialPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "SiftSocial"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "pushStatus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "pushRegister", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "pushRegister", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
 
     private var tokenCall: CAPPluginCall?
@@ -91,6 +92,15 @@ public class SiftSocialPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.tokenCall = call
                 UIApplication.shared.registerForRemoteNotifications()
             }
+        }
+    }
+
+    // Sift's page in iPhone Settings (Notifications is one tap in), for someone who
+    // said no in iOS's prompt and changed their mind.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            call.resolve()
         }
     }
 

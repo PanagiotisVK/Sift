@@ -1881,6 +1881,11 @@
           <span class="tf-txt"><b>Friends can swipe my taste</b><small>share your 12 latest Finds with friends</small></span>
           <span class="tf-state" id="shareFindsState">On</span>
         </button>
+        <button class="tune-fresh" id="pushRowBtn" style="margin-top:10px;display:none;">
+          <span class="tf-star">🔔</span>
+          <span class="tf-txt"><b>Notifications</b><small id="pushRowSub">when friends send you songs</small></span>
+          <span class="tf-state" id="pushRowState">Off</span>
+        </button>
       </div>
 
       <!-- Deletion lives outside profileBox on purpose. An account exists the moment
@@ -7320,9 +7325,15 @@ window._refreshSocial = function () { if (SB && me_session && me_profile) { sync
    Native side: ios/App/App/SiftSocial.swift. Server side:
    supabase/functions/push + supabase/2026-12-push-1.1.sql.
    ============================================================ */
+// The app has no @capacitor/core bundle, so window.Capacitor.registerPlugin doesn't
+// exist on a phone: the native bridge puts in-app plugins on Capacitor.Plugins instead
+// (same as AppleMusicAuth). Tested in the simulator; the headless mock has both.
 const SOCIAL = (() => {
-  try { const C = window.Capacitor; return isNativeIOS() && C.registerPlugin ? C.registerPlugin("SiftSocial") : null; }
-  catch (_) { return null; }
+  try {
+    const C = window.Capacitor;
+    if (!isNativeIOS()) return null;
+    return C.registerPlugin ? C.registerPlugin("SiftSocial") : (C.Plugins && C.Plugins.SiftSocial) || null;
+  } catch (_) { return null; }
 })();
 let pushToken = localStorage.getItem("sift_push_token") || "";
 async function pushSave(r) {
@@ -7339,6 +7350,22 @@ async function pushSync() {
   if (!SOCIAL || !me_profile) return;
   try { const { status } = await SOCIAL.pushStatus(); if (status === "granted") await pushSave(await SOCIAL.pushRegister()); } catch (_) {}
 }
+async function pushTurnOn() {
+  try { await pushSave(await SOCIAL.pushRegister()); toast("Notifications on 🔔"); }
+  catch (_) { /* they said no in iOS's own prompt */ }
+  renderPushRow();
+}
+// The You-tab row: shows what iOS says right now. Only in the app, only signed in.
+async function renderPushRow() {
+  const b = document.getElementById("pushRowBtn");
+  if (!b) return;
+  if (!SOCIAL || !me_profile) { b.style.display = "none"; return; }
+  let status = "prompt"; try { ({ status } = await SOCIAL.pushStatus()); } catch (_) {}
+  b.style.display = "";
+  b.classList.toggle("on", status === "granted");
+  document.getElementById("pushRowState").textContent = status === "granted" ? "On" : status === "denied" ? "Off" : "Turn on";
+  document.getElementById("pushRowSub").textContent = status === "denied" ? "off in iPhone Settings: tap to open" : "when friends send you songs";
+}
 const PUSH_WHY = {
   send: "Find out when they swipe it, and which songs they loved.",
   request: "Find out when they accept, and when friends send you songs.",
@@ -7348,12 +7375,16 @@ let pushAskSoon = "";
 function pushAfterSheet() { if (pushAskSoon) { const w = pushAskSoon; pushAskSoon = ""; setTimeout(() => pushAfter(w), 450); } }
 // Offered after you've done something social, never at launch. "Not now" waits 14 days;
 // once iOS has asked, the answer is iOS's to keep and we don't ask again.
-async function pushAfter(why) {
+async function pushAfter(why, tries = 0) {
   if (!SOCIAL || !me_profile) return;
   if (Date.now() - (state.pushAskedAt || 0) < 14 * 864e5) return;
   let status; try { ({ status } = await SOCIAL.pushStatus()); } catch (_) { return; }
   if (status !== "prompt") return;
-  if ([...document.querySelectorAll(".gsheet-ov,.coach-ov")].some(o => getComputedStyle(o).display !== "none")) return;
+  if ([...document.querySelectorAll(".gsheet-ov,.coach-ov")].some(o => getComputedStyle(o).display !== "none")) {
+    // Another panel is up (often "While you were away"): try again once it's closed.
+    if (tries < 40) setTimeout(() => pushAfter(why, tries + 1), 1500);
+    return;
+  }
   state.pushAskedAt = Date.now(); save();
   document.getElementById("pushWhy").textContent = PUSH_WHY[why] || PUSH_WHY.friend;
   document.getElementById("pushSheet").style.display = "flex";
@@ -7433,6 +7464,7 @@ function openLink(kind, value) {
 }
 function onAccountReady() {
   pushSync();
+  renderPushRow();
   if (state.pendingAdd && document.querySelector(".screen.active") && document.querySelector(".screen.active").id !== "onboarding") {
     const n = state.pendingAdd; state.pendingAdd = ""; save();
     setTimeout(() => offerAdd(n), 500);
@@ -7486,11 +7518,14 @@ async function runPushTap(d) {
   document.getElementById("pushNo").onclick = closePushSheet;
   document.getElementById("pushSheet").onclick = e => { if (e.target.id === "pushSheet") closePushSheet(); };
   attachSheetDrag("pushSheet", closePushSheet);
-  document.getElementById("pushYes").onclick = async () => {
-    closePushSheet();
-    try { await pushSave(await SOCIAL.pushRegister()); toast("Notifications on 🔔"); }
-    catch (_) { /* they said no in iOS's own prompt */ }
+  document.getElementById("pushYes").onclick = () => { closePushSheet(); pushTurnOn(); };
+  document.getElementById("pushRowBtn").onclick = async () => {
+    let status = "prompt"; try { ({ status } = await SOCIAL.pushStatus()); } catch (_) {}
+    if (status === "prompt") return pushTurnOn();
+    toast(status === "granted" ? "To turn them off: iPhone Settings → Notifications → Sift" : "Turn them on in iPhone Settings → Notifications → Sift");
+    try { await SOCIAL.openSettings(); } catch (_) {}
   };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPushRow(); });   // back from iPhone Settings
   if (!SOCIAL) return;
   SOCIAL.addListener("pushTap", d => whenReady(() => runPushTap(d)));
   SOCIAL.addListener("pushReceived", () => { if (me_session) renderActivity(); });
