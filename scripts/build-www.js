@@ -8,6 +8,7 @@ const FILES = [
   "index.html",
   "supabase.js",
   "privacy.html",
+  "terms.html",
   "manifest.json",
   "logo-mark.png",
   "favicon.png",

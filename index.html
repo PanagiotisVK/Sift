@@ -757,6 +757,9 @@
   .acct { margin: 18px 4px 0; padding: 16px; border: 1px solid var(--glass-brd); border-radius: var(--r-md); background: var(--card); }
   .acct-title { font-weight: 600; font-size: 15px; }
   .acct-sub { color: var(--muted); font-size: 12.5px; margin-top: 3px; line-height: 1.5; }
+  .terms-ok { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; color: var(--muted); font-size: 12.5px; line-height: 1.45; cursor: pointer; }
+  .terms-ok input { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; accent-color: #fff; }
+  .terms-ok a { color: var(--text); }
   .acct input { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: var(--r-sm); border: 1px solid var(--glass-brd); background: var(--glass); color: var(--text); font-size: 14px; outline: none; }
   .acct input:focus { border-color: var(--line-2); }
   .acct-row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
@@ -1853,6 +1856,7 @@
           <input id="unameInput" placeholder="username" autocomplete="off" maxlength="20" />
           <button class="btn-mini" id="btnSaveUname" style="flex:0 0 auto;padding:12px 18px;">Save</button>
         </div>
+        <label class="terms-ok"><input type="checkbox" id="unameTerms" /><span>I agree to the <a href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">Terms of Use</a>. Sift has zero tolerance for objectionable content or abusive users.</span></label>
         <div class="acct-msg" id="unameMsg"></div>
       </div>
 
@@ -1899,7 +1903,7 @@
       </div>
 
       <button class="startover" id="startOver">Start over — clear my taste</button>
-      <div class="about-note">Sift · early access · your taste lives on this device · <a href="privacy.html">privacy</a> · <a href="mailto:petervlahosk2000@gmail.com?subject=Sift%20feedback">send feedback</a></div>
+      <div class="about-note">Sift · early access · your taste lives on this device · <a href="privacy.html">privacy</a> · <a href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">terms</a> · <a href="mailto:petervlahosk2000@gmail.com?subject=Sift%20feedback">send feedback</a></div>
       <!-- Credits the data licences require (MusicBrainz tags are CC BY-NC-SA 3.0, not CC0). Also what App Review's 5.2.3 evidence document points to. -->
       <div class="about-note">Previews, artwork &amp; catalogue: Apple Music · artist data: <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>) &amp; <a href="https://listenbrainz.org" target="_blank" rel="noopener">ListenBrainz</a> (CC0), MetaBrainz Foundation</div>
     </section>
@@ -2040,6 +2044,16 @@
   </div>
 
   <!-- 1.1: asks before iOS does, at a moment when notifications obviously help -->
+  <div class="gsheet-ov" id="termsSheet" style="display:none;">
+    <div class="gsheet">
+      <div class="gsheet-head"><span>Sift's Terms of Use</span></div>
+      <p class="gsheet-sub">Friends on Sift can see your username, the songs you send and your reactions. To keep it friendly, please agree to the Terms of Use.</p>
+      <p class="gsheet-sub" style="margin-top:-6px;"><b style="color:var(--text)">Zero tolerance:</b> no objectionable content and no abusive users. Anyone can block or report from the Friends tab, and accounts that break the terms are removed.</p>
+      <a class="btn-mini ghost add-a" href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">Read the Terms</a>
+      <button class="btn-primary" id="termsAgree">I agree</button>
+    </div>
+  </div>
+
   <div class="gsheet-ov" id="pushSheet" style="display:none;">
     <div class="gsheet">
       <div class="gsheet-head"><span>Turn on notifications?</span><button class="gsheet-x" id="pushSheetX" aria-label="Close">✕</button></div>
@@ -7204,12 +7218,13 @@ async function saveUsername() {
   const v = cleanHandle(document.getElementById("unameInput").value);
   if (v.length < 3) { acctMsg("unameMsg", "Username needs at least 3 letters or numbers.", "err"); return; }
   if (!handleAllowed(v)) { acctMsg("unameMsg", "That username isn't available — try another.", "err"); return; }
+  if (!document.getElementById("unameTerms").checked) { acctMsg("unameMsg", "Tick the box to agree to the Terms of Use first.", "err"); return; }
   acctMsg("unameMsg", "Saving…");
   const t = myTaste();
   try {
     const { data, error } = await SB.from("profiles").insert(Object.assign({ id: me_session.user.id, username: v, display_name: v }, t)).select().single();
     if (error) { acctMsg("unameMsg", error.code === "23505" ? "That username's taken — try another." : error.message, "err"); return; }
-    me_profile = data; acctMsg("unameMsg", ""); renderAcct();
+    termsAccept(me_session.user.id); me_profile = data; acctMsg("unameMsg", ""); renderAcct();
   } catch (e) { acctMsg("unameMsg", "Something went wrong — try again.", "err"); }
 }
 
@@ -7489,7 +7504,35 @@ function openLink(kind, value) {
     offerAdd(value);
   });
 }
+// Terms of Use (App Store 1.2): agreed when picking a username; accounts made before
+// 1.1 get a one-time sheet. Kept per account on this device. Bump TERMS_VERSION when
+// the terms change in a meaningful way and everyone is asked again.
+const TERMS_VERSION = "2026-12-03";
+function termsAccepted(uid) { try { return (JSON.parse(localStorage.getItem("sift_terms") || "{}"))[uid] === TERMS_VERSION; } catch (_) { return false; } }
+function termsAccept(uid) { try { const m = JSON.parse(localStorage.getItem("sift_terms") || "{}"); m[uid] = TERMS_VERSION; localStorage.setItem("sift_terms", JSON.stringify(m)); } catch (_) {} }
+let termsTimer = null;
+function ensureTerms() {
+  if (!me_session || !me_profile || termsAccepted(me_profile.id)) return true;
+  const sh = document.getElementById("termsSheet");
+  if (sh.style.display === "flex") return false;
+  const tb = document.getElementById("tabbar");
+  const onb = document.getElementById("onboarding");
+  // Still onboarding, or another panel is up: check again shortly. The sheet goes up
+  // first; "While you were away" and the notifications offer wait behind it.
+  if (!tb || tb.style.display === "none" || (onb && onb.classList.contains("active")) ||
+      [...document.querySelectorAll(".gsheet-ov,.coach-ov")].some(o => o !== sh && getComputedStyle(o).display !== "none")) {
+    clearTimeout(termsTimer); termsTimer = setTimeout(ensureTerms, 1500);
+    return false;
+  }
+  sh.style.display = "flex";
+  return false;
+}
+document.getElementById("termsAgree").onclick = () => {
+  if (me_profile) termsAccept(me_profile.id);
+  document.getElementById("termsSheet").style.display = "none";
+};
 function onAccountReady() {
+  ensureTerms();
   pushSync();
   renderPushRow();
   if (state.pendingAdd && document.querySelector(".screen.active") && document.querySelector(".screen.active").id !== "onboarding") {
