@@ -4602,6 +4602,7 @@ startBtn.onclick = async () => {
 };
 
 /* ---------- Screens + bottom nav ---------- */
+var welcomeSkipped = false;   // 1.1: left "Welcome back" through a notification or link, deck not started yet
 function showScreen(name) {
   // Discover goes immersive: header floats over the art instead of owning a row
   document.getElementById("app").classList.toggle("imm", name === "discover");
@@ -4619,6 +4620,7 @@ function showScreen(name) {
     findsPlayingId = null;
     if (radioOn) radioStop();
     if (state.current) { if (findsOwned) playTrack(state.current); else safePlay(); }
+    else if (welcomeSkipped) document.getElementById("resumeBtn").onclick();
   } else if (name === "deckmode") {
     if (findsPlayingId != null) { findsPlayingId = null; audio.pause(); }
     if (radioOn) radioStop();                       // deck mode takes the player over
@@ -4634,8 +4636,10 @@ document.getElementById("btnTune").onclick = () => {
 document.getElementById("goProfileBtn").onclick = () => showScreen("profile");
 
 document.getElementById("resumeBtn").onclick = async () => {
+  welcomeSkipped = false;
   document.getElementById("tabbar").style.display = "flex";
   showScreen("discover");
+  setTimeout(() => maybeShowAway(activityEvents), 1500);   // 1.1: the catch-up sheet, now that the app is on screen
   if (!state.queue.length) {
     setDeckStatus("Picking up where you left off…");
     await refill();
@@ -6746,13 +6750,14 @@ async function maybeShowAway(events) {
   const scr = id => { const el = document.getElementById(id); return el && el.classList.contains("active"); };
   // Another sheet, a tip card or a friend's deck is open: stay armed, the next check (60s) tries again.
   if (scr("deckmode") || [...document.querySelectorAll(".gsheet-ov,.coach-ov")].some(o => getComputedStyle(o).display !== "none")) return;
+  const busy = () => scr("deckmode") || [...document.querySelectorAll(".gsheet-ov,.coach-ov")].some(o => getComputedStyle(o).display !== "none");
   awayArmed = false;
   const since = Math.max(state.awaySeen || 0, state.activitySeen || 0, Date.now() - 7 * 864e5);
   const t = e => new Date(e.time).getTime() || 0;
-  const fresh = events.filter(e => e.kind && t(e) > since && !(e.kind === "send" && e.opened));
+  const fresh = (events || []).filter(e => e.kind && t(e) > since && !(e.kind === "send" && e.opened));
   if (!fresh.length) return;
-  state.awaySeen = Math.max(...fresh.map(t)); save();
-  if (scr("friends")) return;   // already looking at it
+  const seen = () => { state.awaySeen = Math.max(...fresh.map(t)); save(); };
+  if (scr("friends")) { seen(); return; }   // already looking at it
   // Song counts for the decks, so it can say "3 songs" rather than "a deck".
   const sends = fresh.filter(e => e.kind === "send"), counts = {};
   if (sends.length) {
@@ -6761,6 +6766,8 @@ async function maybeShowAway(events) {
       (data || []).forEach(d => { counts[d.id] = (d.tracks || []).length; });
     } catch (_) {}
   }
+  if (busy()) { awayArmed = true; return; }   // something opened while the counts loaded: try again later
+  seen();
   const order = { send: 0, result: 1, request: 2, friend: 3 };
   fresh.sort((a, b) => order[a.kind] - order[b.kind] || t(b) - t(a));
   const list = document.getElementById("awayList");
@@ -6809,6 +6816,14 @@ async function maybeShowAway(events) {
     renderActivity();
   });
 })();
+// Who swiped: looked up from profiles by id. The swiper_name column is written by
+// the swiper's own app, so it is never shown (1.1).
+async function swiperNames(results) {
+  const ids = [...new Set((results || []).map(r => r.swiper).filter(Boolean))], out = {};
+  if (!ids.length) return out;
+  try { const { data } = await SB.from("profiles").select("id,username").in("id", ids); (data || []).forEach(p => { out[p.id] = p.username; }); } catch (_) {}
+  return out;
+}
 async function renderActivity() {
   if (!SB || !me_session) return;
   const wrap = document.getElementById("activityFeed");
@@ -6817,10 +6832,11 @@ async function renderActivity() {
     // people who swiped one of my decks
     const { data: decks } = await SB.from("decks").select("id").eq("owner", me_session.user.id);
     if (decks && decks.length) {
-      const { data: results } = await SB.from("deck_results").select("swiper_name,loved,created_at").in("deck_id", decks.map(d => d.id));
+      const { data: results } = await SB.from("deck_results").select("swiper,loved,created_at").in("deck_id", decks.map(d => d.id));
+      const rnames = await swiperNames(results);
       (results || []).forEach(r => {
-        const n = (r.loved || []).length;
-        events.push({ kind: "result", who: r.swiper_name, n, icon: "🎧", time: r.created_at, html: "<b>@" + esc(r.swiper_name || "someone") + "</b> swiped your deck and loved " + n + (n === 1 ? " song" : " songs") });
+        const n = (r.loved || []).length, who = rnames[r.swiper];
+        events.push({ kind: "result", who, n, icon: "🎧", time: r.created_at, html: "<b>@" + esc(who || "someone") + "</b> swiped your deck and loved " + n + (n === 1 ? " song" : " songs") });
       });
     }
     // friend requests + made friendships (status-aware, with pre-migration fallback)
@@ -7344,14 +7360,16 @@ async function pushAfter(why) {
 }
 function closePushSheet() { document.getElementById("pushSheet").style.display = "none"; }
 
-// Run something once the app has booted and knows who you are. Coming in from a
-// notification or a link while the "Welcome back" screen is up skips past it.
+// Run something once the app has booted and knows who you are. It may arrive while
+// the "Welcome back" screen is still up.
 function whenReady(fn) {
   const t0 = Date.now();
   (function tick() {
     const active = document.querySelector(".screen.active");
     if (!active || !meLoaded) { if (Date.now() - t0 < 20000) setTimeout(tick, 300); return; }
-    if (active.id === "welcome") document.getElementById("resumeBtn").click();
+    // Don't press Resume for them: that starts a Discover song under whatever opens
+    // next. Discover starts itself the first time its tab is shown (see showScreen).
+    if (active.id === "welcome") welcomeSkipped = true;
     fn(active.id === "onboarding");
   })();
 }
@@ -7407,7 +7425,7 @@ function openLink(kind, value) {
     if (!me_profile) {
       // No account on this phone yet: remember it and finish after sign-up.
       state.pendingAdd = cleanHandle(value); save();
-      if (!onboarding) { toast("Make a free account to add @" + state.pendingAdd); showScreen("profile"); }
+      if (!onboarding) { toast("Make a free account to add @" + state.pendingAdd); document.getElementById("tabbar").style.display = "flex"; showScreen("profile"); }
       return;
     }
     offerAdd(value);
@@ -7643,9 +7661,14 @@ async function renderMyDecks() {
     const { data: decks } = await SB.from("decks").select("id,title,tracks,created_at").eq("owner", me_session.user.id).order("created_at", { ascending: false });
     if (!decks || !decks.length) { wrap.innerHTML = ""; return; }
     const ids = decks.map(d => d.id);
-    let { data: results, error: rErr } = await SB.from("deck_results").select("deck_id,swiper_name,loved,heard,reactions").in("deck_id", ids);
-    if (rErr) ({ data: results } = await SB.from("deck_results").select("deck_id,swiper_name,loved").in("deck_id", ids));   // before the 1.1 columns exist
-    renderPutOn(results || []);
+    let { data: results, error: rErr } = await SB.from("deck_results").select("deck_id,swiper,loved,heard,reactions").in("deck_id", ids);
+    if (rErr) ({ data: results } = await SB.from("deck_results").select("deck_id,swiper,loved").in("deck_id", ids));   // before the 1.1 columns exist
+    results = results || [];
+    const rnames = await swiperNames(results);
+    // Count only songs that are really in the deck: the loved list is the swiper's to write.
+    const inDeck = {}; decks.forEach(d => { inDeck[d.id] = {}; (d.tracks || []).forEach(t => { if (t && t.id != null) inDeck[d.id][t.id] = t.title || ""; }); });
+    results.forEach(r => { r.who = rnames[r.swiper] || ""; r.loved = (r.loved || []).filter(x => x && inDeck[r.deck_id] && x.id in inDeck[r.deck_id]); });
+    renderPutOn(results);
     const byDeck = {}; (results || []).forEach(r => { (byDeck[r.deck_id] = byDeck[r.deck_id] || []).push(r); });
     wrap.innerHTML = '<div class="acct-title" style="margin-top:18px;">Decks you sent</div>';
     decks.forEach(d => {
@@ -7662,8 +7685,8 @@ async function renderMyDecks() {
           const loved = (r.loved || []), knew = (r.heard || []).length, re = r.reactions || {};
           // Only ever render an emoji from the fixed set: the column is the swiper's to write.
           const rx = id => REACTIONS.includes(re[id]) ? '<span class="dr-react">' + re[id] + '</span>' : "";
-          return '<div class="dr-friend"><b>@' + esc(r.swiper_name || "someone") + '</b> loved ' + loved.length +
-            (loved.length ? ': ' + loved.map(x => esc(x.title) + rx(x.id)).join(", ") : '') +
+          return '<div class="dr-friend"><b>@' + esc(r.who || "someone") + '</b> loved ' + loved.length +
+            (loved.length ? ': ' + loved.map(x => esc(inDeck[d.id][x.id]) + rx(x.id)).join(", ") : '') +
             (knew ? ' · knew ' + knew : '') + '</div>';
         }).join("");
         el.appendChild(det);
@@ -7682,7 +7705,7 @@ async function renderPutOn(myDeckResults) {
   const out = {};
   (myDeckResults || []).forEach(r => {
     const n = (r.loved || []).length;
-    if (n && r.swiper_name) out[r.swiper_name] = (out[r.swiper_name] || 0) + n;
+    if (n && r.who) out[r.who] = (out[r.who] || 0) + n;
   });
   const inn = {};
   try {
@@ -7749,12 +7772,16 @@ function dmExitToFriends() {
 }
 
 // --- Receiver: open a shared deck and swipe it ---
-async function openDeck(deckId) {
+let dmInApp = false;   // 1.1: opened inside the running app (inbox, catch-up sheet, notification), not from a web link at launch
+async function openDeck(deckId, fromLaunchLink) {
   if (!SB) return false;
   try {
     const { data: deck } = await SB.from("decks").select("*").eq("id", deckId).maybeSingle();
     if (!deck || !deck.tracks || !deck.tracks.length) { toast("That deck couldn't be found."); return false; }
     dmDeckMeta = deck; dmFriendMode = false;
+    const scr = document.querySelector(".screen.active");
+    dmInApp = !fromLaunchLink && !!scr && scr.id !== "onboarding";
+    audio.pause(); findsPlayingId = null;   // the Discover (or Finds) song stops when a friend's deck opens
     document.getElementById("dmIntroNote").textContent = "The songs you love get sent back to them";
     document.getElementById("dmIntroBack").style.display = "none";
     document.getElementById("dmClose").style.display = "none";
@@ -7943,8 +7970,8 @@ async function dmFinish() {
   }
   const cont = document.createElement("button");
   cont.className = "btn-primary"; cont.style.maxWidth = "260px"; cont.style.margin = "18px auto 0";
-  cont.textContent = dmFriendMode ? "Back to Friends" : (me_profile ? "Back to Sift" : "Try Sift yourself →");
-  cont.onclick = dmFriendMode ? dmExitToFriends : () => { location.href = location.pathname; };
+  cont.textContent = dmFriendMode || dmInApp ? "Back to Friends" : (me_profile ? "Back to Sift" : "Try Sift yourself →");
+  cont.onclick = dmFriendMode || dmInApp ? dmExitToFriends : () => { location.href = location.pathname; };
   endWrap.appendChild(cont);
 }
 audio.addEventListener("timeupdate", () => { const p = document.getElementById("dmProg"); if (p && audio.duration) p.style.width = (audio.currentTime / audio.duration * 100) + "%"; });
@@ -8204,7 +8231,7 @@ function toast(msg) {
     const deckParam = new URLSearchParams(location.search).get("deck");
     // The .catch matters as much as the .then. A deck link that rejected used to leave
     // the app showing no screen at all, which from the outside is just a crash.
-    if (deckParam) { openDeck(deckParam).then(ok => { if (!ok) showHome(); }).catch(() => showHome()); return; }
+    if (deckParam) { openDeck(deckParam, true).then(ok => { if (!ok) showHome(); }).catch(() => showHome()); return; }
     showHome();
     const addParam = cleanHandle(new URLSearchParams(location.search).get("add") || "");
     if (addParam) setTimeout(() => openLink("add", addParam), 600);

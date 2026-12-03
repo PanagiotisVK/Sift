@@ -25,12 +25,12 @@ final class SiftInbox: NSObject, UNUserNotificationCenterDelegate {
         else { pending.append((event, data)) }
     }
 
-    // A notification arrives while Sift is open: no banner (the in-app sheet and the
-    // Friends dot already cover it), just tell the page to refresh.
+    // A notification arrives while Sift is open: show it as a banner (tapping it opens
+    // the deck like any other) and tell the page to refresh the Friends tab.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
         plugin?.notifyListeners("pushReceived", data: [:])
-        done([])
+        done([.banner, .list, .sound])
     }
 
     // The person tapped a notification: pass its data (type, deck, send) to the page.

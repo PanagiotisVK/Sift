@@ -63,7 +63,8 @@ begin
   perform net.http_post(
     url     := 'https://dqteepkjhnlidjireelt.supabase.co/functions/v1/push',
     body    := jsonb_build_object('table', tg_table_name, 'record', to_jsonb(new)),
-    headers := '{"Content-Type": "application/json"}'::jsonb
+    headers := '{"Content-Type": "application/json"}'::jsonb,
+    timeout_milliseconds := 15000   -- a cold function start plus Apple can take longer than pg_net's 5s default
   );
   return new;
 exception when others then
