@@ -1963,8 +1963,20 @@
       <h3>Three ways to answer a song</h3>
       <div class="coach-row"><span class="ci" style="color:var(--accent)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><div><b>Love it</b> — swipe right<small>Saved to your Finds. Sift plays more like it.</small></div></div>
       <div class="coach-row"><span class="ci" style="color:var(--nope)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span><div><b>Not for me</b> — swipe left<small>No hard feelings. Sift learns your edges.</small></div></div>
-      <div class="coach-row"><span class="ci" style="color:var(--heard)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7.2v4.8l3.4 2.1"/></svg></span><div><b>Heard it</b> — you already knew this one<small>Tells Sift you need something further out.</small></div></div>
+      <div class="coach-row"><span class="ci" style="color:var(--heard)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7.2v4.8l3.4 2.1"/></svg></span><div><b>Heard it</b> — swipe up<small>Already know it? Sift digs deeper for stuff you haven't heard.</small></div></div>
       <button class="btn-primary" id="coachGo">Start listening →</button>
+    </div>
+  </div>
+
+  <!-- Finds coach — shown once, the first time Finds opens with a song in it (1.0.2).
+       Explains the three buttons under each Find so the icons can stay unlabeled. -->
+  <div class="coach-ov" id="findsCoachOv" style="display:none;">
+    <div class="coach">
+      <h3>What you can do with a Find</h3>
+      <div class="coach-row"><span class="ci" style="background:#fa2d48;border-color:transparent;color:#fff" id="fcAp"></span><div><b>Apple Music</b><small>Open the full song.</small></div></div>
+      <div class="coach-row"><span class="ci" style="background:#333a48;border-color:transparent;color:#fff" id="fcCp"></span><div><b>Copy</b><small>Copies the song name. Paste it into Spotify or any music app.</small></div></div>
+      <div class="coach-row"><span class="ci" style="background:#333a48;border-color:transparent;color:#fff" id="fcSh"></span><div><b>Share</b><small>Send it to a friend.</small></div></div>
+      <button class="btn-primary" id="findsCoachGo">Got it</button>
     </div>
   </div>
 
@@ -3767,6 +3779,7 @@ function save() {
       tuneHinted: state.tuneHinted,
       hotNamed: state.hotNamed,
       stripHinted: state.stripHinted,
+      findsCoached: state.findsCoached,
     };
     localStorage.setItem(LS_KEY, JSON.stringify(data));
   } catch (e) { /* storage may be blocked; app still works in-session */ }
@@ -3813,6 +3826,7 @@ function load() {
     if (d.tuneHinted) state.tuneHinted = 1;
     if (d.hotNamed) state.hotNamed = 1;
     if (d.stripHinted) state.stripHinted = 1;
+    if (d.findsCoached) state.findsCoached = 1;
     return Object.keys(state.artists).length > 0 || state.liked.length > 0;
   } catch (e) { return false; }
 }
@@ -4437,7 +4451,7 @@ function showScreen(name) {
   document.getElementById("app").classList.toggle("imm", name === "discover");
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === name));
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.screen === name));
-  if (name === "finds") updateFinds(); // refresh buckets + kick off genre lookups
+  if (name === "finds") { updateFinds(); maybeFindsCoach(); } // refresh buckets + kick off genre lookups
   if (name === "friends") { updateActivityBadge(); if (window._refreshSocial) window._refreshSocial(); } // cloud sync + clear unread
   if (name === "profile") { updateFriends(); if (window._refreshSocial) window._refreshSocial(); } // taste fingerprint lives here now
   if (name !== "discover" && name !== "deckmode") {
@@ -4495,6 +4509,19 @@ function maybeCoach() {
     toast("Cozy dial, Fresh Finds & genres moved — sliders, top right");
   }
 }
+// One-time explainer for the Apple Music / Copy / Share buttons under each Find.
+// Existing users see it once after updating to 1.0.2, which is when Copy is new.
+function maybeFindsCoach() {
+  if (state.findsCoached || !state.liked.length) return;
+  document.getElementById("fcAp").innerHTML = SVC_ICONS.ap;
+  document.getElementById("fcCp").innerHTML = SVC_ICONS.cp;
+  document.getElementById("fcSh").innerHTML = SVC_ICONS.sh;
+  document.getElementById("findsCoachOv").style.display = "flex";
+}
+document.getElementById("findsCoachGo").onclick = () => {
+  document.getElementById("findsCoachOv").style.display = "none";
+  state.findsCoached = 1; save();
+};
 document.getElementById("coachGo").onclick = () => {
   document.getElementById("coachOv").style.display = "none";
   state.coached = 1; state.tuneHinted = 1; save();
