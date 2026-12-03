@@ -818,12 +818,12 @@
   .dm-loved .dl-a { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dm-loved .dl-heart { color: var(--love); font-size: 16px; }
   .dm-end-note { color: var(--muted); font-size: 13px; margin-top: 16px; }
-  /* 1.2: react to a song a friend sent — a fixed set, never typed text (Guideline 1.2) */
+  /* 1.1: react to a song a friend sent — a fixed set, never typed text (Guideline 1.2) */
   .dm-loved .dl-react { display: flex; gap: 2px; flex-shrink: 0; }
   .dm-loved .dl-react button { border: 0; background: transparent; font-size: 18px; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; opacity: .45; filter: grayscale(.6); padding: 0; }
   .dm-loved .dl-react button.on { opacity: 1; filter: none; background: rgba(255,255,255,.12); }
   .dm-end-new { color: var(--muted); font-size: 13px; margin-top: 4px; }
-  /* 1.2: "Put on" — who you've put onto new music, and who put you on */
+  /* 1.1: "Put on" — who you've put onto new music, and who put you on */
   .puton { margin-top: 18px; padding: 14px; border: 1px solid var(--glass-brd); border-radius: var(--r-md); background: var(--card); }
   .puton-big { font-size: 15px; color: var(--text); line-height: 1.4; }
   .puton-big b { font-size: 22px; }
@@ -894,7 +894,7 @@
   .gsheet-x { background: rgba(255,255,255,.08); border: 0; color: var(--text); width: 30px; height: 30px; border-radius: 50%; font-size: 13px; cursor: pointer; line-height: 1; }
   .gsheet-sub { color: var(--muted); font-size: 12.5px; margin: 6px 0 14px; line-height: 1.4; }
   .gsheet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  /* Pass it on (1.2): the paper plane on the card, and the friend sheet it opens */
+  /* Pass it on (1.1): the paper plane on the card, and the friend sheet it opens */
   .card .pass-btn { position: absolute; bottom: 24px; right: 16px; z-index: 5; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(9,9,11,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; display: grid; place-items: center; cursor: pointer; }
   .card .pass-btn svg { width: 19px; height: 19px; margin: 1px 1px 0 0; }
   .card .pass-btn:active { transform: scale(.92); }
@@ -1973,7 +1973,7 @@
     </div>
   </div>
 
-  <!-- Pass it on (1.2): the song on the card, straight to friends. A one-song deck
+  <!-- Pass it on (1.1): the song on the card, straight to friends. A one-song deck
        under the hood, so it lands in their "Decks for you" like any other. -->
   <div class="gsheet-ov" id="passSheet" style="display:none;">
     <div class="gsheet">
@@ -5582,7 +5582,7 @@ async function cookRecipe(id) {
   next();
 }
 
-/* ---------- Pass it on (1.2) — send the song on the card to friends ----------
+/* ---------- Pass it on (1.1) — send the song on the card to friends ----------
    One deck per song per sheet opening, sent to every friend you tap. Friends are
    ordered by how likely they are to love it, from the taste summary their profile
    already publishes (top artists, top genres) against this artist's tags. */
@@ -7083,7 +7083,7 @@ window._refreshSocial = function () { if (SB && me_session && me_profile) { sync
    their loves back). Reuses the same audio + "best part" engine.
    ============================================================ */
 let dmQueue = [], dmLoved = [], dmDeckMeta = null, dmCurrent = null, dmIndex = 0, dmTotal = 0, dmSender = "A friend";
-// 1.2: songs the swiper already knew (ids), and their reactions { trackId: emoji }.
+// 1.1: songs the swiper already knew (ids), and their reactions { trackId: emoji }.
 // Both go back to the sender with the loves, so "you put them on" counts only new songs.
 let dmHeard = [], dmReact = {};
 const REACTIONS = ["🔥", "🤯", "😍", "🫡"];
@@ -7241,7 +7241,7 @@ async function renderMyDecks() {
     if (!decks || !decks.length) { wrap.innerHTML = ""; return; }
     const ids = decks.map(d => d.id);
     let { data: results, error: rErr } = await SB.from("deck_results").select("deck_id,swiper_name,loved,heard,reactions").in("deck_id", ids);
-    if (rErr) ({ data: results } = await SB.from("deck_results").select("deck_id,swiper_name,loved").in("deck_id", ids));   // before the 1.2 columns exist
+    if (rErr) ({ data: results } = await SB.from("deck_results").select("deck_id,swiper_name,loved").in("deck_id", ids));   // before the 1.1 columns exist
     renderPutOn(results || []);
     const byDeck = {}; (results || []).forEach(r => { (byDeck[r.deck_id] = byDeck[r.deck_id] || []).push(r); });
     wrap.innerHTML = '<div class="acct-title" style="margin-top:18px;">Decks you sent</div>';
@@ -7269,7 +7269,7 @@ async function renderMyDecks() {
     });
   } catch (e) { /* offline */ }
 }
-/* ---------- Put on (1.2) — discovery as credit between friends ----------
+/* ---------- Put on (1.1) — discovery as credit between friends ----------
    Out: songs friends loved from decks you sent (a love is a new song: knowing it is
    its own verdict now). In: songs you loved from decks friends sent you. Both come
    from rows RLS already lets you read: results on your decks, and your own results. */
@@ -7489,7 +7489,7 @@ function attachDeckDrag(card) {
   card.addEventListener("pointerup", end);
   card.addEventListener("pointercancel", end);
 }
-// The result row the sender reads. heard + reactions are 1.2 columns: a database
+// The result row the sender reads. heard + reactions are 1.1 columns: a database
 // without them yet rejects the whole row, so retry with only the original fields.
 let _reactT = null;
 async function saveDeckResult() {

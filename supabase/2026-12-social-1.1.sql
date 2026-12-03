@@ -1,8 +1,8 @@
 -- ============================================================
--- Sift 1.2 social: "You put them on" + reactions
+-- Sift 1.1 social (shipped with Shef's Cookbook): "You put them on" + reactions
 -- Written 2026-12-03. NOT APPLIED YET. Run once in Supabase → SQL Editor
--- when 1.2 is ready to ship (it is safe to run before: 1.0.x/1.1 builds
--- never send these fields, and 1.2 builds fall back if they are missing).
+-- before 1.1 ships (it is safe to run before: 1.0.x builds
+-- never send these fields, and 1.1 builds fall back if they are missing).
 --
 -- Two columns on the existing deck_results table, so the existing RLS
 -- policies already cover them:
