@@ -4806,6 +4806,27 @@ function esc(s) { return (s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<":
 
 /* ---------- Audio + "best part" detection ---------- */
 function safePlay() { const p = audio.play(); if (p && p.catch) p.catch(() => {}); }
+// 1.1 (34): in the app, pause when Sift leaves the screen. Sift has no background
+// audio, so iOS cuts the song off anyway, but it counts that as an "interruption"
+// and may resume it on its own later, e.g. when a notification sound ends, playing
+// on the lock screen (seen on Peter's phone). A pause of our own is never resumed
+// by iOS. Coming back, the same song carries on as before.
+let bgPausedSrc = "", bgResumeGen = 0;
+function cancelBgResume() { bgPausedSrc = ""; bgResumeGen++; }   // a notification tap or link is taking over
+document.addEventListener("visibilitychange", () => {
+  if (!isNativeIOS()) return;   // web: a background tab keeps playing, as it always has
+  if (document.hidden) {
+    if (!audio.paused) { bgPausedSrc = audio.currentSrc; audio.pause(); }
+    return;
+  }
+  if (!bgPausedSrc) return;
+  const src = bgPausedSrc, gen = bgResumeGen; bgPausedSrc = "";
+  setTimeout(() => {   // let a notification tap open its deck first: then nothing resumes
+    const scr = document.querySelector(".screen.active");
+    if (gen !== bgResumeGen || document.hidden || !audio.paused || audio.currentSrc !== src || !scr) return;
+    if (scr.id === "discover" || scr.id === "finds" || scr.id === "deckmode") safePlay();
+  }, 700);
+});
 
 // Draggable waveform scrubber — scrub to any part of the 30s preview yourself.
 const seekEl = document.getElementById("seek");
@@ -7527,9 +7548,10 @@ async function runPushTap(d) {
   };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderPushRow(); });   // back from iPhone Settings
   if (!SOCIAL) return;
-  SOCIAL.addListener("pushTap", d => whenReady(() => runPushTap(d)));
+  SOCIAL.addListener("pushTap", d => { cancelBgResume(); whenReady(() => runPushTap(d)); });
   SOCIAL.addListener("pushReceived", () => { if (me_session) renderActivity(); });
   SOCIAL.addListener("openUrl", d => {
+    cancelBgResume();
     const m = /^siftmusic:\/\/(add|deck)\/([^/?#]+)/i.exec((d && d.url) || "");
     if (m) openLink(m[1].toLowerCase(), decodeURIComponent(m[2]));
   });
