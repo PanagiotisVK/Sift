@@ -668,6 +668,23 @@
   .am-export:active { transform: scale(.98); }
   .am-export[disabled] { opacity: .6; pointer-events: none; }
   .friend.pending { opacity: .55; }
+  /* 1.1 Friends tab: friends as a tappable row at the top */
+  .fstrip { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 10px; margin: 0 -2px; scrollbar-width: none; }
+  .fstrip::-webkit-scrollbar { display: none; }
+  .fs-f { flex: 0 0 auto; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; background: none; border: 0; color: var(--text); padding: 0; font: inherit; }
+  .fs-f .avtr { width: 52px; height: 52px; font-size: 20px; box-sizing: border-box; }
+  .fs-f.fresh .avtr { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--love); }
+  .fs-f.on .avtr { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
+  .fs-f .fs-n { font-size: 11.5px; font-weight: 600; max-width: 58px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fs-f .fs-p { font-size: 10.5px; color: var(--muted); margin-top: -4px; }
+  .fs-add .avtr { border-style: dashed; font-size: 24px; font-weight: 400; color: var(--muted); }
+  #stripDet .fdet { display: block; padding: 2px 2px 12px; }
+  .stripdet-h { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .send-songs { margin: 4px 0 6px; width: 100%; }
+  .send-songs svg { color: var(--love); }
+  #finds .send-songs { margin: 0 4px 12px; width: calc(100% - 8px); }
+  .friend.flash { animation: fflash 1.2s ease; }
+  @keyframes fflash { 0%,40% { background: rgba(255,255,255,.08); } 100% { background: transparent; } }
   .fdet-actions { display: flex; gap: 8px; margin-top: 10px; }
   .fdet-actions .btn-mini { flex: 1; }
   /* Avatars: curated color + glyph; falls back to the initial on plain glass */
@@ -1721,6 +1738,7 @@
       </div>
       <div class="finds-genres" id="findsGenres"></div>
       <button class="radio-btn" id="btnRadio" style="display:none;"></button>
+      <button class="am-export send-songs" id="btnSendFinds" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5 10.6 13.4"/><path d="M21.5 2.5l-7 19-3.9-8.1-8.1-3.9z"/></svg><span>Send songs to a friend</span></button>
       <button class="am-export" id="btnExportAM" style="display:none;">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.7 3.2L8.5 5.4c-.5.1-.8.5-.8 1v9.1c-.5-.2-1-.3-1.6-.2-1.6.2-2.8 1.4-2.8 2.7 0 1.4 1.3 2.3 2.9 2.1 1.6-.2 2.8-1.4 2.8-2.7V9l8.4-1.8v5.5c-.5-.2-1-.3-1.6-.2-1.6.2-2.8 1.4-2.8 2.7 0 1.4 1.3 2.3 2.9 2.1 1.6-.2 2.8-1.4 2.8-2.7V4.2c0-.7-.6-1.2-1.3-1z"/></svg>
         <span id="amExportLbl">Save to Apple Music</span>
@@ -1742,25 +1760,24 @@
 
       <!-- Logged in: the social surface -->
       <div class="acct" id="friendsSocial" style="display:none;">
+        <!-- 1.1: friends first, as a row you can tap, then the one thing to do -->
+        <div class="fstrip" id="friendStrip"></div>
+        <div id="stripDet"></div>
+        <button class="am-export send-songs" id="btnCreateDeck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5 10.6 13.4"/><path d="M21.5 2.5l-7 19-3.9-8.1-8.1-3.9z"/></svg><span>Send songs to a friend</span></button>
+        <div class="acct-msg" id="deckMsg"></div>
         <div id="deckInbox"></div>
         <div id="friendRequests"></div>
-        <div class="acct-title">Activity</div>
+        <div id="putOn"></div>
+        <div class="acct-title" style="margin-top:18px;">Activity</div>
         <div id="activityFeed"></div>
-        <div class="acct-title" style="margin-top:18px;">Friends</div>
-        <div class="acct-sub">Add a friend by their username — then tap them to see what you share and swipe their taste.</div>
+        <div id="myDecks"></div>
+        <div class="acct-title" style="margin-top:18px;" id="friendsHead">Your friends</div>
         <div class="acct-row">
-          <input id="friendInput" placeholder="friend's username" autocomplete="off" maxlength="20" />
+          <input id="friendInput" placeholder="add by username" autocomplete="off" maxlength="20" />
           <button class="btn-mini" id="btnAddFriend" style="flex:0 0 auto;padding:12px 18px;">Add</button>
         </div>
         <div class="acct-msg" id="friendMsg"></div>
         <div id="friendsList"></div>
-
-        <div class="acct-title" style="margin-top:18px;">Send a deck</div>
-        <div class="acct-sub">Pick Finds to bundle into a deck and send it to a friend to swipe through — you'll see which ones they loved.</div>
-        <button class="btn-mini" id="btnCreateDeck" style="margin-top:10px;">Pick songs for a deck</button>
-        <div class="acct-msg" id="deckMsg"></div>
-        <div id="putOn"></div>
-        <div id="myDecks"></div>
       </div>
       <button class="btn-primary" id="btnInvite" style="margin-top:18px;">Invite a friend to Sift</button>
     </section>
@@ -1975,6 +1992,15 @@
 
   <!-- Pass it on (1.1): the song on the card, straight to friends. A one-song deck
        under the hood, so it lands in their "Decks for you" like any other. -->
+  <!-- 1.1: what friends did while the app was closed, shown once when you come back -->
+  <div class="gsheet-ov" id="awaySheet" style="display:none;">
+    <div class="gsheet">
+      <div class="gsheet-head"><span>While you were away</span><button class="gsheet-x" id="awaySheetX" aria-label="Close">✕</button></div>
+      <div id="awayList" style="margin-top:12px;"></div>
+      <button class="btn-mini ghost" id="awayLater" style="width:100%;margin-top:6px;">Later</button>
+    </div>
+  </div>
+
   <div class="gsheet-ov" id="passSheet" style="display:none;">
     <div class="gsheet">
       <div class="gsheet-head"><span>Pass it to…</span><button class="gsheet-x" id="passSheetX" aria-label="Close">✕</button></div>
@@ -1999,16 +2025,16 @@
     <div class="gsheet">
       <div class="gsheet-head"><span id="deckSheetTitle">Pick songs for your deck</span><button class="gsheet-x" id="deckSheetX" aria-label="Close">✕</button></div>
       <div id="deckPickStep">
-        <p class="gsheet-sub">Up to 12 songs — your friend swipes them and you see which ones land.</p>
+        <p class="gsheet-sub">Tick up to 12. Your friend swipes them and you see which ones land.</p>
         <input id="deckTitle" class="deck-title-in" placeholder="Name it (optional) — “road trip”, “for mom”…" maxlength="40" autocomplete="off" />
         <div class="deck-picks" id="deckPicks"></div>
         <div class="deck-foot">
           <span class="deck-count" id="deckCount">0/12</span>
-          <button class="btn-mini" id="btnDeckSend">Create deck</button>
+          <button class="btn-mini" id="btnDeckSend">Next</button>
         </div>
       </div>
       <div id="deckSendStep" style="display:none;">
-        <p class="gsheet-sub">Deck ready 🎉 Send it to a friend right here — or share a link with anyone who doesn't have Sift yet.</p>
+        <p class="gsheet-sub">Who's it for? Tap Send next to anyone, or share a link with someone who isn't on Sift yet.</p>
         <div id="deckSendList"></div>
         <button class="btn-mini ghost" id="btnDeckLink" style="width:100%;margin-top:10px;">Share a link instead</button>
         <button class="btn-primary" id="btnDeckDone" style="margin-top:10px;">Done</button>
@@ -2239,6 +2265,7 @@ const state = {
   following: {},        // artistId -> {id,name,picture} you follow
   shareFinds: true,     // when true, your latest Finds are visible to friends ("swipe their taste")
   activitySeen: 0,      // ms timestamp of newest activity event you've seen
+  awaySeen: 0,          // 1.1: newest event already shown in "While you were away"
   seenCount: 0,         // total songs judged (love+nope+heard) — for the discovery scorecard
   heardCount: 0,        // songs you already knew ("Heard it") — the rest were new to you
   daily: null,          // {date,count,loves,heard,celebrated} — Today's 20 progress
@@ -3844,6 +3871,7 @@ function save() {
       following: state.following,
       shareFinds: state.shareFinds,
       activitySeen: state.activitySeen,
+      awaySeen: state.awaySeen,
       seenCount: state.seenCount,
       heardCount: state.heardCount,
       daily: state.daily,
@@ -3891,6 +3919,7 @@ function load() {
     state.following = d.following || {};
     if (typeof d.shareFinds === "boolean") state.shareFinds = d.shareFinds;
     if (typeof d.activitySeen === "number") state.activitySeen = d.activitySeen;
+    if (typeof d.awaySeen === "number") state.awaySeen = d.awaySeen;
     if (typeof d.seenCount === "number") state.seenCount = d.seenCount;
     if (typeof d.heardCount === "number") state.heardCount = d.heardCount;
     if (d.daily && d.daily.date) state.daily = d.daily;
@@ -5967,6 +5996,7 @@ function updateFinds() {
     insights.style.display = "none"; gwrap.innerHTML = "";
     document.getElementById("btnRadio").style.display = "none";
     document.getElementById("btnExportAM").style.display = "none";
+    document.getElementById("btnSendFinds").style.display = "none";
     return;
   }
 
@@ -5998,6 +6028,7 @@ function updateFinds() {
   list.innerHTML = "";
   document.getElementById("btnRadio").style.display = "";
   document.getElementById("btnExportAM").style.display = "flex";
+  document.getElementById("btnSendFinds").style.display = SB ? "flex" : "none";
   warmAppleMusic();   // so the export tap can open Apple's popup inside the gesture
   radioLabel();
   [...shown].reverse().forEach(t => {
@@ -6480,6 +6511,72 @@ async function reportUser(id, uname) {
   a.click();
   toast("Thanks — we've got the report and will look at it.");
 }
+// What you share with a friend + swipe their taste. Used by the strip at the
+// top of Friends and by the full list (which adds remove / block / report).
+function friendDetail(p, mine, withActions) {
+  const low = a => (a || []).map(x => String(x).toLowerCase());
+  const meG = new Set(low(mine.top_genres)), meA = new Set(low(mine.top_artists));
+  const chips = (p.top_genres || []).filter(g => meG.has(String(g).toLowerCase()))
+    .concat((p.top_artists || []).filter(a => meA.has(String(a).toLowerCase())));
+  const fresh = friendFresh(p);
+  const det = document.createElement("div"); det.className = "fdet";
+  det.innerHTML =
+    (chips.length
+      ? '<div class="fdet-lbl">You both love</div><div class="fdet-chips">' + chips.slice(0, 8).map(c => '<span>' + esc(c) + '</span>').join("") + '</div>'
+      : '<div class="fdet-note">No shared favorites yet — one of you is about to influence the other.</div>') +
+    (fresh.length
+      ? '<button class="btn-mini fdet-swipe">🔥 Swipe their taste · ' + fresh.length + (fresh.length === 1 ? ' song' : ' songs') + '</button>'
+      : ((p.recent_finds || []).length
+        ? '<div class="fdet-note">You’ve already heard everything they shared ✓</div>'
+        : '<div class="fdet-note">Their recent Finds will show up here once they share some.</div>'));
+  if (withActions) det.innerHTML += '<div class="fdet-actions"><button class="btn-mini ghost fdet-rm">Remove friend</button><button class="btn-mini ghost fdet-block">Block</button><button class="btn-mini ghost fdet-report">Report</button></div>';
+  const sw = det.querySelector(".fdet-swipe");
+  if (sw) sw.onclick = (e) => { e.stopPropagation(); startTasteSwipe(p, fresh); };
+  if (withActions) {
+    det.querySelector(".fdet-rm").onclick = (e) => { e.stopPropagation(); removeFriend(p.id); toast("Removed @" + p.username); };
+    det.querySelector(".fdet-block").onclick = (e) => { e.stopPropagation(); blockUser(p.id, p.username); };
+    det.querySelector(".fdet-report").onclick = (e) => { e.stopPropagation(); reportUser(p.id, p.username); };
+  }
+  return det;
+}
+function friendFresh(p) {
+  return (p.recent_finds || []).filter(t => t && t.id && t.preview && !state.knownIds.has(t.id) && !state.liked.some(x => x.id === t.id));
+}
+let stripOpen = null;   // friend id open under the strip
+function renderFriendStrip(profs, mine) {
+  const strip = document.getElementById("friendStrip"), det = document.getElementById("stripDet");
+  if (!strip || !det) return;
+  strip.innerHTML = "";
+  const add = document.createElement("button"); add.className = "fs-f fs-add";
+  add.innerHTML = '<div class="avtr">+</div><div class="fs-n">Add</div>';
+  add.onclick = () => {
+    const inp = document.getElementById("friendInput");
+    inp.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => inp.focus(), 350);
+  };
+  strip.appendChild(add);
+  const ranked = profs.map(p => ({ p, pct: tasteMatch(mine, p), fresh: friendFresh(p).length }))
+    .sort((a, b) => (b.fresh > 0) - (a.fresh > 0) || b.pct - a.pct);
+  if (stripOpen && !ranked.some(r => r.p.id === stripOpen)) stripOpen = null;
+  ranked.forEach(({ p, pct, fresh }) => {
+    const b = document.createElement("button");
+    b.className = "fs-f" + (fresh ? " fresh" : "") + (stripOpen === p.id ? " on" : "");
+    b.setAttribute("aria-label", "@" + p.username + ", " + pct + "% match" + (fresh ? ", " + fresh + " songs to swipe" : ""));
+    b.innerHTML = avatarHtml(p, "avtr") + '<div class="fs-n">' + esc(p.username) + '</div><div class="fs-p">' + pct + '%</div>';
+    b.onclick = () => { stripOpen = stripOpen === p.id ? null : p.id; renderFriendStrip(profs, mine); };
+    strip.appendChild(b);
+  });
+  det.innerHTML = "";
+  const open = ranked.find(r => r.p.id === stripOpen);
+  if (open) {
+    const h = document.createElement("div"); h.className = "stripdet-h";
+    h.textContent = "@" + open.p.username + " · " + open.pct + "% match";
+    det.appendChild(h);
+    det.appendChild(friendDetail(open.p, mine, false));
+  } else if (!ranked.length) {
+    det.innerHTML = '<div class="acct-sub" style="margin:0 0 10px;">Tap + to add your first friend, then send them songs and swipe theirs.</div>';
+  }
+}
 async function renderFriends() {
   const list = document.getElementById("friendsList");
   if (!list || !SB || !me_session) return;
@@ -6487,11 +6584,16 @@ async function renderFriends() {
     const edges = await friendEdges();
     const acceptedIds = edges.filter(e => !e.status || e.status === "accepted").map(e => e.friend_id);
     const pendingOut = edges.filter(e => e.status === "pending").map(e => e.friend_id);
-    if (!acceptedIds.length && !pendingOut.length) { list.innerHTML = '<div class="acct-sub" style="margin-top:12px;">No friends yet — add someone by their username above.</div>'; return; }
+    const mine = myTaste();
+    if (!acceptedIds.length && !pendingOut.length) {
+      renderFriendStrip([], mine);
+      list.innerHTML = '<div class="acct-sub" style="margin-top:12px;">No friends yet — add someone by their username above.</div>';
+      return;
+    }
     const { data: allProfs } = await SB.from("profiles").select("*").in("id", acceptedIds.concat(pendingOut));
     const profs = (allProfs || []).filter(p => acceptedIds.includes(p.id));
     const waiting = (allProfs || []).filter(p => pendingOut.includes(p.id));
-    const mine = myTaste();
+    renderFriendStrip(profs, mine);
     list.innerHTML = "";
     (profs || []).forEach(p => {
       const pct = tasteMatch(mine, p);
@@ -6500,28 +6602,7 @@ async function renderFriends() {
         avatarHtml(p, "fav") +
         '<div class="fmeta"><div class="fn">@' + esc(p.username) + '</div><div class="fa">' + esc(p.archetype || "Fresh Ears") + ' · ' + (p.finds_count || 0) + ' finds</div></div>' +
         '<div class="match"><div class="pct">' + pct + '%</div><div class="ml">match ▾</div></div>';
-      // Tap a friend → what you share + swipe their recent Finds
-      const low = a => (a || []).map(x => String(x).toLowerCase());
-      const meG = new Set(low(mine.top_genres)), meA = new Set(low(mine.top_artists));
-      const chips = (p.top_genres || []).filter(g => meG.has(String(g).toLowerCase()))
-        .concat((p.top_artists || []).filter(a => meA.has(String(a).toLowerCase())));
-      const fresh = (p.recent_finds || []).filter(t => t && t.id && t.preview && !state.knownIds.has(t.id) && !state.liked.some(x => x.id === t.id));
-      const det = document.createElement("div"); det.className = "fdet";
-      det.innerHTML =
-        (chips.length
-          ? '<div class="fdet-lbl">You both love</div><div class="fdet-chips">' + chips.slice(0, 8).map(c => '<span>' + esc(c) + '</span>').join("") + '</div>'
-          : '<div class="fdet-note">No shared favorites yet — one of you is about to influence the other.</div>') +
-        (fresh.length
-          ? '<button class="btn-mini fdet-swipe">🔥 Swipe their taste · ' + fresh.length + (fresh.length === 1 ? ' song' : ' songs') + '</button>'
-          : ((p.recent_finds || []).length
-            ? '<div class="fdet-note">You’ve already heard everything they shared ✓</div>'
-            : '<div class="fdet-note">Their recent Finds will show up here once they share some.</div>'));
-      det.innerHTML += '<div class="fdet-actions"><button class="btn-mini ghost fdet-rm">Remove friend</button><button class="btn-mini ghost fdet-block">Block</button><button class="btn-mini ghost fdet-report">Report</button></div>';
-      const sw = det.querySelector(".fdet-swipe");
-      if (sw) sw.onclick = (e) => { e.stopPropagation(); startTasteSwipe(p, fresh); };
-      det.querySelector(".fdet-rm").onclick = (e) => { e.stopPropagation(); removeFriend(p.id); toast("Removed @" + p.username); };
-      det.querySelector(".fdet-block").onclick = (e) => { e.stopPropagation(); blockUser(p.id, p.username); };
-      det.querySelector(".fdet-report").onclick = (e) => { e.stopPropagation(); reportUser(p.id, p.username); };
+      const det = friendDetail(p, mine, true);
       row.onclick = () => det.classList.toggle("open");
       list.appendChild(row);
       list.appendChild(det);
@@ -6605,6 +6686,80 @@ function updateActivityBadge() {
   if (unread > 0) { b.textContent = unread > 9 ? "9+" : unread; b.style.display = "inline-block"; }
   else b.style.display = "none";
 }
+// "While you were away" (1.1): there are no push notifications, so when you open
+// the app (or come back to it) the things friends did since you last looked get
+// one small sheet: a deck you can swipe straight away, who loved your songs.
+let awayArmed = true;   // armed at launch and on every return to the app
+async function maybeShowAway(events) {
+  if (!awayArmed) return;
+  const tb = document.getElementById("tabbar");
+  if (!tb || tb.style.display === "none") return;   // still onboarding: stay armed
+  const scr = id => { const el = document.getElementById(id); return el && el.classList.contains("active"); };
+  // Another sheet, a tip card or a friend's deck is open: stay armed, the next check (60s) tries again.
+  if (scr("deckmode") || [...document.querySelectorAll(".gsheet-ov,.coach-ov")].some(o => getComputedStyle(o).display !== "none")) return;
+  awayArmed = false;
+  const since = Math.max(state.awaySeen || 0, state.activitySeen || 0, Date.now() - 7 * 864e5);
+  const t = e => new Date(e.time).getTime() || 0;
+  const fresh = events.filter(e => e.kind && t(e) > since && !(e.kind === "send" && e.opened));
+  if (!fresh.length) return;
+  state.awaySeen = Math.max(...fresh.map(t)); save();
+  if (scr("friends")) return;   // already looking at it
+  // Song counts for the decks, so it can say "3 songs" rather than "a deck".
+  const sends = fresh.filter(e => e.kind === "send"), counts = {};
+  if (sends.length) {
+    try {
+      const { data } = await SB.from("decks").select("id,tracks").in("id", sends.map(e => e.deckId));
+      (data || []).forEach(d => { counts[d.id] = (d.tracks || []).length; });
+    } catch (_) {}
+  }
+  const order = { send: 0, result: 1, request: 2, friend: 3 };
+  fresh.sort((a, b) => order[a.kind] - order[b.kind] || t(b) - t(a));
+  const list = document.getElementById("awayList");
+  list.innerHTML = "";
+  const close = () => { document.getElementById("awaySheet").style.display = "none"; };
+  const goFriends = () => { close(); showScreen("friends"); };
+  fresh.slice(0, 4).forEach(e => {
+    const who = "<b>@" + esc(e.who || "someone") + "</b>";
+    let ic = e.icon, line, btn = "See", act = goFriends;
+    if (e.kind === "send") {
+      const n = counts[e.deckId];
+      line = who + " sent you " + (n === 1 ? "a song" : n ? n + " songs" : "some songs");
+      btn = "Swipe";
+      act = async () => {
+        close();
+        try { await SB.from("deck_sends").update({ opened: true }).eq("id", e.sendId); } catch (_) {}
+        openDeck(e.deckId);
+      };
+    } else if (e.kind === "result") {
+      if (e.n) { ic = "🔥"; line = who + " loved " + e.n + " of your songs"; }
+      else line = who + " swiped your songs";
+    } else if (e.kind === "request") line = who + " wants to be friends";
+    else line = who + " is now your friend";
+    const row = document.createElement("div"); row.className = "inbox-row";
+    row.innerHTML = '<div class="inbox-ic">' + ic + '</div><div class="inbox-body">' + line +
+      '<div class="inbox-sub">' + timeAgo(e.time) + '</div></div><button class="btn-mini">' + btn + '</button>';
+    row.querySelector("button").onclick = act;
+    list.appendChild(row);
+  });
+  if (fresh.length > 4) {
+    const more = document.createElement("div"); more.className = "acct-sub"; more.style.margin = "4px 2px 8px";
+    more.textContent = "and " + (fresh.length - 4) + " more on the Friends tab";
+    list.appendChild(more);
+  }
+  document.getElementById("awaySheet").style.display = "flex";
+}
+(function initAway() {
+  const close = () => { document.getElementById("awaySheet").style.display = "none"; };
+  document.getElementById("awaySheetX").onclick = close;
+  document.getElementById("awayLater").onclick = close;
+  document.getElementById("awaySheet").onclick = e => { if (e.target.id === "awaySheet") close(); };
+  attachSheetDrag("awaySheet", close);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !me_session) return;
+    awayArmed = true;
+    renderActivity();
+  });
+})();
 async function renderActivity() {
   if (!SB || !me_session) return;
   const wrap = document.getElementById("activityFeed");
@@ -6616,7 +6771,7 @@ async function renderActivity() {
       const { data: results } = await SB.from("deck_results").select("swiper_name,loved,created_at").in("deck_id", decks.map(d => d.id));
       (results || []).forEach(r => {
         const n = (r.loved || []).length;
-        events.push({ icon: "🎧", time: r.created_at, html: "<b>@" + esc(r.swiper_name || "someone") + "</b> swiped your deck and loved " + n + (n === 1 ? " song" : " songs") });
+        events.push({ kind: "result", who: r.swiper_name, n, icon: "🎧", time: r.created_at, html: "<b>@" + esc(r.swiper_name || "someone") + "</b> swiped your deck and loved " + n + (n === 1 ? " song" : " songs") });
       });
     }
     // friend requests + made friendships (status-aware, with pre-migration fallback)
@@ -6627,24 +6782,25 @@ async function renderActivity() {
       const nmap = {}; (profs || []).forEach(p => nmap[p.id] = p.username);
       adds.forEach(a => {
         const who = "<b>@" + esc(nmap[a.user_id] || "someone") + "</b>";
-        if (a.status === "pending") events.push({ icon: "🤝", time: a.created_at, html: who + " wants to be friends" });
-        else events.push({ icon: "➕", time: a.created_at, html: who + " became your friend" });
+        if (a.status === "pending") events.push({ kind: "request", who: nmap[a.user_id], icon: "🤝", time: a.created_at, html: who + " wants to be friends" });
+        else events.push({ kind: "friend", who: nmap[a.user_id], icon: "➕", time: a.created_at, html: who + " became your friend" });
       });
     }
     renderFriendRequests();   // same refresh cycle as the feed
     // decks sent to me in-app (own try — the table may not be provisioned yet)
     try {
-      const { data: sends } = await SB.from("deck_sends").select("sender,created_at").eq("recipient", me_session.user.id);
+      const { data: sends } = await SB.from("deck_sends").select("id,deck_id,sender,created_at,opened").eq("recipient", me_session.user.id);
       if (sends && sends.length) {
         const { data: sp } = await SB.from("profiles").select("id,username").in("id", [...new Set(sends.map(s => s.sender))]);
         const smap = {}; (sp || []).forEach(p => smap[p.id] = p.username);
-        sends.forEach(s => events.push({ icon: "🎁", time: s.created_at, html: "<b>@" + esc(smap[s.sender] || "someone") + "</b> sent you a deck" }));
+        sends.forEach(s => events.push({ kind: "send", sendId: s.id, deckId: s.deck_id, opened: !!s.opened, who: smap[s.sender], icon: "🎁", time: s.created_at, html: "<b>@" + esc(smap[s.sender] || "someone") + "</b> sent you a deck" }));
       }
     } catch (_) {}
     renderDeckInbox();   // same refresh cycle as the feed (60s poll + tab opens)
     events.sort((a, b) => new Date(b.time) - new Date(a.time));
     activityEvents = events;
     updateActivityBadge();
+    maybeShowAway(events);
     if (!wrap) return;
     if (!events.length) { wrap.innerHTML = '<div class="acct-sub" style="margin-top:8px;">No activity yet — invite a friend and send a deck to get things going. 🎧</div>'; return; }
     wrap.innerHTML = events.slice(0, 20).map(e =>
@@ -7093,9 +7249,10 @@ const REACTIONS = ["🔥", "🤯", "😍", "🫡"];
 // The latest 12 come pre-ticked, so the old one-tap behavior is still two taps away.
 let deckSel = null;   // Set of track ids currently ticked in the picker
 function openDeckSheet() {
-  if (!SB || !me_profile) { acctMsg("deckMsg", "Log in above first — decks need somewhere to live.", "err"); return; }
-  if (!state.liked.length) { acctMsg("deckMsg", "Love at least 3 songs first — then you can send them! 🎧", "err"); return; }
-  deckSel = new Set([...state.liked].reverse().slice(0, 12).map(t => t.id));
+  if (!SB) return;
+  if (!me_profile) { toast("Make a free account on the You tab to send songs"); showScreen("profile"); return; }
+  if (!state.liked.length) { toast("Love a song first, then you can send it 🎧"); return; }
+  deckSel = new Set();   // 1.1: start empty. Ticking 3 is quicker than unticking 9.
   document.getElementById("deckTitle").value = "";
   renderDeckPicks();
   document.getElementById("deckSheet").style.display = "flex";
@@ -7126,8 +7283,8 @@ function renderDeckPicks() {
   updateDeckCount();
 }
 function updateDeckCount() {
-  document.getElementById("deckCount").textContent = deckSel.size + "/12 picked" + (deckSel.size < 3 ? " · need 3+" : "");
-  document.getElementById("btnDeckSend").disabled = deckSel.size < 3;
+  document.getElementById("deckCount").textContent = deckSel.size ? deckSel.size + "/12 picked" : "Tick the songs to send";
+  document.getElementById("btnDeckSend").disabled = deckSel.size < 1;
 }
 async function myFriends() {
   try {
@@ -7142,15 +7299,15 @@ let _lastDeck = null;   // the deck just created, for the send step
 async function createDeckFromPicks() {
   if (!SB || !me_profile || !deckSel) return;
   const picks = [...state.liked].reverse().filter(t => deckSel.has(t.id)).slice(0, 12);
-  if (picks.length < 3) return;
-  const title = (document.getElementById("deckTitle").value || "").trim() || (me_profile.username + "'s picks");
+  if (picks.length < 1) return;
+  const title = (document.getElementById("deckTitle").value || "").trim() || (picks.length === 1 ? "A song from @" + me_profile.username : me_profile.username + "'s picks");
   if (!deckTitleAllowed(title)) { toast("That name isn't allowed — try another"); document.getElementById("deckTitle").focus(); return; }
   const tracks = picks.map(t => ({ id: t.id, title: t.title, artist: t.artist, cover: t.cover, preview: t.preview }));
   const btn = document.getElementById("btnDeckSend");
   btn.disabled = true; btn.textContent = "Creating…";
   try {
     const { data, error } = await SB.from("decks").insert({ owner: me_profile.id, title, tracks }).select().single();
-    if (error) { acctMsg("deckMsg", error.message, "err"); closeDeckSheet(); return; }
+    if (error) { toast("Couldn't make the deck. Try again."); closeDeckSheet(); return; }
     _lastDeck = { id: data.id, title, n: tracks.length };
     bumpUsage("decks_sent");
     acctMsg("deckMsg", "");
@@ -7159,8 +7316,8 @@ async function createDeckFromPicks() {
     const friends = await myFriends();
     if (friends.length) showDeckSendStep(friends);
     else { closeDeckSheet(); shareDeck(WEB_URL + "?deck=" + data.id, tracks.length); }
-  } catch (e) { acctMsg("deckMsg", "Something went wrong — try again.", "err"); closeDeckSheet(); }
-  finally { btn.disabled = false; btn.textContent = "Create deck"; }
+  } catch (e) { toast("Couldn't make the deck. Try again."); closeDeckSheet(); }
+  finally { btn.disabled = false; btn.textContent = "Next"; }
 }
 function showDeckSendStep(friends) {
   document.getElementById("deckSheetTitle").textContent = "Send your deck";
@@ -7549,6 +7706,7 @@ audio.addEventListener("playing", () => { const h = document.getElementById("dmH
 audio.addEventListener("pause", () => { const h = document.getElementById("dmHint"); if (h) h.style.display = ""; });
 (function initDeckUI() {
   const b = document.getElementById("btnCreateDeck"); if (b) b.onclick = openDeckSheet;
+  const bf = document.getElementById("btnSendFinds"); if (bf) bf.onclick = openDeckSheet;
   const st = document.getElementById("dmStart"); if (st) st.onclick = dmStartSwiping;
   const l = document.getElementById("dmLove"); if (l) l.onclick = () => dmDecide("love");
   const nn = document.getElementById("dmNope"); if (nn) nn.onclick = () => dmDecide("nope");
