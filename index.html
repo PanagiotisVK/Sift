@@ -4,6 +4,22 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Sift — Music Discovery</title>
+<meta name="description" content="Swipe through songs you've never heard. Sift starts each one at its best part and learns what you already know. Free on iPhone." />
+<!-- Safari on iPhone shows Apple's own "Open in the App Store" bar for this tag. It does
+     nothing inside the app itself or in any other browser. -->
+<meta name="apple-itunes-app" content="app-id=6794400636" />
+<!-- Link previews (iMessage, Instagram DMs, WhatsApp). Crawlers need absolute URLs and
+     do not run scripts, so these are literal. Update all three URLs if the site moves
+     to siftmusic.app. go.html carries the same block. -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Sift" />
+<meta property="og:title" content="Sift — songs you've never heard" />
+<meta property="og:description" content="Swipe to discover music. Sift starts each song at its best part and digs past the hits. Free on iPhone." />
+<meta property="og:url" content="https://panagiotisvk.github.io/Sift/" />
+<meta property="og:image" content="https://panagiotisvk.github.io/Sift/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
 <!-- Installable PWA: Add to Home Screen = full-screen app + exempt from iOS's 7-day localStorage purge -->
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#09090b" />
@@ -1900,7 +1916,7 @@
       </div>
 
       <button class="startover" id="startOver">Start over — clear my taste</button>
-      <div class="about-note">Sift · early access · your taste lives on this device · <a href="privacy.html">privacy</a> · <a href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">terms</a> · <a href="mailto:petervlahosk2000@gmail.com?subject=Sift%20feedback">send feedback</a></div>
+      <div class="about-note">Sift · your taste lives on this device · <a href="privacy.html">privacy</a> · <a href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">terms</a> · <a id="fbLink" href="mailto:petervlahosk2000@gmail.com?subject=Sift%20feedback">send feedback</a></div>
       <!-- Credits the data licences require (MusicBrainz tags are CC BY-NC-SA 3.0, not CC0). Also what App Review's 5.2.3 evidence document points to. -->
       <div class="about-note">Previews, artwork &amp; catalogue: Apple Music · artist data: <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>) &amp; <a href="https://listenbrainz.org" target="_blank" rel="noopener">ListenBrainz</a> (CC0), MetaBrainz Foundation</div>
     </section>
@@ -2287,10 +2303,32 @@ function noteError(kind, msg, where) {
   // screen, and the second message tells them nothing the first one didn't.
   if (Date.now() - _lastErrShown < 8000) return;
   _lastErrShown = Date.now();
-  // The detail is shown, not hidden. During a beta a screenshot of "(Failed to fetch)"
-  // is the whole difference between a fixable report and "it did something weird."
-  try { if (typeof toast === "function") toast("Something went wrong. (" + short.slice(0, 50) + ")"); } catch (_) {}
+  // During the beta the raw detail went in the toast, because a screenshot of
+  // "(Failed to fetch)" was the only report a tester could send. On the App Store it
+  // reads as broken, so the toast is a sentence and the detail rides along when
+  // someone taps "send feedback" (see fbLink). With no connection, say that instead:
+  // it is the one cause the person can fix themselves.
+  try {
+    if (typeof toast === "function")
+      toast(navigator.onLine === false ? "You're offline. Sift needs a connection." : "Something went wrong. Try that again.");
+  } catch (_) {}
 }
+// Losing signal mid-deck otherwise shows up only as songs that never start.
+window.addEventListener("offline", () => { try { if (typeof toast === "function") toast("You're offline. Sift needs a connection."); } catch (_) {} });
+window.addEventListener("online",  () => { try { if (typeof toast === "function") toast("Back online"); } catch (_) {} });
+// "send feedback" attaches the last errors to the email, where the sender can read
+// and delete them before sending. Nothing is sent by the app itself.
+document.addEventListener("click", (e) => {
+  const a = e.target && e.target.closest ? e.target.closest("#fbLink") : null;
+  if (!a) return;
+  let body = "";
+  try {
+    const log = window.siftErrors();
+    if (log.length) body = "\n\n\n--- Recent errors (delete if you'd rather not send them) ---\n" +
+      log.map(x => x.at + "  " + x.kind + "  " + x.msg + (x.where ? "  @" + x.where : "")).join("\n");
+  } catch (_) {}
+  a.href = "mailto:petervlahosk2000@gmail.com?subject=Sift%20feedback" + (body ? "&body=" + encodeURIComponent(body) : "");
+}, true);
 window.addEventListener("error", (e) => {
   noteError("error", (e && e.message) || "script error",
             e && e.filename ? e.filename.split("/").pop() + ":" + e.lineno : "");
@@ -4966,7 +5004,7 @@ document.getElementById("btnPlay").onclick = () => { if (audio.paused) safePlay(
 
 // Analyze a 30s preview's energy → return the start time (sec) of its most
 // energetic sustained moment (usually the hook/drop/chorus). Cross-origin fetch
-// works because Deezer's CDN sends Access-Control-Allow-Origin: *. Fails soft.
+// works because Apple's preview host sends Access-Control-Allow-Origin: *. Fails soft.
 async function analyzeHot(url) {
   const ctx = getCtx(); if (!ctx) return null;
   const resp = await fetch(url);

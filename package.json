@@ -5,6 +5,7 @@
   "description": "Sift — swipe-to-discover music app",
   "scripts": {
     "www": "node scripts/build-www.js",
+    "smoke": "node scripts/smoke.js",
     "sync": "npm run www && npx cap sync ios",
     "open": "npx cap open ios"
   },

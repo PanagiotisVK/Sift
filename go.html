@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sift — Music Discovery</title>
+<meta name="description" content="Swipe through songs you've never heard. Free on iPhone." />
+<meta name="theme-color" content="#09090b" />
+<link rel="icon" href="favicon.png?v=4" />
+<!-- The one link for bios, end cards and ads. An iPhone goes to the App Store; everything
+     else goes to the web build, so an Android viewer is never handed a dead end.
+
+       go.html            plain
+       go.html?c=tiktok   counted as the "tiktok" campaign in App Store Connect
+       go.html?c=ig       counted as "ig"
+
+     Crawlers do not run scripts, so the preview tags below are what a pasted link shows.
+     Keep them the same as index.html's. -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Sift" />
+<meta property="og:title" content="Sift — songs you've never heard" />
+<meta property="og:description" content="Swipe to discover music. Sift starts each song at its best part and digs past the hits. Free on iPhone." />
+<meta property="og:url" content="https://panagiotisvk.github.io/Sift/go.html" />
+<meta property="og:image" content="https://panagiotisvk.github.io/Sift/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<style>
+  html, body { margin: 0; height: 100%; background: #09090b; color: #f4f4f5;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; }
+  img { width: 96px; height: 96px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: 2px; }
+  p { color: #8a8a93; margin: 0 0 10px; font-size: 15px; }
+  a { display: block; width: 100%; max-width: 300px; box-sizing: border-box; padding: 14px 18px; border-radius: 16px;
+    font-weight: 700; font-size: 15px; text-decoration: none; }
+  .primary { background: #fff; color: #09090b; }
+  .ghost { color: #f4f4f5; border: 1px solid rgba(255,255,255,.14); }
+</style>
+</head>
+<body>
+<!-- Shown only if the redirect below does not happen (scripts off, or a browser that
+     blocks it). Both doors are here so nobody is stuck on this page. -->
+<main>
+  <img src="shef-mark.png?v=1" alt="" />
+  <h1>SIFT</h1>
+  <p>Songs you've never heard.</p>
+  <a class="primary" id="store" href="https://apps.apple.com/app/id6794400636">Get Sift for iPhone</a>
+  <a class="ghost" id="web" href="./">Use Sift in the browser</a>
+</main>
+<script>
+(function () {
+  // App Store Connect only counts a campaign when the link carries BOTH pt (your provider
+  // id) and ct (the campaign name). Copy pt from App Store Connect → Analytics →
+  // Acquisition → Campaigns → Generate Campaign Link; it is the number after "pt=".
+  // Until it is filled in, ?c= is accepted and ignored, and the link still works.
+  var PT = "";
+  var STORE = "https://apps.apple.com/app/id6794400636";
+
+  var c = "";
+  try { c = (new URLSearchParams(location.search).get("c") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40); } catch (_) {}
+  var store = STORE + (PT && c ? "?pt=" + PT + "&ct=" + c + "&mt=8" : "");
+  document.getElementById("store").href = store;
+
+  var ua = navigator.userAgent || "";
+  // iPadOS reports itself as a Mac; the touch points are what give it away.
+  var ios = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  // replace(), so Back from the App Store does not land on this page and bounce again.
+  location.replace(ios ? store : "./");
+})();
+</script>
+</body>
+</html>
