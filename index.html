@@ -7118,7 +7118,12 @@ async function revokeAppleSignIn() {
   if (!isAppleAccount()) return "";
   const manual = "To remove Sift from your Apple Account too: Settings → your name → Sign in with Apple → Sift → Stop Using.";
   const C = window.Capacitor;
-  const plugin = isNativeIOS() && C && C.registerPlugin ? C.registerPlugin("SignInWithApple") : null;
+  // On a phone there is no registerPlugin (no @capacitor/core bundle): the plugin lives on
+  // Capacitor.Plugins. Before 1.1.1 this looked only for registerPlugin, so on a real
+  // iPhone it never found the plugin and always fell back to the manual instructions.
+  const plugin = !isNativeIOS() || !C ? null
+               : C.registerPlugin ? C.registerPlugin("SignInWithApple")
+               : (C.Plugins && C.Plugins.SignInWithApple) || null;
   if (!plugin) return manual;   // web build: no Apple sheet to ask
   acctMsg("deleteMsg", "Confirm with Apple to disconnect Sift from your Apple Account…");
   try {
