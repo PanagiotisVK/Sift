@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Sift" />
-<link rel="icon" href="favicon.png?v=3" />
-<link rel="apple-touch-icon" href="icon-180.png" />
+<link rel="icon" href="favicon.png?v=4" />
+<link rel="apple-touch-icon" href="icon-180.png?v=4" />
 <!-- supabase-js 2.117.2, bundled rather than fetched from jsDelivr at launch (App Store 2.5.2:
      no executable code downloaded at runtime). Update with: npm i @supabase/supabase-js@2 &&
      cp node_modules/@supabase/supabase-js/dist/umd/supabase.js . -->
@@ -52,10 +52,10 @@
 
   /* safe-area top padding: in installed (standalone) mode content flows under the status bar */
   header { display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: rgba(10,10,12,.72); border-bottom: 1px solid var(--glass-brd); position: relative; z-index: 5; }
-  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand { display: flex; align-items: center; gap: 7px; }
   .brand > div { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; letter-spacing: 2px; font-size: 17px; }
   .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
-  .brand .logo { height: 30px; width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+  .brand .logo { height: 36px; width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
   .brand small { color: var(--muted); font-weight: 600; font-size: 10px; letter-spacing: 1px; }
   /* Immersive Discover: the header stops owning a row and floats over the card art,
      so the artwork runs to the very top of the screen. Only #btnTune stays tappable —
@@ -118,8 +118,6 @@
   .obk-hat-p { fill: #f4f4f5; }
   .obk-hat-b { fill: #f4f4f5; stroke: #26262c; stroke-width: 1.6; }
   .obk-hat-s { stroke: #26262c; stroke-width: 1.4; fill: none; stroke-linecap: round; opacity: .55; }
-  .obk-stache { fill: #a07a52; }
-  .obk-stache-h { stroke: #4a3320; stroke-width: 1.5; fill: none; stroke-linecap: round; opacity: .7; }
   .obk-pad { fill: #f2efe6; }
   .obk-rule { stroke: #23211c; stroke-width: 1.5; stroke-linecap: round; opacity: .35; fill: none; }
   .obk-ink { stroke: #23211c; stroke-width: 1.9; stroke-linecap: round; fill: none; opacity: 0; transition: opacity .3s; }
@@ -327,6 +325,13 @@
      Everything is lk- namespaced. Deliberately still animated under Reduce
      Motion (the owner's call): a small contained loop in one corner of an
      otherwise static screen, and it is the whole point of the loading screen. */
+  /* Shef's mustache is the waveform from the app icon: 13 rounded bars in his
+     120-space, shared by every scene. The bars breathe like a level meter, each
+     a step behind the last, so it reads as sound rather than a frozen logo. */
+  .shef-wave rect { fill: #b8875a; transform-box: fill-box; transform-origin: 50% 50%;
+    animation: shefWave 1.2s ease-in-out infinite; animation-delay: calc(var(--i) * -0.14s); }
+  @keyframes shefWave { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.7); } }
+  @media (prefers-reduced-motion: reduce) { .shef-wave rect { animation: none; } }
   .potscene { width: 186px; height: 120px; overflow: visible; }
   .lk-sg-body-o { stroke: #f4f4f5; stroke-width: 34; stroke-linecap: round; fill: none; }
   .lk-sg-body-i { stroke: #26262c; stroke-width: 26; stroke-linecap: round; fill: none; }
@@ -340,9 +345,7 @@
      comes from the eyes. Brown, not white, because at loading-screen size a
      white shape under two white dots reads as a mouth -- and the app already
      carries colour in its emoji, so the mascot is allowed one deliberate hue.
-     The hairs use the same device as the toque's pleats: thin dark strokes. */
-  .lk-stache { fill: #a07a52; }
-  .lk-stache-h { stroke: #4a3320; stroke-width: 1.5; fill: none; stroke-linecap: round; opacity: .7; }
+     Since 1.1.1 it is the waveform from the app icon (.shef-wave). */
   .lk-sg-hat-p { fill: #f4f4f5; }
   .lk-sg-hat-b { fill: #f4f4f5; stroke: #26262c; stroke-width: 1.6; }
   .lk-sg-hat-s { stroke: #26262c; stroke-width: 1.4; fill: none; stroke-linecap: round; opacity: .55; }
@@ -1007,9 +1010,7 @@
      comes from the eyes. Brown, not white, because at loading-screen size a
      white shape under two white dots reads as a mouth -- and the app already
      carries colour in its emoji, so the mascot is allowed one deliberate hue.
-     The hairs use the same device as the toque's pleats: thin dark strokes. */
-  .sf-stache { fill: #a07a52; }
-  .sf-stache-h { stroke: #4a3320; stroke-width: 1.5; fill: none; stroke-linecap: round; opacity: .7; }
+     Since 1.1.1 it is the waveform from the app icon (.shef-wave). */
   .sf-sg-hat-p { fill: #f4f4f5; }
   .sf-sg-hat-b { fill: #f4f4f5; stroke: #26262c; stroke-width: 1.6; }
   .sf-sg-hat-s { stroke: #26262c; stroke-width: 1.4; fill: none; stroke-linecap: round; opacity: .55; }
@@ -1266,7 +1267,7 @@
 <div id="bgArt"></div>
 <div id="app">
   <header>
-    <div class="brand"><img class="logo" src="logo-mark.png?v=3" alt="Sift" /><div>SIFT</div></div>
+    <div class="brand"><img class="logo" src="shef-mark.png?v=1" alt="Sift" /><div>SIFT</div></div>
     <!-- Tune: the one home for feed steering (dial + Fresh Finds + genres). The deck
          itself only carries per-song actions. Dot = Fresh Finds is on. -->
     <button class="topbtn" id="btnTune" aria-label="Tune your mix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h10"/><path d="M18 8h2"/><circle cx="16" cy="8" r="2.2"/><path d="M4 16h2"/><path d="M10 16h10"/><circle cx="8" cy="16" r="2.2"/></svg><span class="tune-dot" id="tuneDot"></span></button>
@@ -1333,8 +1334,7 @@
                 <path class="obk-lash" d="M46.6 47.6 q3.4 -3.4 6.8 0" />
                 <path class="obk-lash" d="M64.6 47.6 q3.4 -3.4 6.8 0" />
               </g>
-              <path class="obk-stache" d="M48.6 60.8 C50.2 57.4, 54.6 56.4, 57.6 58.2 C60.6 56.4, 65 57.4, 66.6 60.8 C67.3 62.5, 65.2 63.5, 62.7 64.8 C60.4 65.9, 58.6 64.4, 57.6 62.8 C56.6 64.4, 54.8 65.9, 52.5 64.8 C50 63.5, 47.9 62.5, 48.6 60.8 Z" />
-              <path class="obk-stache-h" d="M56.3 58.7 q-2.8 2.1 -4.7 4.4 M54.1 58.7 q-2.5 1.9 -4.1 3.7 M51.9 59.3 q-1.9 1.4 -3 2.6 M58.9 58.7 q2.8 2.1 4.7 4.4 M61.1 58.7 q2.5 1.9 4.1 3.7 M63.3 59.3 q1.9 1.4 3 2.6" />
+              <g class="shef-wave"><rect style="--i:0" x="45.85" y="58.59" width="1.5" height="2.76" rx="0.75" /><rect style="--i:1" x="47.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:2" x="49.65" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:3" x="51.55" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:4" x="53.45" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:5" x="55.35" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:6" x="57.25" y="56.98" width="1.5" height="3.91" rx="0.75" /><rect style="--i:7" x="59.15" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:8" x="61.05" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:9" x="62.95" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:10" x="64.85" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:11" x="66.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:12" x="68.65" y="58.59" width="1.5" height="2.76" rx="0.75" /></g>
             </g>
           </svg>
         </div>
@@ -1390,8 +1390,7 @@
               <path class="lk-sg-lash" d="M46.6 47.6 q3.4 -3.4 6.8 0" />
               <path class="lk-sg-lash" d="M64.6 47.6 q3.4 -3.4 6.8 0" />
             </g>
-            <path class="lk-stache" d="M48.6 60.8 C50.2 57.4, 54.6 56.4, 57.6 58.2 C60.6 56.4, 65 57.4, 66.6 60.8 C67.3 62.5, 65.2 63.5, 62.7 64.8 C60.4 65.9, 58.6 64.4, 57.6 62.8 C56.6 64.4, 54.8 65.9, 52.5 64.8 C50 63.5, 47.9 62.5, 48.6 60.8 Z" />
-            <path class="lk-stache-h" d="M56.3 58.7 q-2.8 2.1 -4.7 4.4 M54.1 58.7 q-2.5 1.9 -4.1 3.7 M51.9 59.3 q-1.9 1.4 -3 2.6 M58.9 58.7 q2.8 2.1 4.7 4.4 M61.1 58.7 q2.5 1.9 4.1 3.7 M63.3 59.3 q1.9 1.4 3 2.6" />
+            <g class="shef-wave"><rect style="--i:0" x="45.85" y="58.59" width="1.5" height="2.76" rx="0.75" /><rect style="--i:1" x="47.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:2" x="49.65" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:3" x="51.55" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:4" x="53.45" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:5" x="55.35" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:6" x="57.25" y="56.98" width="1.5" height="3.91" rx="0.75" /><rect style="--i:7" x="59.15" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:8" x="61.05" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:9" x="62.95" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:10" x="64.85" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:11" x="66.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:12" x="68.65" y="58.59" width="1.5" height="2.76" rx="0.75" /></g>
           </g>
         </g>
 
@@ -1529,8 +1528,7 @@
               <path class="lk-sg-lash" d="M46.6 47.6 q3.4 -3.4 6.8 0" />
               <path class="lk-sg-lash" d="M64.6 47.6 q3.4 -3.4 6.8 0" />
             </g>
-            <path class="lk-stache" d="M48.6 60.8 C50.2 57.4, 54.6 56.4, 57.6 58.2 C60.6 56.4, 65 57.4, 66.6 60.8 C67.3 62.5, 65.2 63.5, 62.7 64.8 C60.4 65.9, 58.6 64.4, 57.6 62.8 C56.6 64.4, 54.8 65.9, 52.5 64.8 C50 63.5, 47.9 62.5, 48.6 60.8 Z" />
-            <path class="lk-stache-h" d="M56.3 58.7 q-2.8 2.1 -4.7 4.4 M54.1 58.7 q-2.5 1.9 -4.1 3.7 M51.9 59.3 q-1.9 1.4 -3 2.6 M58.9 58.7 q2.8 2.1 4.7 4.4 M61.1 58.7 q2.5 1.9 4.1 3.7 M63.3 59.3 q1.9 1.4 3 2.6" />
+            <g class="shef-wave"><rect style="--i:0" x="45.85" y="58.59" width="1.5" height="2.76" rx="0.75" /><rect style="--i:1" x="47.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:2" x="49.65" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:3" x="51.55" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:4" x="53.45" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:5" x="55.35" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:6" x="57.25" y="56.98" width="1.5" height="3.91" rx="0.75" /><rect style="--i:7" x="59.15" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:8" x="61.05" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:9" x="62.95" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:10" x="64.85" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:11" x="66.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:12" x="68.65" y="58.59" width="1.5" height="2.76" rx="0.75" /></g>
           </g>
         </g>
       </svg>
@@ -1631,8 +1629,7 @@
                   <path class="lk-sg-lash" d="M46.6 47.6 q3.4 -3.4 6.8 0" />
                   <path class="lk-sg-lash" d="M64.6 47.6 q3.4 -3.4 6.8 0" />
                 </g>
-                <path class="lk-stache" d="M48.6 60.8 C50.2 57.4, 54.6 56.4, 57.6 58.2 C60.6 56.4, 65 57.4, 66.6 60.8 C67.3 62.5, 65.2 63.5, 62.7 64.8 C60.4 65.9, 58.6 64.4, 57.6 62.8 C56.6 64.4, 54.8 65.9, 52.5 64.8 C50 63.5, 47.9 62.5, 48.6 60.8 Z" />
-                <path class="lk-stache-h" d="M56.3 58.7 q-2.8 2.1 -4.7 4.4 M54.1 58.7 q-2.5 1.9 -4.1 3.7 M51.9 59.3 q-1.9 1.4 -3 2.6 M58.9 58.7 q2.8 2.1 4.7 4.4 M61.1 58.7 q2.5 1.9 4.1 3.7 M63.3 59.3 q1.9 1.4 3 2.6" />
+                <g class="shef-wave"><rect style="--i:0" x="45.85" y="58.59" width="1.5" height="2.76" rx="0.75" /><rect style="--i:1" x="47.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:2" x="49.65" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:3" x="51.55" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:4" x="53.45" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:5" x="55.35" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:6" x="57.25" y="56.98" width="1.5" height="3.91" rx="0.75" /><rect style="--i:7" x="59.15" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:8" x="61.05" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:9" x="62.95" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:10" x="64.85" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:11" x="66.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:12" x="68.65" y="58.59" width="1.5" height="2.76" rx="0.75" /></g>
               </g>
             </g>
           </g>
@@ -1912,7 +1909,7 @@
     <section class="screen" id="deckmode">
       <!-- intro: who sent it + a clear Start button (the first gesture, which unlocks audio) -->
       <div class="dm-intro" id="dmIntro">
-        <img src="logo-mark.png?v=3" class="logo" style="height:38px" alt="Sift" />
+        <img src="shef-mark.png?v=1" class="logo" style="height:46px" alt="Sift" />
         <div class="dm-intro-t" id="dmIntroTitle">A deck for you</div>
         <div class="dm-intro-s" id="dmIntroSub">swipe right on the ones you love</div>
         <button class="btn-primary" id="dmStart" style="max-width:280px;margin-top:22px;">Start swiping</button>
@@ -2181,8 +2178,7 @@
             <path class="sf-sg-lash" d="M46.8 48 q3.2 -3.6 6.4 0" />
             <path class="sf-sg-lash" d="M64.8 48 q3.2 -3.6 6.4 0" />
           </g>
-          <path class="sf-stache" d="M48.6 60.8 C50.2 57.4, 54.6 56.4, 57.6 58.2 C60.6 56.4, 65 57.4, 66.6 60.8 C67.3 62.5, 65.2 63.5, 62.7 64.8 C60.4 65.9, 58.6 64.4, 57.6 62.8 C56.6 64.4, 54.8 65.9, 52.5 64.8 C50 63.5, 47.9 62.5, 48.6 60.8 Z" />
-          <path class="sf-stache-h" d="M56.3 58.7 q-2.8 2.1 -4.7 4.4 M54.1 58.7 q-2.5 1.9 -4.1 3.7 M51.9 59.3 q-1.9 1.4 -3 2.6 M58.9 58.7 q2.8 2.1 4.7 4.4 M61.1 58.7 q2.5 1.9 4.1 3.7 M63.3 59.3 q1.9 1.4 3 2.6" />
+          <g class="shef-wave"><rect style="--i:0" x="45.85" y="58.59" width="1.5" height="2.76" rx="0.75" /><rect style="--i:1" x="47.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:2" x="49.65" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:3" x="51.55" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:4" x="53.45" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:5" x="55.35" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:6" x="57.25" y="56.98" width="1.5" height="3.91" rx="0.75" /><rect style="--i:7" x="59.15" y="56.40" width="1.5" height="7.13" rx="0.75" /><rect style="--i:8" x="61.05" y="56.40" width="1.5" height="7.82" rx="0.75" /><rect style="--i:9" x="62.95" y="56.63" width="1.5" height="7.36" rx="0.75" /><rect style="--i:10" x="64.85" y="57.09" width="1.5" height="6.21" rx="0.75" /><rect style="--i:11" x="66.75" y="57.78" width="1.5" height="4.60" rx="0.75" /><rect style="--i:12" x="68.65" y="58.59" width="1.5" height="2.76" rx="0.75" /></g>
         </g></g>
       </g>
 

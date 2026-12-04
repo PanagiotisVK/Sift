@@ -11,6 +11,7 @@ const FILES = [
   "terms.html",
   "manifest.json",
   "logo-mark.png",
+  "shef-mark.png",
   "favicon.png",
   "icon-180.png",
   "icon-192.png",
