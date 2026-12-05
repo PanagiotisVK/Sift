@@ -49,7 +49,7 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       works. Without it there is no way to tell which account produced an install. S · web
 - [ ] **Finish the Shef screenshots** drafted in `02fac2a` and ship them with 1.1.1, so the
       store page matches the character people saw in the ad. M · dash
-- [ ] **Merge `release-1.1.1` into `main`.** Verified: `main` is 5 commits behind and does not
+- [x] **Merge `release-1.1.1` into `main`.** Done 2026-12-04. Before that, `main` was 5 commits behind and did not
       have the Shef rebrand. S
 
 ## 2. Stale things a new user will see
@@ -68,9 +68,16 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 
 ## 3. Growth loops inside the app
 
-- [ ] **App Store review prompt.** Verified: nothing in the code asks for a rating. Ask once,
-      after a happy moment (third love in a session, or hitting the daily 20). Ratings are
-      what make an ad click convert on the store page. M · build
+- [x] **App Store review prompt.** Built 2026-12-04 on `feature/togo-review`. It uses Apple's
+      own rating sheet, as Guideline 5.6.1 requires (a home-made "enjoying Sift?" prompt is
+      disallowed). Sift asks when someone with 5+ finds, who kept 2+ songs today, opens the
+      Finds tab; never in the first two days, never within 30 minutes of an error, and at
+      most every 60 days. iOS itself shows it at most three times a year. The You tab footer
+      also has a permanent **rate Sift** link.
+  - [ ] **Needs a Mac build to exist at all.** The call is native Swift (added to
+        `SiftSocial.swift`, so no new file in the Xcode project). I could not compile it
+        from Windows: if Xcode reports an error in `requestReview`, that is the place.
+        In TestFlight the sheet appears but cannot submit a rating; that is normal.
 - [x] **Share cards as images.** Built 2026-12-04 on `feature/share-cards`. Each button opens
       a preview of a 1080x1920 picture (text and Shef only, no album art, `siftmusic.app` at
       the foot) with **Share picture**:
@@ -85,9 +92,12 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
         (`NSPhotoLibraryAddUsageDescription`); run `./mac.sh` so the sync picks it up.
   - [ ] Count shares in `usage_daily` (needs a new column in Supabase), so there is a number
         for whether anyone uses them. S · build + dash
-- [ ] **"Sift Wrapped", small version.** Verified: no recap exists. Even a one-screen
-      December card ("412 heard · 61 kept · 88% new to me") gives users something to post in
-      the weeks everyone posts Wrapped. M · build
+- [x] **The to-go box (Sift's small Wrapped).** Built 2026-12-04 on `feature/togo-review`. One
+      share card: "My 2026 to-go box", songs kept, songs heard, % new, top genre, most-kept
+      artist, deepest cut and top decade. **My to-go box** on the You tab opens it any time;
+      each December the Finds tab offers it once ("Shef packed your 2026 to-go box"). It
+      needs 5 finds. Finds are now dated and the heard count restarts each January, so next
+      year's box is next year's only.
 - [ ] **A "What's new" card after an update.** Verified missing. 1.1 added Cookbook, sending
       songs, reactions and push; existing users have no way to find out. S · build
 - [ ] **Invite reward.** "2 friends joined from your link" → a badge or an extra Cookbook
@@ -128,7 +138,7 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 ## 6. Reliability
 
 - [x] **A smoke test.** `npm run smoke` (`scripts/smoke.js`): opens the app and `go.html` in
-      headless Chrome, 32 checks, no dependencies. It caught a syntax error I introduced
+      headless Chrome, 49 checks, no dependencies. It caught a syntax error I introduced
       while making these changes. Run on Windows only so far; the Mac Chrome path is in
       the script but untried.
 - [ ] Extend it to the real flow: onboard → card plays → love → appears in Finds. M
