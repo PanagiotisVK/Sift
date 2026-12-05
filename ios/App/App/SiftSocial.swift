@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import Capacitor
 import UserNotifications
+import StoreKit
 
 // Push notifications and "siftmusic://" links, for the friends side of Sift (1.1).
 //
@@ -57,7 +58,8 @@ public class SiftSocialPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "pushStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pushRegister", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
     ]
 
     private var tokenCall: CAPPluginCall?
@@ -100,6 +102,23 @@ public class SiftSocialPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func openSettings(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            call.resolve()
+        }
+    }
+
+    // Asks iOS to show its own "rate this app" sheet. It lives in this plugin
+    // only so that no new file has to be added to the Xcode project. iOS decides
+    // whether the sheet appears: at most three times a year, and never for someone who
+    // switched rating requests off. So this resolves either way, and the page cannot
+    // tell which happened. App Review Guideline 5.6.1 requires this API and disallows a
+    // home-made prompt; the page decides only WHEN to ask (maybeAskReview in index.html).
+    // requestReview(in:) is deprecated from iOS 18 in favour of a StoreKit 2 call that
+    // needs iOS 16; the build still targets earlier, so the warning is expected.
+    @objc func requestReview(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let scene = UIApplication.shared.connectedScenes
+                .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene
+            if let scene = scene { SKStoreReviewController.requestReview(in: scene) }
             call.resolve()
         }
     }

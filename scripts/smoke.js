@@ -181,7 +181,61 @@ async function landing(userAgent, url, touch) {
   st = await t.ev(`document.getElementById("cardShare").style.display + "|" + document.getElementById("cardSave").style.display`);
   check("without file sharing, a browser offers Save picture and hides Share picture", st === "none|", st);
   await t.ev(`document.getElementById("cardX").click(); 1`);
-  const late = t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
+
+  // ---------- the to-go box ----------
+  const YEAR = new Date().getFullYear();
+  const lastYear = new Date(YEAR - 1, 5, 1).getTime();
+  // Six finds this year, one from last year that must not be counted.
+  await t.ev(`state.liked = [
+      { id: 1, title: "Tränen", artist: "Makar", genre: "Hip-Hop/Rap", rank: 900, year: 2021 },
+      { id: 2, title: "Mood", artist: "Makar", genre: "Hip-Hop/Rap", rank: 5000, year: 2022 },
+      { id: 3, title: "Uzun", artist: "Sirin Inci", genre: "House", rank: 300, year: 2024 },
+      { id: 4, title: "Stereo Love", artist: "Edward Maya", genre: "Dance", rank: 400000, year: 2009 },
+      { id: 5, title: "Yalan", artist: "Sirin Inci", genre: "House", rank: 350, year: 2025 },
+      { id: 6, title: "Mektep", artist: "Sirin Inci", genre: "House", rank: 320, year: 2025 },
+      { id: 7, title: "Old One", artist: "Last Year", genre: "Jazz", rank: 1, year: 1960, at: ${lastYear} }];
+    state.box = { year: ${YEAR}, seen: 48, heard: 7 }; state.boxSeen = null; 1`);
+  let box = await t.ev(`JSON.stringify(togoBoxData())`);
+  check("to-go box adds up this year's finds and leaves last year's out",
+    box === JSON.stringify({ year: YEAR, kept: 6, seen: 48, newPct: 85, rows: [["TOP GENRE", "House"], ["MOST KEPT", "Sirin Inci"], ["DEEPEST CUT", "Uzun · Sirin Inci"], ["TOP DECADE", "2020s"]] }), box);
+  const boxCard = await t.ev(`renderShareCard("togo", togoBoxData()).then(b => createImageBitmap(b).then(i => b.type + " " + i.width + "x" + i.height))`);
+  check("card renders: to-go box", boxCard === "image/png 1080x1920", boxCard);
+  box = await t.ev(`bumpBox("love", 1); bumpBox("heard", 1); bumpBox("heard", -1); JSON.stringify(state.box)`);
+  check("this year's tally follows swipes and undo", box === JSON.stringify({ year: YEAR, seen: 49, heard: 7 }), box);
+  box = await t.ev(`state.box = { year: ${YEAR - 1}, seen: 900, heard: 100 }; JSON.stringify(ensureBox())`);
+  check("the tally starts again in a new year", box === JSON.stringify({ year: YEAR, seen: 0, heard: 0 }), box);
+  box = await t.ev(`save(); state.liked.filter(f => typeof f.at === "number").length + "/" + state.liked.length`);
+  check("saving stamps every find with a date", box === "7/7", box);
+  // The December offer on the Finds tab, with the month pinned so the test runs all year.
+  box = await t.ev(`(() => { const real = Date.prototype.getMonth, el = document.getElementById("togoBanner"), out = [];
+      Date.prototype.getMonth = () => 11; updateTogoBanner(); out.push("dec:" + (el.style.display !== "none") + ":" + document.getElementById("togoBannerT").textContent);
+      Date.prototype.getMonth = () => 5;  updateTogoBanner(); out.push("jun:" + (el.style.display !== "none"));
+      Date.prototype.getMonth = () => 11; el.click(); out.push("opened:" + (el.style.display !== "none") + ":" + state.boxSeen);
+      Date.prototype.getMonth = real; return out.join(" "); })()`);
+  check("to-go box is offered in December only, until it is opened",
+    box === `dec:true:Shef packed your ${YEAR} to-go box jun:false opened:false:${YEAR}`, box);
+  await sleep(700);
+  st = await t.ev(sheetState);
+  check("opening the to-go box shows its card", st === "flex|Your to-go box|blob:|link:none", st);
+  await t.ev(`document.getElementById("cardX").click(); state.liked = state.liked.slice(0, 3); document.getElementById("btnTogo").click(); 1`); await sleep(500);
+  st = await t.ev(`getComputedStyle(document.getElementById("cardSheet")).display + "|" + document.getElementById("toast").textContent`);
+  check("with too few finds the box says how many more it needs", st === "none|Keep 2 more songs and Shef packs your box", st);
+
+  // ---------- asking for a rating ----------
+  const DAY = 86400000, NOW = Date.now();
+  const ask = f => t.ev(`shouldAskReview(${JSON.stringify(Object.assign({ now: NOW, since: NOW - 10 * DAY, lastAsk: 0, recentError: false, finds: 12, lovesToday: 3 }, f))})`);
+  check("asks after a good day, once someone has settled in", await ask({}) === true);
+  check("does not ask in the first two days", await ask({ since: NOW - 1 * DAY }) === false);
+  check("does not ask with fewer than five finds", await ask({ finds: 4 }) === false);
+  check("does not ask on a day with under two loves", await ask({ lovesToday: 1 }) === false);
+  check("does not ask straight after an error", await ask({ recentError: true }) === false);
+  check("does not ask again within sixty days", await ask({ lastAsk: NOW - 59 * DAY }) === false);
+  check("asks again after sixty days", await ask({ lastAsk: NOW - 61 * DAY }) === true);
+  st = await t.ev(`(() => { try { maybeAskReview(); return "quiet"; } catch (e) { return "threw " + e.message; } })()`);
+  check("in a browser the rating request does nothing", st === "quiet", st);
+  st = await t.ev(`(document.querySelector('.about-note a[href*="action=write-review"]') || {}).textContent`);
+  check("the You tab has a rate link", st === "rate Sift", st);
+  const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();
 

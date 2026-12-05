@@ -1008,6 +1008,8 @@
      allowed to stand taller than the others to keep the buttons on screen with it. */
   .card-sheet { text-align: center; max-height: 90%; }
   .card-prev { display: block; height: 40vh; max-height: 400px; width: auto; aspect-ratio: 9 / 16; margin: 14px auto 16px; border-radius: var(--r-md); border: 1px solid var(--glass-brd); box-shadow: var(--shadow-2); background: var(--bg); }
+  .togo-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--line-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+  .togo-banner b { flex-shrink: 0; background: var(--accent); color: #0b0b0d; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 600; }
   .daily-share { display: inline-block; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; margin-top: 14px; padding: 6px 12px; cursor: pointer; }
   .daily-sheet { text-align: center; }
   .daily-kicker { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
@@ -1751,6 +1753,8 @@
     <section class="screen" id="finds">
       <h2>Your Finds</h2>
       <p class="sub">Songs you loved — preview them here, or open them in your streaming app.</p>
+      <!-- December only, until it has been opened once that year (updateTogoBanner). -->
+      <button class="togo-banner" id="togoBanner" style="display:none;"><span id="togoBannerT"></span><b>Open</b></button>
       <div class="follow-shelf" id="followShelf" style="display:none;">
         <div class="fs-head">Following</div>
         <div class="fs-row" id="followRow"></div>
@@ -1824,7 +1828,10 @@
         <div class="tc-row"><div class="tc-lbl">On repeat</div><div class="tc-chips" id="tcArtists"></div></div>
         <div class="tc-foot"><span class="tc-dot"></span> SIFT</div>
       </div>
-      <div style="margin:12px 4px 0;"><button class="btn-mini ghost" id="btnShareVibe" style="width:100%;">Share my vibe</button></div>
+      <div style="margin:12px 4px 0;display:flex;gap:10px;">
+        <button class="btn-mini ghost" id="btnShareVibe">Share my vibe</button>
+        <button class="btn-mini ghost" id="btnTogo">My to-go box</button>
+      </div>
 
       <!-- Logged out: create account / log in -->
       <div class="acct" id="acctBox" style="display:none;">
@@ -1922,7 +1929,7 @@
       </div>
 
       <button class="startover" id="startOver">Start over — clear my taste</button>
-      <div class="about-note">Sift · your taste lives on this device · <a href="privacy.html">privacy</a> · <a href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">terms</a> · <a id="fbLink" href="mailto:petervlahosk2000@gmail.com?subject=Sift%20feedback">send feedback</a></div>
+      <div class="about-note">Sift · your taste lives on this device · <a href="privacy.html">privacy</a> · <a href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">terms</a> · <a id="fbLink" href="mailto:petervlahosk2000@gmail.com?subject=Sift%20feedback">send feedback</a> · <a href="https://apps.apple.com/app/id6794400636?action=write-review" target="_blank" rel="noopener">rate Sift</a></div>
       <!-- Credits the data licences require (MusicBrainz tags are CC BY-NC-SA 3.0, not CC0). Also what App Review's 5.2.3 evidence document points to. -->
       <div class="about-note">Previews, artwork &amp; catalogue: Apple Music · artist data: <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>) &amp; <a href="https://listenbrainz.org" target="_blank" rel="noopener">ListenBrainz</a> (CC0), MetaBrainz Foundation</div>
     </section>
@@ -3972,6 +3979,10 @@ async function respondToLove(track) {
 /* ---------- Persistence ---------- */
 function save() {
   try {
+    // The to-go box needs to know which year a find belongs to. Stamped here, the one
+    // place every find passes through, instead of at each of the places that add one.
+    const stamp = Date.now();
+    for (const t of state.liked) if (t && !t.at) t.at = stamp;
     const data = {
       v: 2,
       artists: state.artists,
@@ -3995,6 +4006,8 @@ function save() {
       pendingAdd: state.pendingAdd,
       seenCount: state.seenCount,
       heardCount: state.heardCount,
+      box: state.box,
+      boxSeen: state.boxSeen,
       daily: state.daily,
       streak: state.streak,
       lastDailyDone: state.lastDailyDone,
@@ -4045,6 +4058,8 @@ function load() {
     if (typeof d.pendingAdd === "string") state.pendingAdd = d.pendingAdd;
     if (typeof d.seenCount === "number") state.seenCount = d.seenCount;
     if (typeof d.heardCount === "number") state.heardCount = d.heardCount;
+    if (d.box && typeof d.box.year === "number") state.box = d.box;
+    if (typeof d.boxSeen === "number") state.boxSeen = d.boxSeen;
     if (d.daily && d.daily.date) state.daily = d.daily;
     if (typeof d.streak === "number") state.streak = d.streak;
     if (typeof d.lastDailyDone === "string") state.lastDailyDone = d.lastDailyDone;
@@ -4681,7 +4696,7 @@ function showScreen(name) {
   document.getElementById("app").classList.toggle("imm", name === "discover");
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === name));
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.screen === name));
-  if (name === "finds") { updateFinds(); maybeFindsCoach(); } // refresh buckets + kick off genre lookups
+  if (name === "finds") { updateFinds(); maybeFindsCoach(); updateTogoBanner(); maybeAskReview(); } // refresh buckets + kick off genre lookups
   if (name === "friends") { updateActivityBadge(); if (window._refreshSocial) window._refreshSocial(); } // cloud sync + clear unread
   if (name === "profile") { updateFriends(); if (window._refreshSocial) window._refreshSocial(); } // taste fingerprint lives here now
   if (name !== "discover" && name !== "deckmode") {
@@ -5183,6 +5198,7 @@ function decide(kind, kin) {
     nopesBefore: state.nopes[track.artist] || 0,
     exploreBoostBefore: state.exploreBoost,
   };
+  bumpBox(kind, 1);                                      // this year's tally, for the to-go box (before seenCount: it seeds from it)
   state.seenCount = (state.seenCount || 0) + 1;          // every swipe counts toward the scorecard
   bumpUsage("swipes");
   if (kind === "love") bumpUsage("loves"); else if (kind === "heard") bumpUsage("heards");
@@ -5263,6 +5279,7 @@ function undoLast() {
   const art = state.artists[s.artistId];
   if (art && s.scoreBefore !== null) { art.score = s.scoreBefore; art.origin = s.originBefore; }
   state.exploreBoost = s.exploreBoostBefore;
+  bumpBox(s.kind, -1);
   state.seenCount = Math.max(0, (state.seenCount || 0) - 1);              // keep the scorecard honest
   if (s.kind === "heard") state.heardCount = Math.max(0, (state.heardCount || 0) - 1);
   undoDaily(s.kind);                                                      // a finished 20 stays finished
@@ -6107,7 +6124,7 @@ async function copyFindName(t) {
   toast(ok ? "Copied “" + text + "” — paste it in any music app" : "Couldn't copy the song name");
 }
 
-// Send a Find as a link (iMessage, WhatsApp, whatever the phone offers). Since 1.1.2 the
+// Send a Find as a link (iMessage, WhatsApp, whatever the phone offers). Since December 2026 the
 // share button opens a picture first (shareFind, below) and this is its second option. The link is
 // the exact Apple Music page when we can verify it (plays a preview for anyone) and
 // an Apple Music search otherwise. This used to fall back to a YouTube search;
@@ -6123,7 +6140,7 @@ async function shareFindLink(t) {
 }
 
 /* ---------- Share cards ----------
-   A picture someone can post: their vibe, their day, or one find. Until 1.1.2 every
+   A picture someone can post: their vibe, their day, or one find. Until December 2026 every
    share button sent a line of text and a link, and the You tab told people to
    "screenshot it" themselves.
 
@@ -6158,9 +6175,9 @@ function shefMarkImage() {
 function cardFont(ctx, weight, px) { ctx.font = weight + " " + px + "px " + CARD_FONT; }
 // Canvas letter-spacing is missing from older WebKit, so spaced capitals are set one
 // glyph at a time.
-function cardSpaced(ctx, text, cx, y, gap) {
+function cardSpaced(ctx, text, cx, y, gap, align) {
   const chars = [...text], widths = chars.map(c => ctx.measureText(c).width);
-  let x = cx - (widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1)) / 2;
+  let x = align === "left" ? cx : cx - (widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1)) / 2;
   ctx.textAlign = "left";
   chars.forEach((c, i) => { ctx.fillText(c, x, y); x += widths[i] + gap; });
   ctx.textAlign = "center";
@@ -6293,13 +6310,15 @@ async function renderShareCard(kind, d) {
   const scratch = document.createElement("canvas"); scratch.width = CARD_W; scratch.height = CARD_H;
   const sctx = scratch.getContext("2d"); sctx.textAlign = "center";
   // The taste card carries the most text, so Shef gives up some room there.
-  const shefSize = kind === "taste" ? 320 : 430;
+  const shefSize = kind === "taste" || kind === "togo" ? 320 : 430;
   const TOP = 262 + shefSize + 8, BOTTOM = 1470, bodyH = body(sctx, d, 0);
 
   const g = ctx.createLinearGradient(0, 0, CARD_W * 0.6, CARD_H);   // the taste card's own gradient
   g.addColorStop(0, "#202024"); g.addColorStop(1, "#0c0c0e");
   ctx.fillStyle = g; ctx.fillRect(0, 0, CARD_W, CARD_H);
-  ctx.drawImage(shef, (CARD_W - shefSize) / 2, 262, shefSize, shefSize);
+  // On the to-go box card the box stands next to him; everywhere else he is alone.
+  ctx.drawImage(shef, kind === "togo" ? 236 : (CARD_W - shefSize) / 2, 262, shefSize, shefSize);
+  if (kind === "togo") cardTogoBox(ctx, 580, 292, 2.55);
   if (kind === "daily" && d.loves === 0) cardBubble(ctx);
   body(ctx, d, TOP + Math.max(0, (BOTTOM - TOP - bodyH) / 2));
 
@@ -6397,6 +6416,139 @@ document.getElementById("dailyShare").onclick = () => {
 function shareFind(t) {
   return openShareCard("find", { title: t.title, artist: t.artist },
     { alt: "Shef found me this: " + t.title + " by " + t.artist + ".", link: () => shareFindLink(t) });
+}
+
+/* ---------- The to-go box ----------
+   Sift's small year-in-review: what Shef packed for you this calendar year, as one share
+   card. It is deliberately one screen, opened from the You tab at any time and offered
+   once on the Finds tab each December.
+
+   "This year" needs two things the app never recorded before December 2026:
+   - when a find was kept: save() now stamps each find with `at`. Finds kept before that
+     carry no date and are counted toward the year the stamp arrived.
+   - how many songs were heard this year: state.box, a tally that starts again each
+     January. Sift launched in 2026, so in 2026 it starts from the all-time counts; in any
+     later year it starts from zero, because the all-time counts would include last year. */
+const TOGO_MIN = 5;   // fewer kept songs than this and there is nothing worth packing
+function ensureBox() {
+  const y = new Date().getFullYear();
+  if (!state.box || state.box.year !== y) {
+    const carry = !state.box && y === 2026;
+    state.box = { year: y, seen: carry ? (state.seenCount || 0) : 0, heard: carry ? (state.heardCount || 0) : 0 };
+  }
+  return state.box;
+}
+function bumpBox(kind, n) {
+  const b = ensureBox();
+  b.seen = Math.max(0, b.seen + n);
+  if (kind === "heard") b.heard = Math.max(0, b.heard + n);
+}
+function togoBoxData() {
+  const b = ensureBox();
+  const finds = state.liked.filter(t => !t.at || new Date(t.at).getFullYear() === b.year);
+  const tally = list => { const c = new Map(); list.forEach(k => c.set(k, (c.get(k) || 0) + 1)); return [...c.entries()].sort((x, z) => z[1] - x[1]); };
+  const genres = tally(finds.map(t => t.genre).filter(Boolean));
+  const artists = tally(finds.map(t => t.artist).filter(Boolean));
+  const decades = tally(finds.filter(t => t.year > 1900).map(t => Math.floor(t.year / 10) * 10));
+  // rank is Sift's popularity estimate, so the smallest one is the least-known song kept.
+  const deep = finds.filter(t => t.rank > 0).sort((x, z) => x.rank - z.rank)[0];
+  const rows = [];
+  if (genres.length) rows.push(["TOP GENRE", genres[0][0]]);
+  if (artists.length && artists[0][1] > 1) rows.push(["MOST KEPT", artists[0][0]]);   // kept once each = no favourite to name
+  if (deep) rows.push(["DEEPEST CUT", deep.title + " · " + deep.artist]);
+  if (decades.length) rows.push(["TOP DECADE", decades[0][0] + "s"]);
+  return { year: b.year, kept: finds.length, seen: b.seen,
+           newPct: b.seen >= 5 ? Math.round((b.seen - b.heard) / b.seen * 100) : null, rows };
+}
+function cardBodyTogo(ctx, d, y) {
+  cardKicker(ctx, "MY " + d.year + " TO-GO BOX", y + 30);
+  y += 30 + 44 + 124;
+  ctx.fillStyle = "#fff"; cardFont(ctx, 700, 124);
+  ctx.fillText(d.kept + (d.kept === 1 ? " song kept" : " songs kept"), CARD_W / 2, y);
+  y += 84; ctx.fillStyle = "rgba(255,255,255,.82)"; cardFont(ctx, 500, 42);
+  ctx.fillText(d.seen + " heard" + (d.newPct != null ? " · " + d.newPct + "% new to me" : ""), CARD_W / 2, y);
+  // The order ticket: label on the left, what went in the box on the right.
+  const L = 120, R = CARD_W - 120;
+  const rule = () => { ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(L, y, R - L, 2); };
+  y += 64;
+  for (const [label, value] of d.rows) {
+    rule(); y += 76;
+    ctx.fillStyle = "rgba(255,255,255,.6)"; cardFont(ctx, 600, 28); cardSpaced(ctx, label, L, y - 4, 6, "left");
+    const labelW = ctx.measureText(label).width + 6 * label.length + 40;
+    ctx.fillStyle = "#fff"; cardFont(ctx, 600, 40); ctx.textAlign = "right";
+    ctx.fillText(cardTrim(ctx, value, R - L - labelW), R, y); ctx.textAlign = "center";
+    y += 28;
+  }
+  if (d.rows.length) rule();
+  return y;
+}
+// The box itself: a takeaway pail with a wire handle, in the same ink as Shef's hat.
+// Drawn in a 100x110 space at (x, y), scaled by s.
+function cardTogoBox(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.strokeStyle = "#b8875a"; ctx.lineWidth = 3.2;                      // handle, in the mustache's brown
+  ctx.beginPath(); ctx.ellipse(50, 42, 37, 38, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+  ctx.fillStyle = "#f4f4f5"; ctx.strokeStyle = "#26262c"; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(9, 42); ctx.lineTo(91, 42); ctx.lineTo(80, 104); ctx.lineTo(20, 104); ctx.closePath(); ctx.fill();   // body
+  ctx.beginPath(); ctx.moveTo(9, 42); ctx.lineTo(91, 42); ctx.lineTo(78, 24); ctx.lineTo(22, 24); ctx.closePath(); ctx.fill(); ctx.stroke();   // folded lid
+  ctx.fillStyle = "#b8875a";                                               // his waveform, as the label on the front
+  [7, 13, 18, 11, 16, 9, 5].forEach((h, i) => { cardRound(ctx, 32.5 + i * 5.2, 73 - h / 2, 3, h, 1.5); ctx.fill(); });
+  ctx.restore();
+}
+CARD_BODIES.togo = cardBodyTogo;
+CARD_TITLES.togo = "Your to-go box";
+
+function openTogoBox() {
+  const d = togoBoxData();
+  if (d.kept < TOGO_MIN) {
+    const more = TOGO_MIN - d.kept;
+    toast("Keep " + more + " more " + (more === 1 ? "song" : "songs") + " and Shef packs your box");
+    return;
+  }
+  state.boxSeen = d.year; save(); updateTogoBanner();
+  openShareCard("togo", d, { alt: "My " + d.year + " to-go box on Sift: " + d.kept + " songs kept, " + d.seen + " heard." +
+    d.rows.map(r => " " + r[0].charAt(0) + r[0].slice(1).toLowerCase() + ": " + r[1] + ".").join("") });
+}
+// Offered once each December on the Finds tab, until it has been opened that year.
+function updateTogoBanner() {
+  const el = document.getElementById("togoBanner");
+  if (!el) return;
+  const d = new Date().getMonth() === 11 ? togoBoxData() : null;
+  const show = !!d && d.kept >= TOGO_MIN && state.boxSeen !== d.year;
+  el.style.display = show ? "" : "none";
+  if (show) document.getElementById("togoBannerT").textContent = "Shef packed your " + d.year + " to-go box";
+}
+document.getElementById("btnTogo").onclick = openTogoBox;
+document.getElementById("togoBanner").onclick = openTogoBox;
+
+/* ---------- Asking for a rating ----------
+   The sheet is Apple's own (SiftSocial.swift, requestReview): Guideline 5.6.1 disallows
+   a home-made "enjoying Sift?" prompt, and iOS shows its sheet at most three times a
+   year however often it is asked. So the only decision here is the moment, and it is a
+   calm one: someone who kept songs today has just opened their Finds. Never mid-swipe,
+   never in the first two days, never straight after something went wrong. The footer's
+   "rate Sift" link is the any-time route Apple recommends alongside it. */
+const REVIEW_KEY = "sift_review_asked", SINCE_KEY = "sift_since";
+try { if (!localStorage.getItem(SINCE_KEY)) localStorage.setItem(SINCE_KEY, String(Date.now())); } catch (_) {}
+function shouldAskReview(f) {
+  const DAY = 86400000;
+  return f.finds >= 5 && f.lovesToday >= 2 && !f.recentError &&
+         f.now - f.since >= 2 * DAY && (!f.lastAsk || f.now - f.lastAsk >= 60 * DAY);
+}
+function maybeAskReview() {
+  let plugin = null;
+  try { plugin = SOCIAL; } catch (_) {}   // SOCIAL is declared further down the file
+  if (!plugin || typeof plugin.requestReview !== "function") return;   // web build, or an older app
+  const now = Date.now();
+  let since = now, lastAsk = 0, recentError = false;
+  try { since = +localStorage.getItem(SINCE_KEY) || now; lastAsk = +localStorage.getItem(REVIEW_KEY) || 0; } catch (_) {}
+  try { recentError = window.siftErrors().some(e => now - Date.parse(e.at) < 30 * 60000); } catch (_) {}
+  ensureDaily();
+  if (!shouldAskReview({ now, since, lastAsk, recentError, finds: state.liked.length, lovesToday: state.daily.loves })) return;
+  try { localStorage.setItem(REVIEW_KEY, String(now)); } catch (_) {}
+  // Let the Finds screen finish arriving, so the sheet lands on a still page.
+  setTimeout(() => { try { const p = plugin.requestReview(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, 900);
 }
 
 // Discovery scorecard: of everything Sift played, how much was new to you (you didn't tap "Heard it").
