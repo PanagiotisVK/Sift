@@ -1004,6 +1004,11 @@
   .cutlbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--faint); }
   .whook { position: relative; height: 26px; margin: 6px 0 2px; display: flex; align-items: center; gap: 1.5px; }
   .whook i { flex: 1; border-radius: 1.5px; background: rgba(255,255,255,.16); }
+  /* Share card sheet: the picture is 9:16, so it is sized by height and the sheet is
+     allowed to stand taller than the others to keep the buttons on screen with it. */
+  .card-sheet { text-align: center; max-height: 90%; }
+  .card-prev { display: block; height: 40vh; max-height: 400px; width: auto; aspect-ratio: 9 / 16; margin: 14px auto 16px; border-radius: var(--r-md); border: 1px solid var(--glass-brd); box-shadow: var(--shadow-2); background: var(--bg); }
+  .daily-share { display: inline-block; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; margin-top: 14px; padding: 6px 12px; cursor: pointer; }
   .daily-sheet { text-align: center; }
   .daily-kicker { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
   /* SHEF COOKS YOUR FIND — the mascot's signature loop, on the Today's 20 sheet.
@@ -1808,7 +1813,7 @@
     <!-- YOU — identity, account, app controls -->
     <section class="screen" id="profile">
       <h2>Your Vibe</h2>
-      <p class="sub">Your musical identity — screenshot it and share it.</p>
+      <p class="sub">Your musical identity. Share it.</p>
       <div class="tastecard" id="tasteCard">
         <div class="tc-top">
           <div class="tc-arche" id="tcArche">The Tastemaker</div>
@@ -1819,6 +1824,7 @@
         <div class="tc-row"><div class="tc-lbl">On repeat</div><div class="tc-chips" id="tcArtists"></div></div>
         <div class="tc-foot"><span class="tc-dot"></span> SIFT</div>
       </div>
+      <div style="margin:12px 4px 0;"><button class="btn-mini ghost" id="btnShareVibe" style="width:100%;">Share my vibe</button></div>
 
       <!-- Logged out: create account / log in -->
       <div class="acct" id="acctBox" style="display:none;">
@@ -2263,6 +2269,20 @@
         <button class="btn-mini ghost" id="dailyFinds">See my Finds</button>
         <button class="btn-mini" id="dailyKeep">Keep swiping</button>
       </div>
+      <button class="daily-share" id="dailyShare">Share today</button>
+    </div>
+  </div>
+
+  <!-- Share card: a picture of your vibe, your day or one find, ready to post.
+       Kept after the Today sheet in the document so it opens on top of it. -->
+  <div class="gsheet-ov" id="cardSheet" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+    <div class="gsheet card-sheet">
+      <div class="gsheet-head"><span id="cardTitle">Share</span><button class="gsheet-x" id="cardX" aria-label="Close">✕</button></div>
+      <img class="card-prev" id="cardImg" alt="" />
+      <p class="gsheet-sub" id="cardHint" style="display:none;">Take a screenshot to share it.</p>
+      <button class="btn-primary" id="cardShare">Share picture</button>
+      <button class="btn-mini ghost" id="cardSave" style="width:100%;margin-top:10px;display:none;">Save picture</button>
+      <button class="btn-mini ghost" id="cardLink" style="width:100%;margin-top:10px;display:none;">Send the link instead</button>
     </div>
   </div>
 
@@ -6087,11 +6107,12 @@ async function copyFindName(t) {
   toast(ok ? "Copied “" + text + "” — paste it in any music app" : "Couldn't copy the song name");
 }
 
-// Share a Find anywhere (iMessage, WhatsApp, whatever the phone offers). The link is
+// Send a Find as a link (iMessage, WhatsApp, whatever the phone offers). Since 1.1.2 the
+// share button opens a picture first (shareFind, below) and this is its second option. The link is
 // the exact Apple Music page when we can verify it (plays a preview for anyone) and
 // an Apple Music search otherwise. This used to fall back to a YouTube search;
 // see the note on SVC_ICONS.yt for why every YouTube target was removed.
-async function shareFind(t) {
+async function shareFindLink(t) {
   let exact = t.appleUrl || "";
   if (!exact) { try { exact = await appleTrackUrl(t); if (exact) { t.appleUrl = exact; save(); } } catch (_) {} }
   const url = exact || ("https://music.apple.com/us/search?term=" + encodeURIComponent(t.artist + " " + t.title));
@@ -6099,6 +6120,283 @@ async function shareFind(t) {
   if (navigator.share) { try { await navigator.share({ text: text, url: url }); } catch (_) {} return; }
   try { await navigator.clipboard.writeText(text + "\n" + url); toast("Copied — paste it anywhere"); }
   catch (_) { toast("Couldn't copy the link"); }
+}
+
+/* ---------- Share cards ----------
+   A picture someone can post: their vibe, their day, or one find. Until 1.1.2 every
+   share button sent a line of text and a link, and the You tab told people to
+   "screenshot it" themselves.
+
+   Three rules these keep:
+   - Text and Shef only. No album artwork: the covers are the labels', and a card made
+     of other people's art invites a complaint. (Decided 2026-07-28, see PROJECT.md.)
+   - Drawn on a canvas, no library, so the card is a real PNG the share sheet accepts.
+   - The picture is finished BEFORE the Share button exists. iOS only opens the share
+     sheet straight from a tap; drawing first and sharing second inside one tap can
+     outlive that permission and fail silently.
+
+   1080x1920 is an Instagram/TikTok story. Both crop roughly the top and bottom 250px
+   behind their own buttons, so nothing that matters is drawn there. */
+const CARD_W = 1080, CARD_H = 1920;
+const CARD_FONT = '-apple-system, system-ui, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const CARD_SITE = "siftmusic.app";   // forwards to go.html, which routes by device
+// Shef's mark: the app icon's drawing (design/icon/shef-mark.svg), inline so the card
+// needs no file and stays sharp at any size.
+const SHEF_MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="33.5 11.5 53 53" width="1024" height="1024"><g transform="translate(0 9) rotate(-8 60 22)"><path d="M47 25 q-6 -11 4 -12 q2 -6 9 -6 q7 0 9 6 q10 1 4 12 z" fill="#f4f4f5"/><path d="M46 25 h28 v5 q0 2 -2 2 h-24 q-2 0 -2 -2 z" fill="#f4f4f5" stroke="#26262c" stroke-width="1.6"/></g><circle cx="51" cy="48" r="3.6" fill="#f4f4f5"/><circle cx="67" cy="48" r="3.6" fill="#f4f4f5"/><rect x="46.50" y="57.09" width="1.6" height="2.64" rx="0.8" fill="#b8875a"/><rect x="48.45" y="56.32" width="1.6" height="4.40" rx="0.8" fill="#b8875a"/><rect x="50.40" y="55.66" width="1.6" height="5.94" rx="0.8" fill="#b8875a"/><rect x="52.35" y="55.22" width="1.6" height="7.04" rx="0.8" fill="#b8875a"/><rect x="54.30" y="55.00" width="1.6" height="7.48" rx="0.8" fill="#b8875a"/><rect x="56.25" y="55.00" width="1.6" height="6.82" rx="0.8" fill="#b8875a"/><rect x="58.20" y="55.55" width="1.6" height="3.74" rx="0.8" fill="#b8875a"/><rect x="60.15" y="55.00" width="1.6" height="6.82" rx="0.8" fill="#b8875a"/><rect x="62.10" y="55.00" width="1.6" height="7.48" rx="0.8" fill="#b8875a"/><rect x="64.05" y="55.22" width="1.6" height="7.04" rx="0.8" fill="#b8875a"/><rect x="66.00" y="55.66" width="1.6" height="5.94" rx="0.8" fill="#b8875a"/><rect x="67.95" y="56.32" width="1.6" height="4.40" rx="0.8" fill="#b8875a"/><rect x="69.90" y="57.09" width="1.6" height="2.64" rx="0.8" fill="#b8875a"/></svg>';
+let _shefMarkImg = null;
+function shefMarkImage() {
+  if (!_shefMarkImg) _shefMarkImg = new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    // Forget a failed load, so the next card tries again instead of failing forever.
+    im.onerror = () => { _shefMarkImg = null; rej(new Error("Shef's mark did not load")); };
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SHEF_MARK_SVG);
+  });
+  return _shefMarkImg;
+}
+
+function cardFont(ctx, weight, px) { ctx.font = weight + " " + px + "px " + CARD_FONT; }
+// Canvas letter-spacing is missing from older WebKit, so spaced capitals are set one
+// glyph at a time.
+function cardSpaced(ctx, text, cx, y, gap) {
+  const chars = [...text], widths = chars.map(c => ctx.measureText(c).width);
+  let x = cx - (widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1)) / 2;
+  ctx.textAlign = "left";
+  chars.forEach((c, i) => { ctx.fillText(c, x, y); x += widths[i] + gap; });
+  ctx.textAlign = "center";
+}
+function cardTrim(ctx, text, maxW) {
+  let t = String(text);
+  if (ctx.measureText(t).width <= maxW) return t;
+  while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1).trimEnd();
+  return t + "…";
+}
+function cardBreak(ctx, text, maxW) {
+  const lines = []; let line = "";
+  for (const w of String(text).split(/\s+/).filter(Boolean)) {
+    const next = line ? line + " " + w : w;
+    if (!line || ctx.measureText(next).width <= maxW) line = next;
+    else { lines.push(line); line = w; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+// Largest of `sizes` at which the text fits in maxLines; at the smallest it is cut with "…".
+function cardFit(ctx, text, weight, sizes, maxW, maxLines) {
+  for (const px of sizes) {
+    cardFont(ctx, weight, px);
+    const lines = cardBreak(ctx, text, maxW);
+    if (lines.length <= maxLines && lines.every(l => ctx.measureText(l).width <= maxW)) return { px, lines };
+  }
+  const px = sizes[sizes.length - 1];
+  cardFont(ctx, weight, px);
+  const all = cardBreak(ctx, text, maxW), lines = all.slice(0, maxLines);
+  if (all.length > maxLines) lines[maxLines - 1] += " …";
+  return { px, lines: lines.map(l => cardTrim(ctx, l, maxW)) };
+}
+function cardRound(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+// One pill centred on (cx, cy).
+function cardPill(ctx, text, cx, cy, px, weight, bg) {
+  cardFont(ctx, weight, px);
+  const padX = px * 0.62, h = px * 1.95, w = ctx.measureText(text).width + padX * 2;
+  ctx.fillStyle = bg; cardRound(ctx, cx - w / 2, cy - h / 2, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(text, cx, cy + px * 0.04); ctx.textBaseline = "alphabetic";
+}
+// Centred rows of pills starting at `top`; returns the y just below the last row.
+// Anything past maxRows is dropped: a card with five rows of chips reads as a list.
+function cardChips(ctx, items, top, px, maxRows) {
+  cardFont(ctx, 600, px);
+  const padX = px * 0.62, h = px * 1.95, gap = px * 0.36, maxW = CARD_W - 160;
+  const rows = [[]]; let rowW = 0;
+  for (const raw of items) {
+    const text = cardTrim(ctx, raw, 520), w = ctx.measureText(text).width + padX * 2;
+    if (rows[rows.length - 1].length && rowW + gap + w > maxW) { rows.push([]); rowW = 0; }
+    rows[rows.length - 1].push({ text, w }); rowW += (rowW ? gap : 0) + w;
+  }
+  let y = top;
+  for (const row of rows.slice(0, maxRows)) {
+    let x = (CARD_W - (row.reduce((a, c) => a + c.w, 0) + gap * (row.length - 1))) / 2;
+    for (const c of row) { cardPill(ctx, c.text, x + c.w / 2, y + h / 2, px, 600, "rgba(255,255,255,.16)"); x += c.w + gap; }
+    y += h + gap;
+  }
+  return y - gap;
+}
+function cardKicker(ctx, text, y) {
+  ctx.fillStyle = "rgba(255,255,255,.6)"; cardFont(ctx, 600, 30); cardSpaced(ctx, text, CARD_W / 2, y, 7);
+}
+
+/* Each body draws from `y` downward and returns where it stopped, so the same function
+   measures the block (on a scratch canvas) and then draws it centred. */
+function cardBodyTaste(ctx, d, y) {
+  cardKicker(ctx, "MY VIBE ON SIFT", y + 30);
+  const a = cardFit(ctx, d.arche, 700, [108, 92, 78], 920, 1);
+  y += 30 + 36 + a.px;
+  ctx.fillStyle = "#fff"; cardFont(ctx, 700, a.px); ctx.fillText(a.lines[0], CARD_W / 2, y);
+  y += 72; ctx.fillStyle = "rgba(255,255,255,.82)"; cardFont(ctx, 500, 42); ctx.fillText(cardTrim(ctx, d.sub, 920), CARD_W / 2, y);
+  if (d.newPct != null) { y += 92; cardPill(ctx, d.newPct + "% of what Sift played was new to me", CARD_W / 2, y, 36, 600, "rgba(255,255,255,.12)"); y += 36; }
+  if (d.genres.length) { y += 104; cardKicker(ctx, "TOP GENRES", y); y = cardChips(ctx, d.genres, y + 34, 38, 2); }
+  if (d.artists.length) { y += 88; cardKicker(ctx, "ON REPEAT", y); y = cardChips(ctx, d.artists, y + 34, 38, 2); }
+  return y;
+}
+function cardBodyDaily(ctx, d, y) {
+  const none = d.loves === 0;
+  cardKicker(ctx, "TODAY ON SIFT", y + 30);
+  y += 30 + 44 + 124;
+  ctx.fillStyle = "#fff"; cardFont(ctx, 700, 124);
+  ctx.fillText(none ? "Nothing landed" : d.loves + (d.loves === 1 ? " new find" : " new finds"), CARD_W / 2, y);
+  y += 84; ctx.fillStyle = "rgba(255,255,255,.82)"; cardFont(ctx, 500, 42);
+  ctx.fillText(none ? d.count + " songs today. Changing the recipe."
+                    : d.fresh + " new to me · " + d.loves + " loved · " + d.count + " songs", CARD_W / 2, y);
+  if (d.streak > 1) { y += 110; cardPill(ctx, "🔥 " + d.streak + " days in a row", CARD_W / 2, y, 38, 600, "rgba(255,255,255,.12)"); y += 38; }
+  return y;
+}
+function cardBodyFind(ctx, d, y) {
+  cardKicker(ctx, "SHEF FOUND ME THIS", y + 30);
+  // A short title can afford to be loud; anything longer gets up to three lines.
+  cardFont(ctx, 700, 136);
+  const t = ctx.measureText(d.title).width <= 900 ? { px: 136, lines: [d.title] }
+                                                   : cardFit(ctx, d.title, 700, [104, 88, 72], 900, 3);
+  y += 30 + 40;
+  ctx.fillStyle = "#fff"; cardFont(ctx, 700, t.px);
+  for (const l of t.lines) { y += t.px * 1.12; ctx.fillText(l, CARD_W / 2, y); }
+  const a = cardFit(ctx, d.artist, 500, [52, 44], 900, 2);
+  y += 34; ctx.fillStyle = "rgba(255,255,255,.82)"; cardFont(ctx, 500, a.px);
+  for (const l of a.lines) { y += a.px * 1.25; ctx.fillText(l, CARD_W / 2, y); }
+  return y;
+}
+const CARD_BODIES = { taste: cardBodyTaste, daily: cardBodyDaily, find: cardBodyFind };
+
+// The empty day's line, the same one the Today sheet uses.
+function cardBubble(ctx) {
+  const x = 712, y = 270, w = 320, h = 150, r = 40;
+  ctx.fillStyle = "#f4f4f5";
+  cardRound(ctx, x, y, w, h, r); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 46, y + h - 4); ctx.lineTo(x + 10, y + h + 44); ctx.lineTo(x + 104, y + h - 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#1c1c21"; cardFont(ctx, 600, 40);
+  ctx.fillText("Guess I", x + w / 2, y + 66); ctx.fillText("didn't cook.", x + w / 2, y + 114);
+}
+
+async function renderShareCard(kind, d) {
+  const body = CARD_BODIES[kind];
+  if (!body) throw new Error("no such card: " + kind);
+  const shef = await shefMarkImage();
+  const cv = document.createElement("canvas"); cv.width = CARD_W; cv.height = CARD_H;
+  const ctx = cv.getContext("2d");
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  // Measure the body off to the side, then draw it centred between Shef and the footer.
+  const scratch = document.createElement("canvas"); scratch.width = CARD_W; scratch.height = CARD_H;
+  const sctx = scratch.getContext("2d"); sctx.textAlign = "center";
+  // The taste card carries the most text, so Shef gives up some room there.
+  const shefSize = kind === "taste" ? 320 : 430;
+  const TOP = 262 + shefSize + 8, BOTTOM = 1470, bodyH = body(sctx, d, 0);
+
+  const g = ctx.createLinearGradient(0, 0, CARD_W * 0.6, CARD_H);   // the taste card's own gradient
+  g.addColorStop(0, "#202024"); g.addColorStop(1, "#0c0c0e");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.drawImage(shef, (CARD_W - shefSize) / 2, 262, shefSize, shefSize);
+  if (kind === "daily" && d.loves === 0) cardBubble(ctx);
+  body(ctx, d, TOP + Math.max(0, (BOTTOM - TOP - bodyH) / 2));
+
+  ctx.fillStyle = "#fff"; cardFont(ctx, 700, 50); cardSpaced(ctx, "SIFT", CARD_W / 2, 1572, 16);
+  ctx.fillStyle = "rgba(255,255,255,.6)"; cardFont(ctx, 500, 34);
+  ctx.fillText("Songs you've never heard · " + CARD_SITE, CARD_W / 2, 1634);
+
+  const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+  if (!blob) throw new Error("the card could not be turned into a picture");
+  return blob;
+}
+
+// What each card says, read from the same places the screens read it.
+function tasteCardData() {
+  updateFriends();   // the on-screen taste card is the source: the picture can never disagree with it
+  const chips = id => [...document.querySelectorAll("#" + id + " span")].map(s => s.textContent);
+  const disc = document.getElementById("tcDisc");
+  return {
+    arche: document.getElementById("tcArche").textContent,
+    sub: document.getElementById("tcSub").textContent,
+    newPct: disc && disc.style.display !== "none" ? document.getElementById("tcDiscN").textContent : null,
+    genres: chips("tcGenres"),
+    artists: state.liked.length ? chips("tcArtists") : [],   // with no finds that row is a prompt, not a result
+  };
+}
+function dailyCardData() {
+  ensureDaily();
+  const d = state.daily;
+  return { count: d.count, loves: d.loves, fresh: Math.max(0, d.count - d.heard), streak: state.streak || 1 };
+}
+
+let _card = null;   // { file, url, link }
+const CARD_TITLES = { taste: "Share your vibe", daily: "Share today", find: "Share this find" };
+// opts.alt: what the picture says, for VoiceOver. opts.link: an optional "send the link
+// instead" action; it also runs if the picture cannot be made, so a tap never does nothing.
+async function openShareCard(kind, data, opts) {
+  opts = opts || {};
+  let blob;
+  try { blob = await renderShareCard(kind, data); }
+  catch (e) {
+    if (opts.link) return opts.link();
+    noteError("card", e, kind);
+    return;
+  }
+  closeShareCard();
+  const file = new File([blob], "sift-" + kind + ".png", { type: "image/png" });
+  _card = { file, url: URL.createObjectURL(blob), link: opts.link || null };
+  let canFiles = false;
+  try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (_) {}
+  const native = isNativeIOS();
+  document.getElementById("cardTitle").textContent = CARD_TITLES[kind] || "Share";
+  const img = document.getElementById("cardImg");
+  img.src = _card.url; img.alt = opts.alt || "";
+  document.getElementById("cardShare").style.display = canFiles ? "" : "none";
+  // A download only means something in a browser; inside the app the share sheet saves.
+  document.getElementById("cardSave").style.display = native ? "none" : "";
+  document.getElementById("cardHint").style.display = native && !canFiles ? "" : "none";
+  document.getElementById("cardLink").style.display = _card.link ? "" : "none";
+  document.getElementById("cardSheet").style.display = "flex";
+}
+function closeShareCard() {
+  document.getElementById("cardSheet").style.display = "none";
+  if (_card) { try { URL.revokeObjectURL(_card.url); } catch (_) {} _card = null; }
+  document.getElementById("cardImg").removeAttribute("src");
+}
+document.getElementById("cardShare").onclick = async () => {
+  if (!_card) return;
+  try { await navigator.share({ files: [_card.file] }); closeShareCard(); }
+  catch (e) { if (!e || e.name !== "AbortError") toast("Couldn't open sharing"); }   // AbortError = they closed the sheet
+};
+document.getElementById("cardSave").onclick = () => {
+  if (!_card) return;
+  const a = document.createElement("a");
+  a.href = _card.url; a.download = _card.file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("Saved to your downloads");
+};
+document.getElementById("cardLink").onclick = () => {
+  const link = _card && _card.link;
+  closeShareCard();
+  if (link) link();
+};
+document.getElementById("cardX").onclick = closeShareCard;
+document.getElementById("cardSheet").onclick = e => { if (e.target.id === "cardSheet") closeShareCard(); };
+attachSheetDrag("cardSheet", closeShareCard);
+
+document.getElementById("btnShareVibe").onclick = () => {
+  const d = tasteCardData();
+  openShareCard("taste", d, { alt: "My vibe on Sift: " + d.arche + ". " + d.sub + "." });
+};
+document.getElementById("dailyShare").onclick = () => {
+  const d = dailyCardData();
+  openShareCard("daily", d, { alt: d.loves ? "Today on Sift: " + d.loves + " new finds out of " + d.count + " songs." : "Today on Sift: nothing landed. Shef says: guess I didn't cook." });
+};
+function shareFind(t) {
+  return openShareCard("find", { title: t.title, artist: t.artist },
+    { alt: "Shef found me this: " + t.title + " by " + t.artist + ".", link: () => shareFindLink(t) });
 }
 
 // Discovery scorecard: of everything Sift played, how much was new to you (you didn't tap "Heard it").

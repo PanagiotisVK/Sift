@@ -138,6 +138,51 @@ async function landing(userAgent, url, touch) {
   await sleep(400);
   const toast3 = await t.ev(`document.getElementById("toast").textContent`);
   check("coming back online says so", toast3 === "Back online", toast3);
+
+  // ---------- share cards ----------
+  // Every card must come out as a real 1080x1920 PNG, including the awkward inputs.
+  const CARDS = {
+    "taste": `renderShareCard("taste", { arche: "The Tastemaker", sub: "61 finds · Adventurous explorer", newPct: "88", genres: ["Afro House", "UK Garage"], artists: ["Makar", "Fred again.."] })`,
+    "taste with nothing yet": `renderShareCard("taste", { arche: "Fresh Ears", sub: "0 finds · Balanced explorer", newPct: null, genres: [], artists: [] })`,
+    "daily": `renderShareCard("daily", { count: 20, loves: 4, fresh: 17, streak: 3 })`,
+    "daily, nothing loved": `renderShareCard("daily", { count: 20, loves: 0, fresh: 18, streak: 1 })`,
+    "find": `renderShareCard("find", { title: "Tränen", artist: "Makar" })`,
+    "find with a very long title": `renderShareCard("find", { title: "${"Extended Sunrise Mix ".repeat(12)}", artist: "${"Long Band Name ".repeat(10)}" })`,
+    "find with one unbroken 200-letter word": `renderShareCard("find", { title: "${"W".repeat(200)}", artist: "A" })`,
+    "find in Greek": `renderShareCard("find", { title: "Συννεφιασμένη Κυριακή", artist: "Βασίλης Τσιτσάνης" })`,
+  };
+  for (const [name, expr] of Object.entries(CARDS)) {
+    const r = await t.ev(expr + `.then(b => createImageBitmap(b).then(i => b.type + " " + i.width + "x" + i.height + " " + (b.size > 20000 ? "ok" : "tiny:" + b.size)))`);
+    check("card renders: " + name, r === "image/png 1080x1920 ok", r);
+  }
+  // The buttons, with the phone's share sheet stood in for by a recorder.
+  await t.ev(`window.__shared = []; navigator.canShare = d => !!(d && d.files && d.files.length);
+    navigator.share = d => { window.__shared.push(d.files ? "file:" + d.files[0].name + ":" + d.files[0].type : "link:" + d.url); return Promise.resolve(); }; 1`);
+  const sheetState = `getComputedStyle(document.getElementById("cardSheet")).display + "|" + document.getElementById("cardTitle").textContent + "|" + (document.getElementById("cardImg").getAttribute("src") || "").slice(0, 5) + "|link:" + document.getElementById("cardLink").style.display`;
+  await t.ev(`document.getElementById("btnShareVibe").click(); 1`); await sleep(700);
+  let st = await t.ev(sheetState);
+  check("Share my vibe opens the card sheet", st === "flex|Share your vibe|blob:|link:none", st);
+  await t.ev(`document.getElementById("cardShare").click(); 1`); await sleep(300);
+  st = await t.ev(`JSON.stringify(window.__shared) + " sheet:" + getComputedStyle(document.getElementById("cardSheet")).display`);
+  check("Share picture hands the phone a PNG and closes", st === `["file:sift-taste.png:image/png"] sheet:none`, st);
+  await t.ev(`document.getElementById("dailyShare").click(); 1`); await sleep(700);
+  st = await t.ev(sheetState);
+  check("Share today opens the card sheet", st === "flex|Share today|blob:|link:none", st);
+  await t.ev(`document.getElementById("cardX").click(); 1`);
+  // A find offers the picture first and the old link second.
+  await t.ev(`window.__shared = []; shareFind({ id: "smoke", title: "Tränen", artist: "Makar", appleUrl: "https://music.apple.com/us/song/1" }); 1`); await sleep(700);
+  st = await t.ev(sheetState);
+  check("sharing a find opens the card sheet with a link option", st === "flex|Share this find|blob:|link:", st);
+  await t.ev(`document.getElementById("cardLink").click(); 1`); await sleep(300);
+  st = await t.ev(`JSON.stringify(window.__shared) + " sheet:" + getComputedStyle(document.getElementById("cardSheet")).display`);
+  check("Send the link instead shares the Apple Music link", st === `["link:https://music.apple.com/us/song/1"] sheet:none`, st);
+  // Where sharing a file is not possible, the picture is skipped and a find still sends its link.
+  await t.ev(`window.__shared = []; navigator.canShare = () => false; document.getElementById("btnShareVibe").click(); 1`); await sleep(700);
+  st = await t.ev(`document.getElementById("cardShare").style.display + "|" + document.getElementById("cardSave").style.display`);
+  check("without file sharing, a browser offers Save picture and hides Share picture", st === "none|", st);
+  await t.ev(`document.getElementById("cardX").click(); 1`);
+  const late = t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
+  check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();
 
   // ---------- go.html ----------
