@@ -60,7 +60,9 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       was wrong was itself wrong.
 - [x] **The error toast is a plain sentence now** ("Something went wrong. Try that again.")
       in place of raw text like "(Failed to fetch)". The detail still goes in the log.
-- [ ] **Sign in with Apple still asks for `name`** and throws it away (line 7067). S · build
+- [x] **Sign in with Apple no longer asks for the name.** Done 2026-12-04 on
+      `feature/polish-batch`: it asks for the email only. Sift never used the name. Check
+      on the iPhone that signing in still works after the next build.
 - [x] **Stale Deezer comment** above the audio analysis corrected (I checked that Apple's
       preview host really does send the header the comment describes).
 - [ ] **Delete Supabase test users** `+sift7251`, `+sift8842`, `+sift9163` if they are still
@@ -98,8 +100,14 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       each December the Finds tab offers it once ("Shef packed your 2026 to-go box"). It
       needs 5 finds. Finds are now dated and the heard count restarts each January, so next
       year's box is next year's only.
-- [ ] **A "What's new" card after an update.** Verified missing. 1.1 added Cookbook, sending
-      songs, reactions and push; existing users have no way to find out. S · build
+- [x] **A "What's new" note after an update.** Built 2026-12-04 on `feature/polish-batch`. The
+      Welcome back screen shows "New in Sift" (share pictures, to-go box, Cookbook, sending
+      a song) until Resume is tapped once. A first-time install never sees it. To show a
+      new list after a later update, change `NEWS` in `index.html` (both the id and the items).
+- [x] **Add to home screen, for the web build.** Built 2026-12-04 on `feature/polish-batch`.
+      Ads send Android and desktop visitors to the web build; Chrome can install it as an
+      app but hides the offer in a menu. The Welcome back screen now shows "Add Sift to
+      your home screen" whenever Chrome is offering. Never appears in Safari or the iPhone app.
 - [ ] **Invite reward.** "2 friends joined from your link" → a badge or an extra Cookbook
       slot. The friends table already knows who added whom. M · build
 
@@ -138,14 +146,17 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 ## 6. Reliability
 
 - [x] **A smoke test.** `npm run smoke` (`scripts/smoke.js`): opens the app and `go.html` in
-      headless Chrome, 49 checks, no dependencies. It caught a syntax error I introduced
+      headless Chrome, 52 checks, no dependencies. It caught a syntax error I introduced
       while making these changes. Run on Windows only so far; the Mac Chrome path is in
       the script but untried.
 - [ ] Extend it to the real flow: onboard → card plays → love → appears in Finds. M
 - [x] **Opt-in error report.** "send feedback" in the You tab now puts the last errors in
       the email body, where the sender can read and delete them. The app sends nothing itself.
-- [ ] **VoiceOver pass.** Verified: no `role="dialog"` or `aria-modal` on any sheet and 26
-      `aria-label`s in 8,400 lines. Reduce Motion is already handled. M · build
+- [ ] **VoiceOver pass.** Partly done 2026-12-04 on `feature/polish-batch`: all 11 sheets are
+      now announced as named dialogs, and the swipe buttons (Nope, Heard it, Love, Play)
+      have spoken names. Reduce Motion was already handled. Still to do, and it needs a
+      real iPhone with VoiceOver on: swipe through each screen and listen; check that
+      focus moves into a sheet when it opens and back out when it closes. M · build
 
 ## 7. App Store page
 
