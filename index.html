@@ -1010,7 +1010,12 @@
   .card-prev { display: block; height: 40vh; max-height: 400px; width: auto; aspect-ratio: 9 / 16; margin: 14px auto 16px; border-radius: var(--r-md); border: 1px solid var(--glass-brd); box-shadow: var(--shadow-2); background: var(--bg); }
   .togo-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--line-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
   .togo-banner b { flex-shrink: 0; background: var(--accent); color: #0b0b0d; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 600; }
-  .daily-share { display: inline-block; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; margin-top: 14px; padding: 6px 12px; cursor: pointer; }
+  .news { width: 100%; max-width: 320px; text-align: left; background: var(--glass); border: 1px solid var(--glass-brd); border-radius: var(--r-md); padding: 14px 16px 10px; margin: 0 0 22px; }
+  .news-h { font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .news ul { margin: 0; padding: 0; list-style: none; }
+  .news li { color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.35; padding: 5px 0; }
+  .news li small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+  .daily-share, .install-link { display: inline-block; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; margin-top: 14px; padding: 6px 12px; cursor: pointer; }
   .daily-sheet { text-align: center; }
   .daily-kicker { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
   /* SHEF COOKS YOUR FIND — the mascot's signature loop, on the Today's 20 sheet.
@@ -1304,7 +1309,14 @@
       <div class="welcome-stat" id="welcomeStat">0</div>
       <div style="color:var(--muted);font-weight:700;margin-top:4px;">finds so far</div>
       <div class="welcome-artists" id="welcomeArtists"></div>
+      <!-- Shown to someone returning after an update, until they tap Resume (NEWS). -->
+      <div class="news" id="newsCard" style="display:none;">
+        <div class="news-h">New in Sift</div>
+        <ul id="newsList"></ul>
+      </div>
       <button class="btn-primary" id="resumeBtn" style="max-width:320px;">Resume discovering →</button>
+      <!-- Web build in Chrome only, and only while Chrome is offering (installBtn). -->
+      <button class="install-link" id="installBtn" style="display:none;">Add Sift to your home screen</button>
     </section>
 
     <!-- ONBOARDING -->
@@ -1476,11 +1488,11 @@
           <div class="time" id="timeLabel">0:00</div>
         </div>
         <div class="controls">
-          <div class="ctrl-wrap"><button class="ctrl small nope" id="btnNope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="ctrl-label">Nope</div></div>
+          <div class="ctrl-wrap"><button class="ctrl small nope" id="btnNope" aria-label="Nope, skip this song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="ctrl-label">Nope</div></div>
           <!-- History clock, not a checkmark: "Heard it" means this song is old news to me —
                a ✓ read as "approve" and got tapped as a like. -->
-          <div class="ctrl-wrap"><button class="ctrl small heard" id="btnHeard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7.2v4.8l3.4 2.1"/></svg></button><div class="ctrl-label">Heard it</div></div>
-          <div class="ctrl-wrap"><button class="ctrl big love" id="btnLove"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button><div class="ctrl-label">Love</div></div>
+          <div class="ctrl-wrap"><button class="ctrl small heard" id="btnHeard" aria-label="Heard it, I already know this song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7.2v4.8l3.4 2.1"/></svg></button><div class="ctrl-label">Heard it</div></div>
+          <div class="ctrl-wrap"><button class="ctrl big love" id="btnLove" aria-label="Love, keep this song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button><div class="ctrl-label">Love</div></div>
         </div>
       </div>
     </section>
@@ -1959,10 +1971,10 @@
         <div class="burst" id="dmBurst"></div>
         <div class="dock">
           <div class="controls">
-            <div class="ctrl-wrap"><button class="ctrl big nope" id="dmNope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="ctrl-label">Nope</div></div>
+            <div class="ctrl-wrap"><button class="ctrl big nope" id="dmNope" aria-label="Nope, skip this song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="ctrl-label">Nope</div></div>
             <div class="ctrl-wrap"><button class="ctrl small heard" id="dmHeard" aria-label="Heard it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7.2v4.8l3.4 2.1"/></svg></button><div class="ctrl-label">Heard it</div></div>
-            <div class="ctrl-wrap"><button class="ctrl small replay" id="dmPlay"></button><div class="ctrl-label">Play</div></div>
-            <div class="ctrl-wrap"><button class="ctrl big love" id="dmLove"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button><div class="ctrl-label">Love</div></div>
+            <div class="ctrl-wrap"><button class="ctrl small replay" id="dmPlay" aria-label="Play or pause"></button><div class="ctrl-label">Play</div></div>
+            <div class="ctrl-wrap"><button class="ctrl big love" id="dmLove" aria-label="Love, keep this song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button><div class="ctrl-label">Love</div></div>
           </div>
         </div>
       </div>
@@ -6551,6 +6563,63 @@ function maybeAskReview() {
   setTimeout(() => { try { const p = plugin.requestReview(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, 900);
 }
 
+/* ---------- What's new ----------
+   Someone who updates has no way to learn what changed: the App Store's release notes
+   are a tap most people never make. This is a short note on the Welcome back screen,
+   shown until they tap Resume once. Change NEWS.id whenever the list changes, and it
+   shows once more. A first-time install has nothing to catch up on and never sees it. */
+const NEWS = { id: "2026-12", items: [
+  ["Share pictures", "Post your vibe, your day or a single find."],
+  ["Your to-go box", "Your year with Shef, on the You tab."],
+  ["Shef's Cookbook", "Save a taste as a recipe and switch moods."],
+  ["Send a song to a friend", "Two taps from the card you're on."],
+] };
+function showNews(returning) {
+  let seen = null;
+  try { seen = localStorage.getItem("sift_news"); } catch (_) {}
+  if (!returning) { try { localStorage.setItem("sift_news", NEWS.id); } catch (_) {} return; }
+  if (seen === NEWS.id) return;
+  document.getElementById("newsList").innerHTML =
+    NEWS.items.map(n => "<li>" + esc(n[0]) + "<small>" + esc(n[1]) + "</small></li>").join("");
+  document.getElementById("newsCard").style.display = "";
+}
+function dismissNews() {
+  const card = document.getElementById("newsCard");
+  if (card.style.display === "none") return;
+  card.style.display = "none";
+  try { localStorage.setItem("sift_news", NEWS.id); } catch (_) {}
+}
+document.getElementById("resumeBtn").addEventListener("click", dismissNews);
+
+/* ---------- Add to home screen (web build, Android and desktop Chrome) ----------
+   Ads send everyone who is not on an iPhone to the web build. Chrome offers to install
+   it as an app, but only if the page asks at a moment of its choosing; unasked, the
+   offer is buried in a menu. The button exists only while Chrome says the offer is
+   available, so it never appears in Safari, in the iPhone app, or once installed. */
+let _installEvt = null;
+function updateInstallBtn() { document.getElementById("installBtn").style.display = _installEvt ? "" : "none"; }
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); _installEvt = e; updateInstallBtn(); });
+window.addEventListener("appinstalled", () => { _installEvt = null; updateInstallBtn(); });
+document.getElementById("installBtn").onclick = async () => {
+  const evt = _installEvt;
+  if (!evt) return;
+  _installEvt = null; updateInstallBtn();   // Chrome lets each offer be used once
+  try { evt.prompt(); if (evt.userChoice) await evt.userChoice; } catch (_) {}
+};
+
+/* ---------- Screen readers ----------
+   Every sheet is announced as a dialog and named after its own heading. Done here for
+   all of them at once, so a sheet added later is covered without anyone remembering.
+   The swipe buttons carry their names in the markup; the small captions under them are
+   hidden from VoiceOver so each action is read once, not twice. */
+document.querySelectorAll(".gsheet-ov").forEach(ov => {
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+  const head = ov.querySelector(".gsheet-head span");
+  if (head) { if (!head.id) head.id = ov.id + "Title"; ov.setAttribute("aria-labelledby", head.id); }
+  else if (!ov.getAttribute("aria-label")) ov.setAttribute("aria-label", ov.id === "dailySheet" ? "Today's 20" : "Sift");
+});
+document.querySelectorAll(".ctrl-wrap .ctrl-label").forEach(l => l.setAttribute("aria-hidden", "true"));
+
 // Discovery scorecard: of everything Sift played, how much was new to you (you didn't tap "Heard it").
 function updateDiscStat() {
   const ds = document.getElementById("discStat");
@@ -7552,7 +7621,8 @@ async function doAppleSignIn() {
   acctMsg("authMsg", "Opening Apple…");
   try {
     const n = await appleNonce();
-    const opts = { clientId: "com.pvk.sift", redirectURI: "https://panagiotisvk.github.io/Sift/", scopes: "email name" };
+    // Email only. Sift never used the name, so it no longer asks Apple for it.
+    const opts = { clientId: "com.pvk.sift", redirectURI: "https://panagiotisvk.github.io/Sift/", scopes: "email" };
     if (n) opts.nonce = n.hashed;
     const res = await plugin.authorize(opts);
     const token = res && res.response && res.response.identityToken;
@@ -8882,8 +8952,10 @@ function toast(msg) {
         const artistsLine = state.seedLabels.length ? ("Started from: " + state.seedLabels.slice(0, 5).join(", ")) : "";
         document.getElementById("welcomeArtists").textContent = artistsLine;
         updateFinds();
+        showNews(true);
         showScreen("welcome");
       } else {
+        showNews(false);
         showScreen("onboarding");
       }
     }

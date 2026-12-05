@@ -235,6 +235,30 @@ async function landing(userAgent, url, touch) {
   check("in a browser the rating request does nothing", st === "quiet", st);
   st = await t.ev(`(document.querySelector('.about-note a[href*="action=write-review"]') || {}).textContent`);
   check("the You tab has a rate link", st === "rate Sift", st);
+
+  // ---------- what's new, add to home screen, screen readers ----------
+  st = await t.ev(`(() => { const card = document.getElementById("newsCard"), shown = () => card.style.display !== "none", out = [];
+      out.push("first-run:" + shown() + ":" + (localStorage.getItem("sift_news") === NEWS.id));
+      localStorage.removeItem("sift_news"); showNews(true);
+      out.push("returning:" + shown() + ":" + document.querySelectorAll("#newsList li").length);
+      dismissNews(); out.push("dismissed:" + shown() + ":" + (localStorage.getItem("sift_news") === NEWS.id));
+      showNews(true); out.push("again:" + shown());
+      return out.join(" "); })()`);
+  check("what's new shows once to someone returning, never on a first run",
+    st === "first-run:false:true returning:true:4 dismissed:false:true again:false", st);
+  st = await t.ev(`(() => { const b = document.getElementById("installBtn"), shown = () => b.style.display !== "none";
+      // Chrome may already have made its own offer to this page; start from none.
+      _installEvt = null; updateInstallBtn(); const out = ["start:" + shown()];
+      let asked = 0; const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { asked++; };
+      window.dispatchEvent(e); out.push("offered:" + shown() + ":" + e.defaultPrevented);
+      b.click(); out.push("tapped:" + shown() + ":" + asked);
+      return out.join(" "); })()`);
+  check("the install link appears only while the browser offers it", st === "start:false offered:true:true tapped:false:1", st);
+  st = await t.ev(`JSON.stringify({
+      sheets: [...document.querySelectorAll(".gsheet-ov")].filter(o => o.getAttribute("role") !== "dialog" || o.getAttribute("aria-modal") !== "true" ||
+        !(o.getAttribute("aria-label") || (document.getElementById(o.getAttribute("aria-labelledby")) || {}).textContent)).map(o => o.id),
+      swipe: ["btnNope", "btnHeard", "btnLove", "dmNope", "dmHeard", "dmPlay", "dmLove"].filter(id => !document.getElementById(id).getAttribute("aria-label")) })`);
+  check("every sheet is a named dialog and every swipe button has a name", st === '{"sheets":[],"swipe":[]}', st);
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();
