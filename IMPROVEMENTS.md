@@ -17,26 +17,27 @@ Ships via: **dash** = dashboard or DNS only, **web** = push to GitHub Pages, **b
 
 Ads send strangers to a link. Right now the link side is the weakest part of the funnel.
 
-- [ ] **Make `siftmusic.app` resolve.** Verified: the domain still has no A record today, so
-      it cannot go on an end card or in a bio. `.app` is HTTPS-only, so wait for the
-      certificate before printing it anywhere. S · dash. Only you can do this one:
-  1. At the registrar, add four A records for `siftmusic.app`: `185.199.108.153`,
-     `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (GitHub Pages), and a CNAME
-     `www` → `panagiotisvk.github.io`. Leave the Resend email records alone.
-  2. GitHub → Sift repo → Settings → Pages → Custom domain → `siftmusic.app` → Save, then
-     tick **Enforce HTTPS** once it is offered (can take up to a day).
-  3. Do step 2 only after step 1 has taken effect. GitHub starts redirecting the
-     `github.io` address to the custom domain straight away, so doing it early takes the
-     site down until DNS catches up.
-  4. Afterwards: the `og:url` / `og:image` addresses in `index.html` and `go.html`, and the
-     Supabase site URL and redirect list, still say `github.io`. The old address should
-     keep redirecting, but I have not been able to test that: straight after the switch,
-     run one password reset and one email signup on the web build, and one Sign in with
-     Apple on the phone. If any of them breaks, clearing the Custom domain box undoes it.
+- [x] **`siftmusic.app` forwards to `go.html`.** Done 2026-12-04 at Porkbun and checked from
+      outside: `siftmusic.app`, `www.`, `tt.` (TikTok campaign) and `ig.` (Instagram campaign)
+      all answer over HTTPS and forward correctly. Resend's email records were not touched.
+      How it was set up, for the record:
+  1. Porkbun → Domain Management → `siftmusic.app` → Details → **URL Forwarding**.
+  2. Add three forwards, each **temporary (302)**, path forwarding off:
+     - (blank host) → `https://panagiotisvk.github.io/Sift/go.html`
+     - `tt` → `https://panagiotisvk.github.io/Sift/go.html?c=tiktok`
+     - `ig` → `https://panagiotisvk.github.io/Sift/go.html?c=ig`
+  3. Do not touch the existing `send` and `resend._domainkey` records; those are email.
+  4. Check in a private window that `https://siftmusic.app` opens without a certificate
+     warning, on an iPhone and on a laptop.
+- **Not recommended now: moving the web app itself onto `siftmusic.app`** (GitHub Pages
+  "Custom domain"). An earlier version of this file suggested it without the cost. A
+  browser keeps saved data per address, so every web user's taste, Finds and login would
+  appear empty at the new address, and password reset, email confirmation and every
+  shared deck and add-me link would start depending on a redirect. Forwarding gets the
+  short link with none of that. Revisit only if the web app's own address starts to matter.
 - [x] **Route by device.** `go.html`: iPhone and iPad → App Store page; everything else → the
       web build. Many TikTok viewers are on Android, and an App Store link is a dead end for
-      them. Works at `panagiotisvk.github.io/Sift/go.html` after the merge, and at
-      `siftmusic.app/go.html` once the domain resolves. `?c=tiktok` / `?c=ig` name the campaign.
+      them. Live at `panagiotisvk.github.io/Sift/go.html`; `siftmusic.app` will forward to it. `?c=tiktok` / `?c=ig` name the campaign.
 - [x] **Smart App Banner tag** on the web build. iPhone visitors in Safari get Apple's own
       "Open in App Store" bar. (Only a real iPhone can show the bar; the tag is checked.)
 - [x] **Link-preview tags** and a preview picture (`og-image.png`, Shef and "Songs you've
@@ -70,12 +71,20 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 - [ ] **App Store review prompt.** Verified: nothing in the code asks for a rating. Ask once,
       after a happy moment (third love in a session, or hitting the daily 20). Ratings are
       what make an ad click convert on the store page. M · build
-- [ ] **Share cards as images.** Verified: all four share calls send text and a link only;
-      nothing renders a picture. Three cards, text and Shef only, no album art:
-  - [ ] the taste card (`#tasteCard`)
-  - [ ] the daily sheet, including the empty-day "Guess I didn't cook" version
-  - [ ] one find: "Shef found me this" with song and artist name
-      PROJECT.md parked this until 1.0 was through review. It is. M · build
+- [x] **Share cards as images.** Built 2026-12-04 on `feature/share-cards`. Each button opens
+      a preview of a 1080x1920 picture (text and Shef only, no album art, `siftmusic.app` at
+      the foot) with **Share picture**:
+  - [x] the taste card: **Share my vibe** on the You tab
+  - [x] the daily sheet: **Share today**, including the empty-day "Guess I didn't cook." version
+  - [x] one find: the share button on a Find; **Send the link instead** keeps the old behaviour
+  - [ ] **Check on a real iPhone before submitting.** I could only run it in desktop Chrome.
+        Two things to confirm in a TestFlight build: that **Share picture** appears (if the
+        app's web view cannot share files, the sheet falls back to "Take a screenshot" and,
+        for a find, the link), and that choosing **Save Image** in the iOS share sheet works.
+        `Info.plist` gained the photo-saving sentence iOS requires for that
+        (`NSPhotoLibraryAddUsageDescription`); run `./mac.sh` so the sync picks it up.
+  - [ ] Count shares in `usage_daily` (needs a new column in Supabase), so there is a number
+        for whether anyone uses them. S · build + dash
 - [ ] **"Sift Wrapped", small version.** Verified: no recap exists. Even a one-screen
       December card ("412 heard · 61 kept · 88% new to me") gives users something to post in
       the weeks everyone posts Wrapped. M · build
@@ -119,7 +128,7 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 ## 6. Reliability
 
 - [x] **A smoke test.** `npm run smoke` (`scripts/smoke.js`): opens the app and `go.html` in
-      headless Chrome, 17 checks, no dependencies. It caught a syntax error I introduced
+      headless Chrome, 32 checks, no dependencies. It caught a syntax error I introduced
       while making these changes. Run on Windows only so far; the Mac Chrome path is in
       the script but untried.
 - [ ] Extend it to the real flow: onboard → card plays → love → appears in Finds. M
