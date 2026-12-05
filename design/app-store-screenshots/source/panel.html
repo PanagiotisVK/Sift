@@ -3,7 +3,7 @@ html,body{margin:0;background:#09090b}
 .p{position:relative;width:1320px;height:2868px;overflow:hidden;background:radial-gradient(1200px 900px at 50% 0%,#1d1a17 0%,#09090b 70%);font-family:-apple-system,"SF Pro Display","Helvetica Neue",sans-serif;color:#f4f4f5}
 h1{position:absolute;left:96px;right:96px;top:150px;margin:0;font-size:128px;line-height:1.03;font-weight:800;letter-spacing:-3px}
 h1 b{color:#c9976a;font-weight:800}
-.sub{position:absolute;left:100px;right:500px;top:var(--subtop,440px);font-size:50px;line-height:1.25;color:#a1a1aa;font-weight:500}
+.sub{position:absolute;left:100px;right:440px;top:var(--subtop,440px);font-size:50px;line-height:1.25;color:#a1a1aa;font-weight:500}
 .phone{position:absolute;left:50%;top:var(--top,790px);width:var(--w,876px);transform:translateX(-50%);border:16px solid #2a2a30;border-radius:150px;overflow:hidden;background:#09090b;box-shadow:0 60px 160px rgba(0,0,0,.7),0 0 0 3px #111}
 .sb{height:calc(var(--w,876px)*.118);position:relative;background:#09090b}
 .sb i{position:absolute;left:50%;top:26%;width:28%;height:52%;transform:translateX(-50%);background:#000;border-radius:99px}
@@ -13,11 +13,11 @@ h1 b{color:#c9976a;font-weight:800}
 .fade{position:absolute;left:0;right:0;bottom:0;height:var(--fh,0);background:linear-gradient(to bottom,rgba(9,9,11,0),#09090b 45%)}
 </style></head><body><div class="p" id="p"></div><script>
 const P={
-1:{h:'Songs you’ve <b>never heard.</b>',s:'Shef serves them one at a time.',img:'c2.png',shef:'pose-reveal.svg',ss:'right:70px;bottom:2046px;width:430px'},
-2:{h:'Starts at the <b>best part.</b>',s:'No intros. Every song opens on its hook.',img:'c3.png',shef:'pose-vibe.svg',ss:'right:70px;bottom:2046px;width:430px'},
-3:{h:'Swipe right. <b>Keep it.</b>',s:'Your Finds, ready to open in Apple Music.',img:'t_finds.png',shef:'pose-lovepass.svg',ss:'right:70px;bottom:2046px;width:430px'},
-4:{h:'Season it <b>your way.</b>',s:'Tune the mix and save it as a recipe.',img:'t_tune.png',shef:'pose-taste.svg',ss:'right:70px;bottom:2046px;width:430px'},
-5:{h:'Your taste, <b>plated.</b>',s:'See what your swipes say about you.',img:'t_you.png',shef:'pose-orderup.svg',ss:'left:50%;margin-left:-500px;bottom:110px;width:860px',fh:'1500px',top:'790px'}
+1:{h:'Songs you’ve <b>never heard.</b>',s:'Shef serves them<br>one at a time.',img:'c9.png',shef:'pose-reveal.svg',ss:'right:70px;bottom:2046px;width:430px'},
+2:{h:'Starts at the <b>best part.</b>',s:'No intros. Every song<br>opens on its hook.',img:'c5.png',shef:'pose-vibe.svg',ss:'right:70px;bottom:2046px;width:430px'},
+3:{h:'Swipe right. <b>Keep it.</b>',s:'Your Finds, ready to open<br>in Apple Music.',img:'t_finds.png',shef:'pose-lovepass.svg',ss:'right:70px;bottom:2046px;width:430px'},
+4:{h:'Season it <b>your way.</b>',s:'Tune your mix.<br>Save it as a recipe.',img:'t_tune.png',shef:'pose-taste.svg',ss:'right:70px;bottom:2046px;width:430px'},
+5:{h:'Your taste, <b>plated.</b>',s:'See what your swipes<br>say about you.',img:'t_you.png',shef:'pose-orderup.svg',ss:'left:50%;margin-left:-500px;bottom:110px;width:860px',fh:'1500px',top:'790px'}
 };
 const k=new URLSearchParams(location.search).get('n')||1,c=P[k];
 document.getElementById('p').innerHTML=`<h1>${c.h}</h1><div class="sub">${c.s}</div>
