@@ -23,3 +23,12 @@ store-shots/
 
 # Supabase CLI working files
 supabase/.temp/
+
+# Mac-only leftovers that mac.sh's "git add -A" must not sweep in
+node_modules.nosync/
+node_modules 2/
+ios/App/App/config 2.xml
+
+# Large design working files (videos, dropped 3D Shef experiments): keep local
+design/shef-3d/
+design/stories/*.mp4
