@@ -14,7 +14,8 @@ PROJECT.md (kitchen / villain / payoff) and the three Shef clips with captions i
       Sift's own page, put "made by the developer of Sift" in the bio. Promoting your own
       product from an account that looks unconnected breaks the FTC's disclosure rule and
       both platforms' policies, and being caught costs more than the disguise earns.
-- [ ] Bio link: the campaign link for that platform (see IMPROVEMENTS.md, section 1).
+- [ ] Bio link: `tt.siftmusic.app` on TikTok, `ig.siftmusic.app` on Instagram. Each one counts
+      installs separately in App Store Connect (Analytics → Acquisition → Campaigns).
 - [ ] Pin three posts: what Sift is, how a swipe works, why you built it.
 - [ ] End card on every video: "Sift — free on iPhone" plus the words to search. Instagram
       captions are not tappable and many people search the store instead of tapping.

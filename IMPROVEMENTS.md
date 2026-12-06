@@ -42,11 +42,10 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       "Open in App Store" bar. (Only a real iPhone can show the bar; the tag is checked.)
 - [x] **Link-preview tags** and a preview picture (`og-image.png`, Shef and "Songs you've
       never heard") on `index.html` and `go.html`. A pasted link now shows a card.
-- [ ] **Fill in the provider id for campaign links.** `go.html` already builds them; it
-      needs one number. App Store Connect → Analytics → Acquisition → Campaigns → Generate
-      Campaign Link, copy the number after `pt=`, and put it in `var PT = "";` near the
-      bottom of `go.html`. Until then `?c=` is accepted and ignored, and the link still
-      works. Without it there is no way to tell which account produced an install. S · web
+- [x] **Provider id for campaign links.** Filled in 2026-12-06 (`var PT` in `go.html`, read
+      from App Store Connect's campaign link generator). `tt.siftmusic.app` now reaches the
+      App Store as campaign `tiktok`, `ig.siftmusic.app` as `ig`. Installs show under
+      Analytics → Acquisition → Campaigns once 5 or more people have installed from a link.
 - [x] **Finish the Shef screenshots.** Done 2026-12-05 on the Mac (`6318c46`): five Shef
       panels recaptured from build 41 (to-go box, Share my vibe) and uploaded to the 1.1.2
       version in App Store Connect. They go live when 1.1.2 is approved.

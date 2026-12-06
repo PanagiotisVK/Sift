@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   // link can be checked without editing the real file.
   if (p === "/go-with-pt.html") {
     res.writeHead(200, { "content-type": "text/html" });
-    return res.end(fs.readFileSync(path.join(root, "go.html"), "utf8").replace('var PT = "";', 'var PT = "123456";'));
+    return res.end(fs.readFileSync(path.join(root, "go.html"), "utf8").replace(/var PT = "[^"]*";/, 'var PT = "123456";'));
   }
   const f = path.join(root, p);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("not found"); }
@@ -267,8 +267,15 @@ async function landing(userAgent, url, touch) {
   const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
   const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36";
   const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+  // The real provider id, read from go.html, so this check follows it if it ever changes.
+  const PT = (fs.readFileSync(path.join(root, "go.html"), "utf8").match(/var PT = "(\d*)";/) || [])[1];
+  check("go.html: the App Store Connect provider id is filled in", !!PT, PT);
   let d = await landing(IPHONE, base + "go.html?c=tiktok");
-  check("go.html: iPhone goes to the App Store", d === STORE, d);
+  check("go.html: iPhone from TikTok goes to the App Store as the tiktok campaign", d === STORE + "?pt=" + PT + "&ct=tiktok&mt=8", d);
+  d = await landing(IPHONE, base + "go.html?c=ig");
+  check("go.html: iPhone from Instagram goes to the App Store as the ig campaign", d === STORE + "?pt=" + PT + "&ct=ig&mt=8", d);
+  d = await landing(IPHONE, base + "go.html");
+  check("go.html: iPhone with no campaign goes to the plain App Store link", d === STORE, d);
   d = await landing(ANDROID, base + "go.html?c=tiktok");
   check("go.html: Android goes to the web build", d === base, d);
   d = await landing(MAC, base + "go.html", true);
