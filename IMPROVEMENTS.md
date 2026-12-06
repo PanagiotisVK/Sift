@@ -47,8 +47,9 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       Campaign Link, copy the number after `pt=`, and put it in `var PT = "";` near the
       bottom of `go.html`. Until then `?c=` is accepted and ignored, and the link still
       works. Without it there is no way to tell which account produced an install. S · web
-- [ ] **Finish the Shef screenshots** drafted in `02fac2a` and ship them with 1.1.1, so the
-      store page matches the character people saw in the ad. M · dash
+- [x] **Finish the Shef screenshots.** Done 2026-12-05 on the Mac (`6318c46`): five Shef
+      panels recaptured from build 41 (to-go box, Share my vibe) and uploaded to the 1.1.2
+      version in App Store Connect. They go live when 1.1.2 is approved.
 - [x] **Merge `release-1.1.1` into `main`.** Done 2026-12-04. Before that, `main` was 5 commits behind and did not
       have the Shef rebrand. S
 
