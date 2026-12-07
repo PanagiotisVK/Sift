@@ -179,9 +179,10 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       the tags the engine uses as genres are CC BY-NC-SA. MetaBrainz's rule is a revenue
       stream, current or expected, not price: "a pre-revenue start-up [...] please sign up
       with a commercial account". Stealth tier ($0) is only for products not yet public;
-      Bronze is $100+/month for "popular mobile apps". Email support@metabrainz.org
-      (solo developer, free app, no revenue, Sift Pro planned) and ask which tier fits
-      before Sift Pro ships. S · email
+      Bronze is $100+/month for "popular mobile apps". Emailed support@metabrainz.org
+      on 2026-12-07 from hello@siftmusic.app (Resend: delivered), asking which tier fits a
+      free, pre-revenue app and whether a server-side tag cache is fine. Waiting for the reply.
+      S · email
 - [ ] Confirm **Small Business Program** enrolment (15% instead of 30%). From notes. S · dash
 - [ ] **Sift Pro**: verified nothing is built. Shape already decided in PROJECT.md:
       $2.99/month, $19.99/year, selling the Apple Music library import. L · build
