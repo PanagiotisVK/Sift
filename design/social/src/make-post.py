@@ -48,6 +48,7 @@ def write_likes(rec: dict) -> dict:
         "seed": " & ".join(seeds),
         "seeds": seeds,
         "has_genre": any(r.lower().startswith("genre:") for r in raw),
+        "for": os.environ.get("SIFT_FOR", ""),   # a reply post: the commenter's @handle
         "songs": songs,
         "shot": f"/design/social/posts/{POST_NAME}/card.png",
         "recorded_from": "record.js run of the web build; songs are the engine's own output, in order",
