@@ -63,8 +63,13 @@ def segments(rec: dict) -> list[tuple[float, float, float]]:
     m = {x["name"]: x["t"] for x in rec["marks"]}
     start, first, end = m["start"], m["first-card"], m["end"]
     load_len = first - (start + 0.6)
-    return [
-        (m["onboarding"] + 0.3, start + 0.6, 1.6),     # typing the two artists, a little faster
+    # Cold open: the first second is the hook, so it shows the payoff (a song being loved
+    # and landing in Finds) before rewinding to the typing. Result first, then how.
+    teaser = []
+    if "swipe-0-love" in m:
+        teaser = [(m["swipe-0-love"] - 0.5, m["swipe-0-love"] + 0.9, 1.0)]
+    return teaser + [
+        (m["onboarding"] + 0.9, start + 0.6, 1.6),     # typing the two picks, a little faster
         (start + 0.6, first, max(1.0, load_len / 2.0)),  # Shef cooking, squeezed to two seconds
         (first, end, 1.2),                               # the deck and the Finds screen
     ]

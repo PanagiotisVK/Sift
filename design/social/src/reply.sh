@@ -14,7 +14,7 @@ node design/social/src/record.js "$SEEDS" "$RUN" 13
 SIFT_FOR="$HANDLE" python3 design/social/src/make-post.py "$RUN" "$NAME"
 OUT="design/social/posts/$NAME"
 PICKS=$(python3 -c "import json;print(json.load(open('$OUT/likes.json'))['seed'])")
-TOP=$(python3 -c "import json;s=json.load(open('$OUT/likes.json'))['songs'][:3];print(', '.join(x['artist'].split(',')[0].split(' & ')[0] for x in s))")
+TOP=$(python3 -c "import json;s=json.load(open('$OUT/likes.json'))['songs'];a=[];[a.append(n) for n in (x['artist'].split(',')[0].split(' & ')[0] for x in s) if n not in a];print(', '.join(a[:3]))")
 cat > "$OUT/caption.txt" <<CAP
 REPLY to $HANDLE ("$PICKS"). Post video.mp4 as a video reply to their comment.
 Add a sound in the app. Slides ig-*.png / tiktok-*.png if you want a carousel too.

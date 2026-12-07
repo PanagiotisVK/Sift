@@ -19,10 +19,14 @@ h1 b{color:#c9976a;font-weight:800}
   const d = await fetch(q.get("data")).then(r => r.json());
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const T = {
-    hook: [`If you like <b>${esc(d.seed)}</b>`, "I typed them in. Sift cooked the rest."],
+    hook: d.for ? [`${esc(d.for)} asked for <b>${esc(d.seed)}</b>`, "Here’s what Shef cooked 👇"]
+                : [`If you like <b>${esc(d.seed)}</b>`, d.has_genre ? "I picked them. Sift cooked the rest." : "I typed them in. Sift cooked the rest."],
     cta: ["Sift. <b>Free on iPhone.</b>", "Search “Sift Music Discovery” · link in bio"],
   }[k];
   document.getElementById("p").innerHTML = `<div class="glow"></div><div class="hole"></div>
     <div class="txt"><h1>${T[0]}</h1><div class="sub">${T[1]}</div></div>`;
+  // A long @handle or genre wraps to three lines and runs into the phone: shrink to fit.
+  const h = document.querySelector("h1"), box = document.querySelector(".txt");
+  for (let fs = 76; fs > 48 && box.getBoundingClientRect().bottom > 440; fs -= 4) h.style.fontSize = fs - 4 + "px";
 })();
 </script></body></html>

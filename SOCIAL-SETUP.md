@@ -133,7 +133,7 @@ python design/social/src/make-post.py <scratch folder>
 - **Reply to a comment in one command:** `design/social/src/reply.sh @handle "Artist|genre:Genre"`
   records a real run of their two picks and writes slides, video and caption.txt to
   `design/social/posts/reply-<handle>/`. Nothing is posted; P checks it and posts it as a
-  video reply. The video step needs ffmpeg (on the PC; not yet on the Mac).
+  video reply. Needs ffmpeg (installed on both machines; on the Mac in ~/.local/bin).
 - A commenter's genre is matched to Sift's own genre name ("neo soul" → Neo-Soul); if Sift
   has no such genre the run stops, so pick the nearest one by hand. Onboarding needs two
   picks, which is why the ask is "2 artists or genres".
