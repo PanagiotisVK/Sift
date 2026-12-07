@@ -93,8 +93,14 @@ Free on iPhone 👇
 | 3 | A Shef clip | Same clip as a Reel | Shef videos on the Mac, captions in `design/stories/captions.txt` |
 | 4 | A reply to a "3 artists" comment (C makes it) | Carousel: If you like… | `posts/02-if-you-like/ig-*.png` |
 | 5 | Build story: you, talking (ADVERTISING-IDEAS #11) | Same as a Reel | filmed by P |
-| 6 | Video: If you like Khruangbin & Tame Impala | Reel: same video | `posts/03-khruangbin/` |
-| 7 | Video: If you like Kaytranada & Peggy Gou | Reel: same video, plus Stories with the link sticker | `posts/04-kaytranada/` |
+| 6–7 | Reply videos to "3 artists" comments (C makes them) | Stories with the link sticker | `posts/05-…` |
+
+**Scheduled on TikTok (6 Dec, by C), all 6:00 PM New York time:** 02 Fred again.. & Four Tet on
+7 Dec, 03 Khruangbin & Tame Impala on 9 Dec, 04 Kaytranada & Peggy Gou on 11 Dec. Each has a
+TikTok-library sound, "Your brand" on, and passed TikTok's music copyright check. Change or
+cancel them in TikTok Studio → Posts. Instagram's website can't schedule or add music, so the
+same three go up as Reels from the Instagram app (+ → Reel → add audio → More options /
+Advanced settings → Schedule), captions in each post's `caption.txt`.
 
 - **Pin three posts** on each: Wrapped, the first "If you like" video and the build story.
 - **Wrapped is time-limited.** Post 01 is worth most this week and nearly nothing in
