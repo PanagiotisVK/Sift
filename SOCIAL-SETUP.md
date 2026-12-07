@@ -34,6 +34,12 @@ Finished posts are in `design/social/posts/`, one folder each, with a `caption.t
       and on TikTok a Business account can, as far as I know, add a link in the bio without
       waiting for 1,000 followers. Check both points on screen while signing up; if they
       differ from this, tell C and this file gets corrected.
+      **Checked 6 Dec 2026, TikTok:** the app no longer has a plain "Switch to Business
+      Account". The only route is Business verification (company documents, the account
+      name matching them), so @siftmusic.app stays a personal account for now. That means:
+      no bio link until TikTok unlocks it (around 1,000 followers), and every post gets
+      "Disclose post content → Your brand" with a sound from TikTok's commercial library or
+      your voice. Instagram is a Business account.
 - [ ] **Signup email:** `petervlahosk2000@gmail.com`, the Sift address. Password in a
       password manager, two-factor on.
 
@@ -41,8 +47,8 @@ Finished posts are in `design/social/posts/`, one folder each, with a `caption.t
 
 - [ ] Instagram: sign up with the handle above, then Settings → Account type and tools →
       Switch to professional account → **Business**, category **App Page** (or **Music**).
-- [ ] TikTok: sign up with the same handle, then Settings → Account → Switch to **Business
-      Account**, category **Music** or **Apps**.
+- [x] TikTok: signed up with the same handle (6 Dec). It stays personal: see the note in
+      step 1 about Business verification.
 - [ ] Log in to both on this PC's Chrome (or the Mac's), then tell C "go ahead with the
       profile".
 
