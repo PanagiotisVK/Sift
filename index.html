@@ -2728,6 +2728,12 @@ function lbCacheSave() {
 }
 // MusicBrainz allows 1 request/second — every MB call goes through this spaced chain.
 let mbChain = Promise.resolve();
+// Busy is not down. When MusicBrainz is unreachable every try fails, and retrying each
+// request in the 1 req/s queue turned a 5 s first card into 24-28 s (measured with
+// musicbrainz.org blocked, Kaytranada + Peggy Gou). So a request that fails all three tries
+// opens a breaker: for the next minute each request gets one try, which still notices
+// MusicBrainz coming back, and the deck starts as fast as it did before the retries.
+let mbDownUntil = 0;
 function mbApi(path, params) {
   const qs = Object.entries(params || {}).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
   // MusicBrainz sheds load with "503 server is currently busy", often for one request in
@@ -2736,14 +2742,16 @@ function mbApi(path, params) {
   // Travis Scott, Gunna and Dua Lipa from Apple's list. Two short retries cure most of it.
   const url = "https://musicbrainz.org/ws/2/" + path + (qs ? "?" + qs : "");
   const run = async () => {
-    for (let i = 0; i < 3; i++) {
+    const tries = Date.now() < mbDownUntil ? 1 : 3;
+    for (let i = 0; i < tries; i++) {
       try {
         const r = await fetch(url);
-        if (r.ok) return await r.json();
+        if (r.ok) { const j = await r.json(); mbDownUntil = 0; return j; }
         if (r.status !== 503 && r.status !== 429) return null;   // a real "no", not "busy"
       } catch (_) {}
-      if (i < 2) await new Promise(res => setTimeout(res, 1500 * (i + 1)));
+      if (i < tries - 1) await new Promise(res => setTimeout(res, 1500 * (i + 1)));
     }
+    if (tries > 1) mbDownUntil = Date.now() + 60000;
     return null;
   };
   const p = mbChain.then(run, run);
