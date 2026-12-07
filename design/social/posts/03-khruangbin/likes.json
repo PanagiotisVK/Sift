@@ -4,61 +4,53 @@
   "Khruangbin",
   "Tame Impala"
  ],
+ "has_genre": false,
+ "for": "",
  "songs": [
   {
-   "title": "Homage",
-   "artist": "Mild High Club",
-   "year": 2016
-  },
-  {
-   "title": "Zion I",
-   "artist": "Cymande",
-   "year": 1972
-  },
-  {
-   "title": "Rollercoaster Baby",
+   "title": "Undeniable",
    "artist": "Mild High Club",
    "year": 2015
   },
   {
-   "title": "Empty and Silent (feat. King Krule)",
-   "artist": "Mount Kimbie & King Krule",
-   "year": 2024
-  },
-  {
-   "title": "Equatorial Forest",
-   "artist": "Cymande",
-   "year": 1974
-  },
-  {
-   "title": "Nocturne",
-   "artist": "Wild Nothing",
-   "year": 2012
-  },
-  {
-   "title": "Enfant (feat. The Shacks)",
-   "artist": "El Michels Affair",
+   "title": "Too Sweet (feat. Unknown Mortal Orchestra)",
+   "artist": "India Shawn",
    "year": 2020
   },
   {
-   "title": "Blue Wings",
-   "artist": "Wild Nothing",
-   "year": 2019
-  },
-  {
-   "title": "Maud Gone",
-   "artist": "Car Seat Headrest",
+   "title": "Weeping Willow",
+   "artist": "Mild High Club",
    "year": 2015
   },
   {
-   "title": "4th Chamber",
-   "artist": "El Michels Affair",
-   "year": 2017
+   "title": "Warned You",
+   "artist": "Good Morning",
+   "year": 2014
   },
   {
-   "title": "Cute Thing",
-   "artist": "Car Seat Headrest",
-   "year": 2018
+   "title": "Phantom",
+   "artist": "Mac DeMarco",
+   "year": 2025
+  },
+  {
+   "title": "Here Comes the Cowboy",
+   "artist": "Mac DeMarco",
+   "year": 2019
+  },
+  {
+   "title": "That Life",
+   "artist": "Unknown Mortal Orchestra",
+   "year": 2021
+  },
+  {
+   "title": "Juicebox",
+   "artist": "The Strokes",
+   "year": 2005
+  },
+  {
+   "title": "All We Ask",
+   "artist": "Grizzly Bear",
+   "year": 2009
   }
  ],
  "shot": "/design/social/posts/03-khruangbin/card.png",
