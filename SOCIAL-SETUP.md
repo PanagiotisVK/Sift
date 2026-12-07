@@ -87,7 +87,8 @@ Free on iPhone 👇
 | 3 | A Shef clip | Same clip as a Reel | Shef videos on the Mac, captions in `design/stories/captions.txt` |
 | 4 | A reply to a "3 artists" comment (C makes it) | Carousel: If you like… | `posts/02-if-you-like/ig-*.png` |
 | 5 | Build story: you, talking (ADVERTISING-IDEAS #11) | Same as a Reel | filmed by P |
-| 6–7 | Two more "If you like" (C makes them) | Stories with the link sticker | `posts/03-…` |
+| 6 | Video: If you like Khruangbin & Tame Impala | Reel: same video | `posts/03-khruangbin/` |
+| 7 | Video: If you like Kaytranada & Peggy Gou | Reel: same video, plus Stories with the link sticker | `posts/04-kaytranada/` |
 
 - **Pin three posts** on each: Wrapped, the first "If you like" video and the build story.
 - **Wrapped is time-limited.** Post 01 is worth most this week and nearly nothing in
@@ -117,10 +118,16 @@ python design/social/src/make-post.py <scratch folder>
   `posts/03-khruangbin/` (slides, video, the run's `likes.json`). Then add a `caption.txt`.
 - Static posts (carousels, covers) are HTML in `design/social/src/`, rendered by
   `node design/social/src/render.js`.
+- **Read every name on the run before using it.** Runs differ, so record a pair two or three
+  times and keep the best honest one. Drop a run that puts a household name in the top six
+  (it undercuts "songs you've never heard") or anyone you wouldn't want Sift's name next to:
+  the first Clairo run served a track featuring Kris Wu, convicted of rape in 2022.
 
-Next seeds, picked because people search "songs like ___" for them: Khruangbin, Kaytranada,
-Clairo, Tame Impala, Peggy Gou, Men I Trust, Bon Iver, Charli xcx. Commenters' picks come
-first once there are any.
+Done: Fred again.. & Four Tet (02), Khruangbin & Tame Impala (03), Kaytranada & Peggy Gou (04).
+Next seeds, picked because people search "songs like ___" for them: Bon Iver, Charli xcx.
+Commenters' picks come first once there are any. Clairo & Men I Trust was tried three times
+on 6 Dec and every run leaned on chart names (Lorde, Lana Del Rey, Rex Orange County); skip
+that pair until the engine goes deeper there.
 
 ## 6. Every week
 

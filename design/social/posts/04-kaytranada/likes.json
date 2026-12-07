@@ -1,0 +1,61 @@
+{
+ "seed": "Kaytranada & Peggy Gou",
+ "seeds": [
+  "Kaytranada",
+  "Peggy Gou"
+ ],
+ "songs": [
+  {
+   "title": "S'Cooled",
+   "artist": "Blood Orange",
+   "year": 2011
+  },
+  {
+   "title": "All You Children (feat. The Avalanches)",
+   "artist": "Jamie xx",
+   "year": 2024
+  },
+  {
+   "title": "Waves",
+   "artist": "J Dilla",
+   "year": 2006
+  },
+  {
+   "title": "Crushin' (Yeeeeaah!)",
+   "artist": "J Dilla",
+   "year": 2003
+  },
+  {
+   "title": "Curls",
+   "artist": "Madvillain",
+   "year": 2004
+  },
+  {
+   "title": "Music Makes Me High",
+   "artist": "The Avalanches",
+   "year": 2020
+  },
+  {
+   "title": "Kassiopeia",
+   "artist": "Dorisburg",
+   "year": 2016
+  },
+  {
+   "title": "Rhinestone Cowboy",
+   "artist": "Madvillain",
+   "year": 2004
+  },
+  {
+   "title": "Sandra’s Smile",
+   "artist": "Blood Orange",
+   "year": 2015
+  },
+  {
+   "title": "Got To Change",
+   "artist": "Caribou",
+   "year": 2024
+  }
+ ],
+ "shot": "/design/social/posts/04-kaytranada/card.png",
+ "recorded_from": "record.js run of the web build; songs are the engine's own output, in order"
+}
