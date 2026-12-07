@@ -24,7 +24,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 POST_NAME = sys.argv[2] if len(sys.argv) > 2 else "02-if-you-like"
 POST = os.path.join(HERE, "..", "posts", POST_NAME)
 BUILD = os.path.join(HERE, ".build")
-FPS = 30
+FPS = 60
 SCREEN_W, SCREEN_X, SCREEN_Y = 596, 242, 482   # inside video-chrome.html's .hole and its 12px border
 CTA_SECONDS = 2.6
 

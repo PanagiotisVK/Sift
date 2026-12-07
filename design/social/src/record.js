@@ -46,10 +46,12 @@ const chrome = spawn(CHROME, ["--headless=new", "--no-first-run", "--hide-scroll
     const d = JSON.parse(m.data);
     if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); return; }
     if (d.method === "Page.screencastFrame") {
-      const f = "f" + String(frames.length).padStart(5, "0") + ".jpg";
-      fs.writeFileSync(path.join(OUT, "frames", f), Buffer.from(d.params.data, "base64"));
-      frames.push({ f, t: d.params.metadata.timestamp });
+      // Ack first: Chrome sends the next frame only after the ack, so writing the file
+      // before it made the browser skip frames and the video stutter.
       send("Page.screencastFrameAck", { sessionId: d.params.sessionId });
+      const f = "f" + String(frames.length).padStart(5, "0") + ".jpg";
+      frames.push({ f, t: d.params.metadata.timestamp });
+      fs.writeFile(path.join(OUT, "frames", f), Buffer.from(d.params.data, "base64"), () => {});
     }
   };
   const ev = async expr => {
@@ -61,7 +63,7 @@ const chrome = spawn(CHROME, ["--headless=new", "--no-first-run", "--hide-scroll
   const mark = name => { marks.push({ name, t: Date.now() / 1000 }); console.log("mark " + name); };
 
   await send("Page.enable"); await send("Runtime.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send("Emulation.setTouchEmulationEnabled", { enabled: true });
   await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/` });
   await sleep(4000);
@@ -75,7 +77,9 @@ const chrome = spawn(CHROME, ["--headless=new", "--no-first-run", "--hide-scroll
   await ev(`window.__served = []; (() => { const orig = renderCard; window.renderCard = function (t) {
     if (t && t.title) window.__served.push({ title: t.title, artist: t.artist, reason: t.reason || "", year: t.year || null });
     return orig.apply(this, arguments); }; })(); 1`);
-  await send("Page.startScreencast", { format: "jpeg", quality: 88, maxWidth: 1170, maxHeight: 2532, everyNthFrame: 1 });
+  // 2x, not 3x: the video shows the phone ~600px wide, and a 3x frame is too heavy to
+  // capture at a steady rate (frames were dropped unevenly, which reads as stutter).
+  await send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
   await sleep(1200);
   mark("onboarding");
 
@@ -131,7 +135,7 @@ const chrome = spawn(CHROME, ["--headless=new", "--no-first-run", "--hide-scroll
   await ev(`(() => { const b = document.getElementById("coachGo"); if (b && b.offsetParent) b.click(); return 1; })()`);
   await sleep(1500);
   // Full-resolution capture of the first card, for the carousel.
-  const shot = await send("Page.captureScreenshot", { format: "png" });
+  const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, clip: { x: 0, y: 0, width: 390, height: 844, scale: 1.5 } });   // 2x page x 1.5 = 1170 wide, as before
   fs.writeFileSync(path.join(OUT, "card.png"), Buffer.from(shot.result.data, "base64"));
 
   // Love about half, the way the post describes: keep the good ones, skip the rest.
