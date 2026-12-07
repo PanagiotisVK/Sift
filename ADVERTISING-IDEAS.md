@@ -127,6 +127,10 @@ A post with 2,000 views and 40 installs beats one with 200,000 views and 10.
   cut of anything that might get boosted.
 - No real album art in paid ads. Use the generated sleeves.
 - Never say "coming soon". The app is live.
+- Spotify: say only what is true today, in words: "On Spotify? Tap Copy on any song and
+  paste it into Spotify's search." No Spotify logo or green, nothing that suggests a
+  partnership, and never promise a Spotify connection (it needs ~250k monthly users, a
+  company and Spotify's own approval). Social posts only; never in the App Store text.
 
 ## When there is budget
 
