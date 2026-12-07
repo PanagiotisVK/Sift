@@ -1,0 +1,170 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* Shef explainer reels, 1080x1920. render-shef.js calls draw(t) for every frame, so the
+   animation is exact and smooth at any frame rate (no screen recording involved).
+   Text stays between TikTok's top bar and its caption area, clear of the right-hand buttons. */
+html,body{margin:0;background:#0b0b0d}
+#p{position:relative;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(1100px 900px at 50% 38%,#1b1815 0%,#0b0b0d 70%);
+   font-family:-apple-system,"SF Pro Display","Helvetica Neue","Segoe UI",sans-serif;color:#f4f4f5}
+.h{position:absolute;left:90px;right:150px;top:230px;font-size:84px;line-height:1.04;font-weight:800;letter-spacing:-2.5px}
+.h b{color:#c9976a;font-weight:800}
+.sub{position:absolute;left:90px;right:150px;font-size:40px;color:#a1a1aa;font-weight:500;line-height:1.25}
+svg.shef{position:absolute}
+.wave{position:absolute;left:110px;width:860px;height:200px;display:flex;align-items:center;gap:6px}
+.wave i{display:block;flex:1;border-radius:6px;background:#3f3f46}
+.wave i.hot{background:#c9976a}
+.head{position:absolute;width:6px;border-radius:3px;background:#f4f4f5;box-shadow:0 0 24px #fff8}
+.chip{position:absolute;padding:14px 26px;border-radius:40px;font-size:38px;font-weight:700;background:#f4f4f5;color:#0b0b0d;white-space:nowrap}
+.card{position:absolute;width:560px;height:720px;border-radius:56px;overflow:hidden;box-shadow:0 40px 120px #000a}
+.card .art{position:absolute;inset:0;filter:blur(2px)}
+.card .t{position:absolute;left:44px;right:44px;bottom:70px;font-size:50px;font-weight:800;line-height:1.05}
+.card .a{position:absolute;left:44px;right:44px;bottom:28px;font-size:32px;color:#d4d4d8}
+.card .c{position:absolute;left:44px;bottom:190px;padding:10px 22px;border-radius:30px;font-size:28px;font-weight:700;background:#ffffffe6;color:#0b0b0d}
+.stamp{position:absolute;padding:14px 30px;border:7px solid #f4f4f5;border-radius:22px;font-size:64px;font-weight:900;letter-spacing:2px}
+.row{position:absolute;left:110px;right:110px;height:150px;border-radius:40px;background:#18181b;border:2px solid #2a2a30;display:flex;align-items:center;gap:34px;padding:0 40px;box-sizing:border-box}
+.row .ic{width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;flex:none}
+.row .tx{font-size:44px;font-weight:800}.row .tx span{display:block;font-size:32px;font-weight:500;color:#a1a1aa;margin-top:4px}
+.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#0b0b0d}
+.end h2{margin:40px 0 0;font-size:96px;font-weight:800;letter-spacing:-3px}.end h2 b{color:#c9976a}
+.end p{margin:22px 0 0;font-size:42px;color:#a1a1aa;font-weight:500}
+.end .w{margin-top:46px;font-size:40px;font-weight:800;letter-spacing:14px}
+.lbl{position:absolute;width:300px;text-align:center;font-size:32px;font-weight:700;line-height:1.15}
+.lbl span{display:block;font-weight:500;color:#a1a1aa;font-size:28px;margin-top:6px}
+</style></head><body><div id="p"></div>
+<script src="shef.js"></script>
+<script>
+const q = new URLSearchParams(location.search), SCENE = q.get("s") || "intro";
+const P = document.getElementById("p");
+const op = (k) => `opacity:${clamp(k).toFixed(3)}`;
+const svg = (x, y, w, vb, inner, style = "") => `<svg class="shef" style="left:${x}px;top:${y}px;width:${w}px;${style}" viewBox="${vb}">${inner}</svg>`;
+// A headline that slides up and fades in at `a`, out at `b`.
+function head(t, a, b, html, top = 230, extra = "") {
+  const k = easeOut(seg(t, a, a + .45)) * (1 - seg(t, b - .3, b));
+  return k > 0 ? `<div class="h" style="top:${top + (1 - k) * 40}px;${op(k)};${extra}">${html}</div>` : "";
+}
+// The closing card every reel ends on: Shef's face, what Sift is, where to get it.
+function endCard(t, a) {
+  const k = easeOut(seg(t, a, a + .5));
+  if (k <= 0) return "";
+  const face = `<svg style="width:${380 + 40 * k}px" viewBox="30 3 60 62">${hat(-8)}${BODY}${eyes(t > a + 1.6 && t < a + 1.85 ? "wink" : "round")}${stache(t)}</svg>`;
+  return `<div class="end" style="${op(k)}">${face}<h2>Sift. <b>Free on iPhone.</b></h2>` +
+    `<p>Songs you've never heard, starting at the best part.</p><p>Search “Sift Music Discovery”</p></div>`;
+}
+const notes = (t, n = 3) => Array.from({ length: n }, (_, i) => {
+  const ph = ((t * .7 + i / n) % 1), x = 26 + i * 34 + Math.sin((t + i) * 2) * 4, y = 30 - ph * 40;
+  return `<g opacity="${(Math.sin(ph * Math.PI)).toFixed(2)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path d="M8 0 v10 a2.8 2.2 0 1 1 -1.8 -2 v-10 l7 -1.8 v3.4 z" fill="${i % 2 ? "#b8875a" : "#f4f4f5"}"/></g>`;
+}).join("");
+const zzz = t => [0, 1, 2].map(i => { const ph = (t * .5 + i / 3) % 1; return `<text x="${84 + ph * 14}" y="${30 - ph * 22}" font-size="${7 + ph * 5}" font-weight="800" fill="#a1a1aa" opacity="${Math.sin(ph * Math.PI).toFixed(2)}">z</text>`; }).join("");
+
+/* ---------- 2. Shef doesn't do intros ---------- */
+function intro(t) {
+  const N = 56, hotA = 33, hotB = 45, slam = 3.0;
+  const crawl = t < slam ? lerp(.02, .09, seg(t, .3, slam)) : lerp(.09, .62, easeOut(seg(t, slam, slam + .28)));
+  const vibing = t > slam + .2;
+  let bars = "";
+  for (let i = 0; i < N; i++) {
+    const hot = i >= hotA && i <= hotB;
+    let h = hot ? 120 + 60 * Math.sin(i * 1.7) ** 2 : 30 + 26 * Math.sin(i * 2.3) ** 2;
+    if (vibing) h *= 1 + .28 * Math.sin(t * 9 + i * .8);
+    bars += `<i class="${hot ? "hot" : ""}" style="height:${h.toFixed(0)}px;opacity:${i / N < crawl ? 1 : .55}"></i>`;
+  }
+  const wy = 1330, x = 110 + crawl * 860;
+  let s = head(t, 0, 2.9, "Every song makes you sit through <b>the intro.</b>") +
+          head(t, 3.0, 6.2, "Shef <b>doesn't do intros.</b>") +
+          head(t, 6.2, 7.6, "Every song starts at <b>its best part.</b>");
+  s += `<div class="wave" style="top:${wy}px">${bars}</div><div class="head" style="left:${x - 3}px;top:${wy - 10}px;height:220px"></div>`;
+  const pop = back(seg(t, slam + .15, slam + .6));
+  if (pop > 0) s += `<div class="chip" style="left:${x - 150}px;top:${wy - 120}px;transform:scale(${pop.toFixed(3)});transform-origin:50% 100%">🔥 best part</div>`;
+  if (t > slam && t < slam + .35) { const r = seg(t, slam, slam + .35); s += `<div style="position:absolute;left:${x - 160 * r}px;top:${wy + 100 - 160 * r}px;width:${320 * r}px;height:${320 * r}px;border-radius:50%;border:6px solid #c9976a;opacity:${1 - r}"></div>`; }
+  // Shef: slumped and bored, winds up, slams, then vibes.
+  const wind = seg(t, 2.5, slam), hit = seg(t, slam, slam + .2);
+  let o;
+  if (!vibing) o = { t, eyes: wind > 0 ? "wide" : "bored", tilt: wind > 0 ? -4 * wind : 3, bob: wind > 0 ? 0 : 2 + Math.sin(t * 2),
+                     lArm: [32, 74, -4], rArm: wind > 0 && hit === 0 ? [lerp(91, 98, wind), lerp(70, 34, wind), 4] : [lerp(98, 96, hit), lerp(34, 84, hit), 6],
+                     back: wind > 0 ? "" : zzz(t), stacheAmp: .08 };
+  else o = { t: t * 1.6, eyes: "shut", tilt: 7 * Math.sin(t * 6), bob: -2 * Math.abs(Math.sin(t * 6)), hatRot: -8 + 6 * Math.sin(t * 6),
+             lArm: [30, 44 + 4 * Math.sin(t * 6), -6], rArm: [90, 44 - 4 * Math.sin(t * 6), 6], back: notes(t), stacheAmp: .45 };
+  s += svg(230, 520, 620, "14 -6 96 108", shef(o));
+  return s + endCard(t, 7.6);
+}
+
+/* ---------- 3. Heard it ---------- */
+function card(x, y, rot, art, chip, title, artist, extra = "") {
+  return `<div class="card" style="left:${x}px;top:${y}px;transform:rotate(${rot}deg)"><div class="art" style="background:${art}"></div>` +
+    `<div style="position:absolute;inset:0;background:linear-gradient(transparent 40%,#000c)"></div>` +
+    `<div class="c">${chip}</div><div class="t">${title}</div><div class="a">${artist}</div>${extra}</div>`;
+}
+function heard(t) {
+  let s = head(t, 0, 2.7, "You've heard this one <b>400 times.</b>") +
+          head(t, 2.7, 4.6, "Swipe up: <b>Heard it.</b>") +
+          head(t, 4.6, 7.4, "Shef <b>never serves it again.</b>");
+  const inK = easeOut(seg(t, .3, .9)), flyK = ease(seg(t, 3.1, 3.7));
+  const old = "radial-gradient(circle at 30% 30%,#6b6b75,#2a2a30 70%)";
+  if (flyK < 1) {
+    const x = lerp(1100, 410, inK), y = lerp(640, -900, flyK), rot = lerp(8, 0, inK) - 14 * flyK;
+    const st = seg(t, 2.9, 3.1);
+    s += card(x, y, rot, old, "🔁 played 400×", "That Song", "Every playlist ever",
+      st > 0 ? `<div class="stamp" style="left:120px;top:230px;transform:rotate(-12deg) scale(${lerp(1.6, 1, st)});opacity:${st}">HEARD IT</div>` : "");
+  }
+  const newK = back(seg(t, 4.0, 4.7));
+  if (newK > 0) s += card(lerp(1100, 410, clamp(newK, 0, 1.2)), 640, 0, "radial-gradient(circle at 70% 30%,#e8a46a,#7a3d6b 55%,#1d1730)", "✨ Fresh Find", "A song you've never heard", "Your next favourite");
+  if (t > 2.6 && t < 3.6) { const k = seg(t, 2.6, 3.4); s += `<div style="position:absolute;left:640px;top:${1250 - 260 * ease(k)}px;font-size:120px;opacity:${Math.sin(k * Math.PI)}">☝️</div>`; }
+  // Shef stands left of the card: side-eye, flicks it away, then lights up.
+  const flick = seg(t, 2.8, 3.2), glad = t > 4.3;
+  const o = { t, eyes: glad ? (t > 5.2 ? "smile" : "wide") : (t < 2.8 ? "round" : "wide"), look: !glad && t < 2.8 ? 2.6 : 0,
+              tilt: glad ? 3 * Math.sin(t * 4) : -3, bob: glad ? -2 * Math.abs(Math.sin(t * 4)) : 0,
+              lArm: [30, 72, -4], rArm: glad ? [97, 48, 6] : [lerp(88, 99, flick), lerp(66, 30, flick), 5], stacheAmp: glad ? .45 : .2 };
+  s += svg(-10, 1060, 520, "14 -6 96 108", shef(o));
+  return s + endCard(t, 7.4);
+}
+
+/* ---------- 4. Order up (the menu) ---------- */
+function order(t) {
+  let s = head(t, 0, 5.9, "How to order <b>at Shef's.</b>") + head(t, 5.9, 7.6, "Order up. <b>One song at a time.</b>");
+  const lift = ease(seg(t, .7, 1.4)), spin = t * 120;
+  const plate = `<ellipse cx="112" cy="58" rx="20" ry="4.5" fill="#d4d4d8"/><ellipse cx="112" cy="57" rx="14" ry="2.6" fill="#a1a1aa"/>` +
+    `<g transform="translate(112 52) scale(1 .32)">${record(0, 0, 11, spin)}</g>` +
+    `<g transform="translate(${lift * 8} ${-lift * 26}) rotate(${lift * 18} 112 52)"><path d="M96 56 a16 15 0 0 1 32 0 z" fill="#c7c7cc"/><circle cx="112" cy="40" r="2.2" fill="#c7c7cc"/><path d="M101 50 a12 10 0 0 1 7 -6" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none"/></g>`;
+  const look = t > 1.8 && t < 6 ? -1.5 : 0;
+  s += svg(170, 430, 740, "14 -2 132 104", shef({ t, eyes: t > 6 ? "wink" : (lift > .9 ? "smile" : "round"), look, hatRot: -10,
+        lArm: [28, 70, -4], rArm: [100, 58, -3], front: plate, tilt: t > 6 ? 2 * Math.sin(t * 5) : 0 }));
+  const items = [["#c9976a", "♥", "Love it", "swipe right · saved to your Finds"], ["#3f3f46", "✕", "Not for me", "swipe left · Shef learns"], ["#27272a", "↺", "Heard it", "swipe up · never served again"]];
+  items.forEach((it, i) => {
+    const k = back(seg(t, 2.0 + i * 1.1, 2.6 + i * 1.1)), y = 1180 + i * 180;
+    if (k > 0) s += `<div class="row" style="top:${y}px;transform:translateX(${(1 - clamp(k, 0, 1.1)) * 700}px);${op(seg(t, 2.0 + i * 1.1, 2.3 + i * 1.1))}">` +
+      `<div class="ic" style="background:${it[0]}">${it[1]}</div><div class="tx">${it[2]}<span>${it[3]}</span></div></div>`;
+  });
+  return s + endCard(t, 7.6);
+}
+
+/* ---------- 5. POV: you told Shef you like ___ ---------- */
+function pov(t) {
+  const seed = q.get("seed") || "Frank Ocean & SZA";
+  const songs = JSON.parse(q.get("songs") || '[["Song one","Artist"],["Song two","Artist"],["Song three","Artist"]]');
+  let s = head(t, 0, 7.6, `POV: you told Shef you like <b>${seed}</b>`, 210);
+  // The oven, glowing, on the left; Shef beside it pulls three records out.
+  const glow = .6 + .4 * Math.sin(t * 5);
+  s += svg(70, 760, 420, "0 0 100 100", `<rect x="8" y="10" width="84" height="84" rx="10" fill="#1f1f23" stroke="#3a3a42" stroke-width="2"/>` +
+    `<rect x="18" y="34" width="64" height="44" rx="6" fill="#2a1a10"/><rect x="18" y="34" width="64" height="44" rx="6" fill="#ff8a3d" opacity="${(.25 + .25 * glow).toFixed(2)}"/>` +
+    `<rect x="26" y="20" width="48" height="5" rx="2.5" fill="#3a3a42"/>` + [30, 50, 70].map(x => `<circle cx="${x}" cy="88" r="2.2" fill="#52525b"/>`).join(""));
+  const pulls = [1.5, 2.9, 4.3];
+  pulls.forEach((a, i) => {
+    const k = ease(seg(t, a, a + .7));
+    if (k <= 0) return;
+    const tx = 80 + i * 320, ty = 1390;
+    const x = lerp(230, tx + 60, k), y = lerp(900, ty, k) - Math.sin(k * Math.PI) * 300, r = 90;
+    s += svg(x - r, y - r, 2 * r, "-12 -12 24 24", record(0, 0, 11, t * 200 + i * 40));
+    const lk = seg(t, a + .6, a + 1);
+    if (lk > 0) s += `<div class="lbl" style="left:${tx + 60 - 150}px;top:${ty + 110}px;${op(lk)}">${songs[i][0]}<span>${songs[i][1]}</span></div>`;
+  });
+  const reach = pulls.some(a => t > a - .3 && t < a + .4);
+  s += svg(500, 640, 520, "14 -6 96 108", shef({ t, eyes: t > 5.4 ? "smile" : "wide", look: -2, lArm: reach ? [14, 64, -6] : [30, 72, -4],
+        rArm: [92, 64, 5], tilt: t > 5.4 ? 3 * Math.sin(t * 5) : -4, stacheAmp: .4 }));
+  s += head(t, 5.6, 7.6, `Fresh out <b>the oven.</b>`, 1640, "font-size:64px");
+  return s + endCard(t, 7.6);
+}
+
+const SCENES = { intro, heard, order, pov };
+window.DURATION = 10.5;
+window.draw = t => { P.innerHTML = SCENES[SCENE](t); return 1; };
+draw(+(q.get("t") || 0));
+</script></body></html>
