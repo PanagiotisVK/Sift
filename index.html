@@ -2728,9 +2728,32 @@ function lbCacheSave() {
 }
 // MusicBrainz allows 1 request/second — every MB call goes through this spaced chain.
 let mbChain = Promise.resolve();
+// Busy is not down. When MusicBrainz is unreachable every try fails, and retrying each
+// request in the 1 req/s queue turned a 5 s first card into 24-28 s (measured with
+// musicbrainz.org blocked, Kaytranada + Peggy Gou). So a request that fails all three tries
+// opens a breaker: for the next minute each request gets one try, which still notices
+// MusicBrainz coming back, and the deck starts as fast as it did before the retries.
+let mbDownUntil = 0;
 function mbApi(path, params) {
   const qs = Object.entries(params || {}).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
-  const run = () => fetch("https://musicbrainz.org/ws/2/" + path + (qs ? "?" + qs : "")).then(r => r.ok ? r.json() : null).catch(() => null);
+  // MusicBrainz sheds load with "503 server is currently busy", often for one request in
+  // a few. Giving up on the first refusal left a whole neighbourhood untagged, which
+  // switches the genre-kin filter off: measured, that is how Kaytranada + Peggy Gou got
+  // Travis Scott, Gunna and Dua Lipa from Apple's list. Two short retries cure most of it.
+  const url = "https://musicbrainz.org/ws/2/" + path + (qs ? "?" + qs : "");
+  const run = async () => {
+    const tries = Date.now() < mbDownUntil ? 1 : 3;
+    for (let i = 0; i < tries; i++) {
+      try {
+        const r = await fetch(url);
+        if (r.ok) { const j = await r.json(); mbDownUntil = 0; return j; }
+        if (r.status !== 503 && r.status !== 429) return null;   // a real "no", not "busy"
+      } catch (_) {}
+      if (i < tries - 1) await new Promise(res => setTimeout(res, 1500 * (i + 1)));
+    }
+    if (tries > 1) mbDownUntil = Date.now() + 60000;
+    return null;
+  };
   const p = mbChain.then(run, run);
   mbChain = p.then(() => new Promise(r => setTimeout(r, 1100)));
   return p;
@@ -3233,6 +3256,18 @@ const AppleLBProvider = {
     // neighbours a thin profile accepts kin that share the seed's Apple label, umbrella
     // or not. Hop two stays strict — that is where Far East Movement bridges to Fabolous.
     const thin = Object.keys(state.tagProfile || {}).length < 3;
+    // A BLANK profile (no positive tag at all: MusicBrainz could not tag the seeds) is not
+    // "everything fits", though profileMult has to answer 1 for it. With nothing else to go
+    // on, the seeds' own Apple labels are the evidence of what the deck is about.
+    const blank = !Object.values(state.tagProfile || {}).some(v => v > 0);
+    // Every seed's labels count, not just this one's: Peggy Gou is filed under Dance, so a
+    // Dance neighbour of Kaytranada (Electronic) still fits a Kaytranada + Peggy Gou deck.
+    const seedLabels = new Set(mine);
+    if (blank) for (const a of Object.values(state.artists || {})) {
+      if (!a || a.origin !== "seed") continue;
+      const ap = /^ap-/.test(a.id) ? a.id : ((lbArtist[a.id] || {}).appleId ? "ap-" + lbArtist[a.id].appleId : null);
+      (((ap && lbArtist[ap]) || {}).apGenres || []).forEach(g => seedLabels.add(g));
+    }
     // Benefit of the doubt is not transitive. An unlabelled neighbour passes the veto
     // (absence of data is not drift) — but past the first hop, an unlabelled neighbour
     // of a source that is ITSELF unlabelled or off-profile is an unknown of an unknown.
@@ -3249,7 +3284,11 @@ const AppleLBProvider = {
       const kin = a.genres.some(g => mine.has(g) && !TAG_GENERIC.has(g));
       const kinLoose = a.genres.some(g => mine.has(g));
       const row = { artist_mbid: a.id, name: a.name, score: fit > 1 ? 3 : (kin ? 2 : 1) };
-      const offProfile = a.genres.length && fit < 1 && !(firstHop && thin && kinLoose);
+      // Blank profile: a labelled neighbour must share a label with one of the seeds.
+      // Apple files Travis Scott and Gunna as Hip-Hop/Rap and lists them as Kaytranada's
+      // kin; with no tags to judge by, that list used to pass whole.
+      const blankMiss = blank && a.genres.length && !a.genres.some(g => seedLabels.has(g));
+      const offProfile = blankMiss || (a.genres.length && fit < 1 && !(firstHop && thin && kinLoose));
       if (offProfile) { if (firstHop) off.push(row); continue; }
       rows.push(row);
     }
@@ -3262,7 +3301,9 @@ const AppleLBProvider = {
     // their own unlabelled neighbours walk straight past the hop-two veto — 42% rap in a
     // House deck. Where a seed has SOME kin that fit, two off-profile ones ride along
     // (KNGZ under Sirin Inci) and a nope on them teaches the profile.
-    return rows.length ? rows.concat(off.slice(0, 2)) : [];
+    // With a blank profile a nope can't teach anything yet, so no ride-alongs: measured,
+    // the one allowed through was Dua Lipa (Peggy Gou's Apple kin) and her kin were chart pop.
+    return rows.length ? rows.concat(off.slice(0, blank ? 0 : 2)) : [];
   },
   async relatedArtists(id) {
     const ap = /^ap-(\d+)$/.exec(id || "");
