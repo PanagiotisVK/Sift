@@ -95,6 +95,9 @@ Free on iPhone 👇
   January. If the accounts aren't ready by about 15 December, skip it.
 - **Swap in your real to-go box.** On your phone: You → My to-go box → Save Image, and use
   it in place of the example on Wrapped slide 3.
+- **TikTok: tick "Disclose post content" → "Your brand"** on every post (web: Show more;
+  app: More options). TikTok requires it for posts that promote your own product.
+  A new account's first posts sit in "Content under review" (Only me) for a while; that's normal.
 
 ### Sound
 The videos are silent on purpose. In the app's editor, add one of:
