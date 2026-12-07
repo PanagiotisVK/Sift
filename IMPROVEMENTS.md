@@ -179,7 +179,7 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       the tags the engine uses as genres are CC BY-NC-SA. MetaBrainz's rule is a revenue
       stream, current or expected, not price: "a pre-revenue start-up [...] please sign up
       with a commercial account". Stealth tier ($0) is only for products not yet public;
-      Bronze is $100+/month for "popular mobile apps". Write to metabrainz.org/contact
+      Bronze is $100+/month for "popular mobile apps". Email support@metabrainz.org
       (solo developer, free app, no revenue, Sift Pro planned) and ask which tier fits
       before Sift Pro ships. S · email
 - [ ] Confirm **Small Business Program** enrolment (15% instead of 30%). From notes. S · dash
