@@ -231,6 +231,12 @@ audio. Published by the MetaBrainz Foundation and released into the public domai
 CC0 1.0: https://musicbrainz.org/doc/About/Data_License and
 https://creativecommons.org/publicdomain/zero/1.0/
 
+> **Correction, 7 Dec 2026 (not sent to Apple; the text above is what was sent).** Only
+> MusicBrainz's core data (artist names, IDs, relationships) is CC0. Tags, which Sift uses
+> as genres, are supplementary data under CC BY-NC-SA 3.0, and MetaBrainz asks any company
+> with a current or expected revenue stream to sign up as a commercial supporter
+> (metabrainz.org/supporters/account-type). Tracked in IMPROVEMENTS.md, section 8.
+
 Build 22 also showed a YouTube icon on saved songs — a plain link to a YouTube search
 page, opened in Safari, with no embedded player or download. I have removed every
 YouTube link in build 23 regardless. The remaining service buttons are Spotify and Apple
