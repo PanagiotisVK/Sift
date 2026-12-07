@@ -48,7 +48,7 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       Analytics → Acquisition → Campaigns once 5 or more people have installed from a link.
 - [x] **Finish the Shef screenshots.** Done 2026-12-05 on the Mac (`6318c46`): five Shef
       panels recaptured from build 41 (to-go box, Share my vibe) and uploaded to the 1.1.2
-      version in App Store Connect. They go live when 1.1.2 is approved.
+      version in App Store Connect. Live since 1.1.2 was approved on 2026-12-07.
 - [x] **Merge `release-1.1.1` into `main`.** Done 2026-12-04. Before that, `main` was 5 commits behind and did not
       have the Shef rebrand. S
 
