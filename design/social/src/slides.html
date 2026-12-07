@@ -1,0 +1,96 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* Carousel slides in the App Store screenshots' style (same type, colours and Shef poses).
+   ?post=<name>&n=<slide>&fmt=ig  -> 1080x1350, an Instagram carousel slide
+                         &fmt=tt  -> 1080x1920, a TikTok photo-mode slide. TikTok draws its
+   own buttons down the right edge and the caption over the bottom, so tt keeps
+   everything inside a safe box: 200px from the top, 470px from the bottom, 150px on the right. */
+html,body{margin:0;background:#09090b}
+.p{position:relative;width:100vw;height:100vh;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;
+   background:radial-gradient(900px 700px at 50% 0%,#1d1a17 0%,#09090b 70%);
+   font-family:-apple-system,"SF Pro Display","Helvetica Neue","Segoe UI",sans-serif;color:#f4f4f5}
+.ig{padding:96px 84px 84px}
+.tt{padding:210px 150px 470px 84px}
+h1{margin:0;font-size:100px;line-height:1.04;font-weight:800;letter-spacing:-2.5px}
+.tt h1{font-size:96px}
+h1 b{color:#c9976a;font-weight:800}
+.sub{margin-top:30px;font-size:42px;line-height:1.28;color:#a1a1aa;font-weight:500;max-width:860px}
+.vis{position:relative;flex:1;margin-top:44px;min-height:0;overflow:hidden}
+.vis > *{position:absolute;left:50%;transform:translateX(-50%)}
+.shef{bottom:0;height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 30px 50px rgba(0,0,0,.65))}
+.card{top:0;height:100%;border-radius:34px;box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 0 2px #2a2a30}
+.tag{top:22px;transform:translateX(-50%);left:50%;background:rgba(255,255,255,.12);border-radius:99px;padding:8px 22px;font-size:26px;font-weight:600;letter-spacing:2px;color:#d4d4d8}
+.phone{top:0;width:var(--w);border:12px solid #2a2a30;border-radius:110px;overflow:hidden;background:#09090b;box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 3px #111}
+.phone .sb{height:calc(var(--w)*.118);position:relative}
+.phone .sb i{position:absolute;left:50%;top:26%;width:28%;height:52%;transform:translateX(-50%);background:#000;border-radius:99px}
+.phone .sb span{position:absolute;left:11%;top:33%;font-size:calc(var(--w)*.04);font-weight:600}
+.phone img{display:block;width:100%}
+.fade{left:0;right:0;transform:none;bottom:0;height:220px;background:linear-gradient(to bottom,rgba(9,9,11,0),#09090b 70%)}
+.list{top:0;left:0;right:0;transform:none;display:flex;flex-direction:column;gap:22px}
+.row{display:flex;align-items:center;gap:30px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:34px;padding:30px 34px}
+.row .n{font-size:52px;font-weight:800;color:#c9976a;width:52px;text-align:center}
+.row .t{font-size:48px;font-weight:700;line-height:1.12}
+.row .a{font-size:36px;color:#a1a1aa;font-weight:500;margin-top:6px}
+.under{bottom:0;height:var(--uh);filter:drop-shadow(0 30px 50px rgba(0,0,0,.65))}
+.foot{position:absolute;left:84px;bottom:56px;display:flex;align-items:center;gap:16px;font-size:30px;font-weight:700;letter-spacing:6px;color:#d4d4d8}
+.foot img{width:56px;height:56px}
+.tt .foot{display:none}
+.swipe{position:absolute;right:84px;bottom:60px;font-size:30px;color:#8a8a93;font-weight:600}
+.big{font-size:44px;font-weight:700;color:#f4f4f5;margin-top:26px}
+</style></head><body><div id="p"></div><script>
+const q = new URLSearchParams(location.search);
+const post = q.get("post") || "wrapped", n = +(q.get("n") || 1), fmt = q.get("fmt") || "ig";
+const POSE = f => "/design/app-store-screenshots/source/pose-" + f + ".svg";
+const SHOT = f => "/design/app-store-screenshots/source/" + f;
+
+// Each slide: h (headline, <b> = the brown words), s (the line under it), v (the picture).
+const POSTS = {
+  // Wrapped season (early December): everyone posts what they already listen to.
+  wrapped: [
+    { h: "Wrapped is songs you <b>already knew.</b>", s: "Here’s the other list.", v: { pose: "reveal" } },
+    { h: "Same five artists <b>as last year?</b>", s: "Most apps keep serving what you already play. It’s safe. It’s also the same 40 songs.", v: { pose: "vibe" } },
+    { h: "Shef packs a <b>to-go box.</b>", s: "Every song you kept this year that you’d never heard before.", v: { card: "/design/social/posts/01-wrapped/togo-example.png", tag: "EXAMPLE" } },
+    { h: "One swipe <b>per song.</b>", s: "Right to keep, left to skip. Every song starts at its best part.", v: { phone: "c9.png" } },
+    { h: "Sift. <b>Free on iPhone.</b>", s: "Search “Sift Music Discovery” on the App Store, or tap the link in bio.", v: { pose: "orderup" } },
+  ],
+};
+
+// "If you like ___, swipe these": the songs come from the post folder's likes.json,
+// written from a real run of the app (see SOCIAL-SETUP.md), never typed in by hand.
+async function likesPost() {
+  const d = await fetch(q.get("data")).then(r => r.json());
+  const songs = d.songs.slice(0, 6);
+  return [
+    { h: `If you like <b>${esc(d.seed)}</b>`, s: "Sift found these. Not one of them is by " + (d.seeds.length > 1 ? "either." : esc(d.seed) + "."), v: { pose: "reveal" } },
+    { h: "Swipe <b>these.</b>", s: "", v: { list: songs.slice(0, 3), from: 1, under: "lovepass" } },
+    { h: "And <b>these.</b>", s: "", v: { list: songs.slice(3, 6), from: 4, under: "vibe" } },
+    { h: `Typed in <b>${esc(d.seed)}.</b>`, s: "That’s all it took. Every song starts at its best part.", v: { phone: d.shot || "c9.png", raw: !!d.shot } },
+    { h: "Sift. <b>Free on iPhone.</b>", s: "Search “Sift Music Discovery” on the App Store, or tap the link in bio.", v: { pose: "orderup" } },
+  ];
+}
+
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function vis(v, box) {
+  if (v.pose) return `<img class="shef" src="${POSE(v.pose)}">`;
+  if (v.card) return `<img class="card" src="${v.card}">` + (v.tag ? `<div class="tag">${v.tag}</div>` : "");
+  if (v.phone) {
+    // The whole phone, buttons included: a capture is 1320x2868, plus the status bar and frame.
+    const w = Math.min(box.w * 0.72, (box.h - 30) / (2868 / 1320 + 0.118));
+    return `<div class="phone" style="--w:${Math.round(w)}px"><div class="sb"><span>9:41</span><i></i></div><img src="${v.raw ? v.phone : SHOT(v.phone)}"></div>`;
+  }
+  if (v.list) return `<div class="list">${v.list.map((t, i) =>
+    `<div class="row"><div class="n">${v.from + i}</div><div><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div></div></div>`).join("")}</div>` +
+    (v.under ? `<img class="under" src="${POSE(v.under)}" style="--uh:${Math.round(box.h * 0.36)}px">` : "");
+  return "";
+}
+(async () => {
+  const slides = post === "likes" ? await likesPost() : POSTS[post];
+  const c = slides[n - 1];
+  const p = document.getElementById("p");
+  p.className = "p " + fmt;
+  p.innerHTML = `<h1>${c.h}</h1>${c.s ? `<div class="sub">${c.s}</div>` : ""}<div class="vis" id="vis"></div>` +
+    `<div class="foot"><img src="/design/icon/shef-mark.svg">SIFT</div>` +
+    (fmt === "ig" && n === 1 ? `<div class="swipe">swipe →</div>` : "");
+  const box = document.getElementById("vis").getBoundingClientRect();
+  document.getElementById("vis").innerHTML = vis(c.v, { w: box.width, h: box.height });
+})();
+</script></body></html>

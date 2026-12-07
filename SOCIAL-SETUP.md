@@ -1,0 +1,131 @@
+# Sift on TikTok and Instagram: setup guide
+
+Written 2026-12-06. The working plan for both accounts, for Peter (**P**) and Claude (**C**).
+Ideas and rules live in `ADVERTISING-IDEAS.md`; this file is the order to do things in.
+Finished posts are in `design/social/posts/`, one folder each, with a `caption.txt`.
+
+## How we split the work
+
+- **P** creates the accounts, holds the passwords and two-factor codes, posts from the phone
+  (that is where sounds get added), and replies to comments in his own voice.
+- **C** makes the posts and captions, keeps this file current, and, once P is logged in on
+  a computer, edits the profiles and reads the numbers.
+- **C never logs in with a password.** Don't paste passwords into the chat. P logs in
+  in Chrome himself; C works in the logged-in tab.
+- **C never posts, comments, follows or sends a message without P's yes for that one
+  action.** Profile edits need a yes too: "go ahead with the profile" covers that step.
+
+## 1. Decide (P)
+
+- [ ] **Handle: `@siftmusic.app` on both.** Checked 2026-12-06: free on TikTok and
+      Instagram, and it matches the link people type. Taken: `@siftmusic` (Instagram, a
+      London deep-house label) and `@sift.music`. Note `@siftmusicapp` on Instagram is a
+      different app, "Sift • Music Cleanup", which also swipes through songs, so the Shef
+      picture and the word "discovery" are what tell people which Sift this is.
+      Backup handle: `@shef.sift`. Availability can change; signup confirms it.
+- [ ] **A brand page, not a persona.** The account is Sift's own, so nothing needs
+      disclosing. (A "guy who finds songs" persona needs "made by the developer of Sift"
+      in the bio. See ADVERTISING-IDEAS.md.)
+- [ ] **Account type, and with it the music.** As far as I know, Business accounts on
+      both apps can only use each app's commercial music library, while personal and
+      Creator accounts get the full catalogue under terms written for personal use. Sift's
+      posts advertise an app, so **my recommendation is Business on both, with sounds from
+      the commercial library or your own voice.** It keeps the account safe from takedowns,
+      and on TikTok a Business account can, as far as I know, add a link in the bio without
+      waiting for 1,000 followers. Check both points on screen while signing up; if they
+      differ from this, tell C and this file gets corrected.
+- [ ] **Signup email:** `petervlahosk2000@gmail.com`, the Sift address. Password in a
+      password manager, two-factor on.
+
+## 2. Create the accounts (P, on the phone)
+
+- [ ] Instagram: sign up with the handle above, then Settings → Account type and tools →
+      Switch to professional account → **Business**, category **App Page** (or **Music**).
+- [ ] TikTok: sign up with the same handle, then Settings → Account → Switch to **Business
+      Account**, category **Music** or **Apps**.
+- [ ] Log in to both on this PC's Chrome (or the Mac's), then tell C "go ahead with the
+      profile".
+
+## 3. The profile (C, once P is logged in and says go; or P by hand)
+
+Files are in `design/social/profile/`.
+
+| Field | Instagram | TikTok |
+| --- | --- | --- |
+| Picture | `avatar.png` | `avatar.png` |
+| Name | `Sift · Music Discovery` | `Sift — Music Discovery` |
+| Bio | see below (150 max) | see below (80 max) |
+| Link | `https://ig.siftmusic.app` | `https://tt.siftmusic.app` |
+
+Instagram bio:
+```
+Songs you've never heard, one swipe at a time 🎧
+Type 2 artists you love. Shef cooks the rest.
+Free on iPhone 👇
+```
+
+TikTok bio:
+```
+Songs you've never heard. One swipe each 🎧
+Free on iPhone 👇
+```
+
+- The two links are different on purpose: each counts installs separately in App Store
+  Connect (Analytics → Acquisition → Campaigns). Never swap them or use the plain App
+  Store link.
+- If TikTok will not take a link yet, end the bio with `Search "Sift Music Discovery"`.
+- Instagram highlights, once there is a story for each: covers are
+  `highlight-how.png` (How it works), `highlight-finds.png` (Finds),
+  `highlight-recipes.png` (Recipes), `highlight-togo.png` (To-go box).
+
+## 4. The first week (P posts, C has the files ready)
+
+| Day | TikTok | Instagram | Files |
+| --- | --- | --- | --- |
+| 1 | Photo post: Wrapped | Carousel: Wrapped | `posts/01-wrapped/` |
+| 2 | Video: If you like Fred again.. & Four Tet | Reel: same video | `posts/02-if-you-like/video.mp4` |
+| 3 | A Shef clip | Same clip as a Reel | Shef videos on the Mac, captions in `design/stories/captions.txt` |
+| 4 | A reply to a "3 artists" comment (C makes it) | Carousel: If you like… | `posts/02-if-you-like/ig-*.png` |
+| 5 | Build story: you, talking (ADVERTISING-IDEAS #11) | Same as a Reel | filmed by P |
+| 6–7 | Two more "If you like" (C makes them) | Stories with the link sticker | `posts/03-…` |
+
+- **Pin three posts** on each: Wrapped, the first "If you like" video and the build story.
+- **Wrapped is time-limited.** Post 01 is worth most this week and nearly nothing in
+  January. If the accounts aren't ready by about 15 December, skip it.
+- **Swap in your real to-go box.** On your phone: You → My to-go box → Save Image, and use
+  it in place of the example on Wrapped slide 3.
+
+### Sound
+The videos are silent on purpose. In the app's editor, add one of:
+- **Your voice** (best for "If you like"): "I typed in Fred again.. and Four Tet. Here's what
+  Sift cooked." Voice makes people stay.
+- **A track from the commercial music library** that fits the genre, at low volume.
+Not the songs from the deck, unless step 1 settled that the account may use them.
+
+## 5. Making more posts (C)
+
+Each "If you like" post is a real run of the web build, recorded in headless Chrome:
+```
+node   design/social/src/record.js "Artist one|Artist two" <scratch folder> 13
+python design/social/src/make-post.py <scratch folder>
+```
+- The songs on the slides are whatever Sift served on that run, in order, minus songs by
+  the artists typed in. They are never typed in by hand.
+- Album art and artist photos are blurred in the recording (`record.js`), because they are
+  not ours to post and some are an artist's face.
+- Each post gets its own folder: `make-post.py <scratch folder> 03-khruangbin` writes
+  `posts/03-khruangbin/` (slides, video, the run's `likes.json`). Then add a `caption.txt`.
+- Static posts (carousels, covers) are HTML in `design/social/src/`, rendered by
+  `node design/social/src/render.js`.
+
+Next seeds, picked because people search "songs like ___" for them: Khruangbin, Kaytranada,
+Clairo, Tame Impala, Peggy Gou, Men I Trust, Bon Iver, Charli xcx. Commenters' picks come
+first once there are any.
+
+## 6. Every week
+
+- [ ] **P:** post daily for the first 30 days; reply to comments the same day.
+- [ ] **C:** read installs per campaign in App Store Connect (tiktok vs ig) and, if P is
+      logged in, each post's views, 3-second hold, profile visits and link taps. Write the
+      results into ADVERTISING-IDEAS.md under "How to judge a post".
+- [ ] **Both:** after two weeks, drop the two weakest formats and double the two strongest.

@@ -33,3 +33,6 @@ ios/App/App/config 2.xml
 design/shef-3d/
 design/stories/*.mp4
 design/app-store-screenshots/previous-1.1/
+
+# Social posts: intermediate renders
+design/social/src/.build/

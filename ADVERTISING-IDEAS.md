@@ -8,6 +8,8 @@ PROJECT.md (kitchen / villain / payoff) and the three Shef clips with captions i
 
 ## Account setup (do once)
 
+The step-by-step version, with the handle, bios and who does what, is `SOCIAL-SETUP.md`.
+
 - [ ] Same handle on both, with "sift" in it.
 - [ ] Bio: one line saying what it does, then "Free on iPhone".
 - [ ] **Say who runs it.** If the account is a persona ("a guy who finds songs") rather than

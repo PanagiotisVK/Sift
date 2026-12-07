@@ -1,0 +1,66 @@
+{
+ "seed": "Fred again.. & Four Tet",
+ "seeds": [
+  "Fred again..",
+  "Four Tet"
+ ],
+ "songs": [
+  {
+   "title": "I Know There's Gonna Be (Good Times) [Instrumental]",
+   "artist": "Jamie xx",
+   "year": 2015
+  },
+  {
+   "title": "Ghost Ship",
+   "artist": "Bonobo",
+   "year": 2012
+  },
+  {
+   "title": "All My Friends",
+   "artist": "Barry Can't Swim",
+   "year": 2025
+  },
+  {
+   "title": "Epiphany",
+   "artist": "Ross from Friends",
+   "year": 2019
+  },
+  {
+   "title": "Someday",
+   "artist": "DJ Seinfeld",
+   "year": 2021
+  },
+  {
+   "title": "No Reason (feat. Nick Murphy)",
+   "artist": "Bonobo",
+   "year": 2017
+  },
+  {
+   "title": "Up the Down Steroids",
+   "artist": "Dadamnphreaknoizphunk",
+   "year": 2011
+  },
+  {
+   "title": "Everything Is Going To Be Alright",
+   "artist": "Barry Can't Swim",
+   "year": 2021
+  },
+  {
+   "title": "That Kind of Woman (Jacques Lu Cont Remix) [Mixed]",
+   "artist": "Dua Lipa & The Blessed Madonna",
+   "year": 2020
+  },
+  {
+   "title": "Lebanese Blonde (Remastered Version)",
+   "artist": "Thievery Corporation",
+   "year": 1997
+  },
+  {
+   "title": "Break My Heart / Cosmic Girl (Dimitri From Paris Edit) [Mixed]",
+   "artist": "Dua Lipa, Jamiroquai & The Blessed Madonna",
+   "year": 2020
+  }
+ ],
+ "shot": "/design/social/posts/02-if-you-like/card.png",
+ "recorded_from": "record.js run of the web build; songs are the engine's own output, in order"
+}

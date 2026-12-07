@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* The frame around the screen recording in an "If you like ___" video, 1080x1920, with a
+   transparent hole where the recording shows through. make-post.py lays the recording
+   underneath. k=hook is the opening headline, k=cta the closing one. The hole sits
+   between TikTok's top bar and its caption area, clear of the buttons on the right. */
+html,body{margin:0;background:transparent}
+.p{position:relative;width:1080px;height:1920px;overflow:hidden;
+   font-family:-apple-system,"SF Pro Display","Helvetica Neue","Segoe UI",sans-serif;color:#f4f4f5}
+.hole{position:absolute;left:230px;top:470px;width:620px;height:1314px;border-radius:84px;box-sizing:border-box;
+      border:12px solid #2a2a30;box-shadow:0 0 0 2400px #0b0b0d}
+.glow{position:absolute;left:0;right:0;top:0;height:470px;background:radial-gradient(900px 520px at 50% 0%,#1d1a17 0%,rgba(11,11,13,0) 80%)}
+.txt{position:absolute;left:84px;right:84px;top:190px;text-align:center}
+h1{margin:0;font-size:76px;line-height:1.05;font-weight:800;letter-spacing:-2px}
+h1 b{color:#c9976a;font-weight:800}
+.sub{margin-top:18px;font-size:36px;color:#a1a1aa;font-weight:500}
+</style></head><body><div class="p" id="p"></div><script>
+(async () => {
+  const q = new URLSearchParams(location.search), k = q.get("k") || "hook";
+  const d = await fetch(q.get("data")).then(r => r.json());
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const T = {
+    hook: [`If you like <b>${esc(d.seed)}</b>`, "I typed them in. Sift cooked the rest."],
+    cta: ["Sift. <b>Free on iPhone.</b>", "Search “Sift Music Discovery” · link in bio"],
+  }[k];
+  document.getElementById("p").innerHTML = `<div class="glow"></div><div class="hole"></div>
+    <div class="txt"><h1>${T[0]}</h1><div class="sub">${T[1]}</div></div>`;
+})();
+</script></body></html>

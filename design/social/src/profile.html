@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* Profile picture (k=avatar, 1080x1080) and Instagram highlight covers (1080x1920).
+   Both platforms crop the picture to a circle and highlights to a small circle in the
+   middle, so everything that matters sits well inside the centre. */
+html,body{margin:0;background:#09090b}
+.p{position:relative;width:100vw;height:100vh;overflow:hidden;background:radial-gradient(70vmin 70vmin at 50% 42%,#1d1a17 0%,#09090b 75%)}
+.p img,.p svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+</style></head><body><div class="p" id="p"></div><script>
+const k = new URLSearchParams(location.search).get("k") || "avatar";
+const W = "#f4f4f5", INK = "#26262c", BROWN = "#b8875a";
+const ICONS = {
+  // Shef, as on the app icon. The mark's own box is square, so 78% of the width keeps
+  // the hat and mustache inside the circle crop.
+  avatar: `<img src="/design/icon/shef-mark.svg" style="width:78%">`,
+  how: `<img src="/design/icon/shef-mark.svg" style="width:560px">`,
+  // A heart: the Love button.
+  finds: `<svg viewBox="0 0 24 24" width="420" height="420"><path fill="${W}" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+  // An open cookbook.
+  recipes: `<svg viewBox="0 0 48 40" width="470" height="392"><path d="M24 8 C18 3 9 3 3 5 v28 c6 -2 15 -2 21 3 z" fill="${W}"/><path d="M24 8 C30 3 39 3 45 5 v28 c-6 -2 -15 -2 -21 3 z" fill="${W}"/><path d="M24 8 v28" stroke="${INK}" stroke-width="1.6"/><g fill="${BROWN}"><rect x="30" y="13" width="2" height="5" rx="1"/><rect x="33.5" y="11" width="2" height="9" rx="1"/><rect x="37" y="13.5" width="2" height="4" rx="1"/></g></svg>`,
+  // The to-go box from the share card.
+  togo: `<svg viewBox="0 0 100 110" width="440" height="484"><path d="M13 42 A37 38 0 0 1 87 42" fill="none" stroke="${BROWN}" stroke-width="3.2" stroke-linecap="round"/><path d="M9 42 H91 L80 104 H20 Z" fill="${W}"/><path d="M9 42 H91 L78 24 H22 Z" fill="${W}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><g fill="${BROWN}">${[7,13,18,11,16,9,5].map((h,i)=>`<rect x="${32.5+i*5.2}" y="${73-h/2}" width="3" height="${h}" rx="1.5"/>`).join("")}</g></svg>`,
+};
+document.getElementById("p").innerHTML = ICONS[k];
+</script></body></html>
