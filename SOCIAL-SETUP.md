@@ -97,8 +97,10 @@ Free on iPhone 👇
 
 **Scheduled on TikTok (6 Dec, by C), all 6:00 PM New York time:** 02 Fred again.. & Four Tet on
 7 Dec, 03 Khruangbin & Tame Impala on 9 Dec, 04 Kaytranada & Peggy Gou on 11 Dec. Each has a
-TikTok-library sound, "Your brand" on, and passed TikTok's music copyright check. Change or
-cancel them in TikTok Studio → Posts. Instagram's website can't schedule or add music, so the
+TikTok-library sound, "Your brand" on, and passed TikTok's music copyright check. On 7 Dec all
+three were swapped for the re-recorded versions (60 fps, open on a love) with the new captions.
+TikTok Studio on the web can delete them, but a post with "Your brand" on can only be edited
+in the TikTok app. Instagram's website can't schedule or add music, so the
 same three go up as Reels from the Instagram app (+ → Reel → add audio → More options /
 Advanced settings → Schedule), captions in each post's `caption.txt`.
 
