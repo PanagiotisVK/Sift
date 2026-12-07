@@ -133,6 +133,27 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       Blank tag profile: Apple neighbours must share a label with a seed. Measured with
       musicbrainz.org blocked, Kaytranada + Peggy Gou: main served Lil Baby, Travis Scott,
       Gunna; the fix serves Disclosure, Flume, AlunaGeorge, ODESZA.
+- [ ] **Shared MusicBrainz store: first song in ~3.5 s instead of ~14 s.** Measured
+      2026-12-07 in headless Chrome on the Windows PC, brand-new user, three seed pairs, two
+      runs each, alternating so network weather hits both sides:
+
+      | Seeds | Today | With a store |
+      |---|---|---|
+      | Kaytranada + Peggy Gou | 10.8 s, 8.7 s | 3.6 s, 8.7 s (2 answers missing) |
+      | Khruangbin + Tame Impala | 16.4 s, 20.5 s | 2.6 s, 3.1 s |
+      | Fred again.. + Four Tet | 12.2 s, 19.5 s | 3.6 s, 3.5 s |
+
+      The store was simulated: answers recorded from a real run, replayed at 150 ms each
+      outside the one-a-second queue. MusicBrainz is the whole critical path. Once it has
+      answered, ListenBrainz finishes within 2 s, and today about half the MusicBrainz
+      requests are "busy" retries (6-11 requests for 4-5 answers). A miss costs what it
+      costs today (the 8.7 s store run). Returning users already have this from the
+      phone's own cache; the store is for first-time users, i.e. everyone a post sends.
+      Design: a Supabase table per MBID (tags, aliases, name) plus name -> MBID. Phones
+      read it first. On a miss the phone asks MusicBrainz as today and tells the store,
+      which fetches that artist itself from a server-side queue at 1 request/second, so
+      no phone ever writes tags. Build it once MetaBrainz answers the licence question
+      (section 8). M · build
 - [ ] **Listen time as a signal.** Verified missing. A skip at 2 seconds and a skip at 25
       seconds count the same today. M · build
 - [ ] **Late-deck chart drift** (the `pool < 3` fallback, line 3225). It was "the next engine
