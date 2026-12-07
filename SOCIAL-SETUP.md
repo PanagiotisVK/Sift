@@ -90,7 +90,7 @@ Free on iPhone 👇
 | --- | --- | --- | --- |
 | 1 | Photo post: Wrapped | Carousel: Wrapped | `posts/01-wrapped/` |
 | 2 | Video: If you like Fred again.. & Four Tet | Reel: same video | `posts/02-if-you-like/video.mp4` |
-| 3 | A Shef clip | Same clip as a Reel | Shef videos on the Mac, captions in `design/stories/captions.txt` |
+| 3 | A Shef clip | Same clip as a Reel | On the Mac: `~/Desktop/Sift-Content/Videos/`, captions and order in `~/Desktop/Sift-Content/CAPTIONS.md` |
 | 4 | A reply to a "3 artists" comment (C makes it) | Carousel: If you like… | `posts/02-if-you-like/ig-*.png` |
 | 5 | Build story: you, talking (ADVERTISING-IDEAS #11) | Same as a Reel | filmed by P |
 | 6–7 | Reply videos to "3 artists" comments (C makes them) | Stories with the link sticker | `posts/05-…` |
