@@ -127,6 +127,12 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 
 ## 5. Recommendation engine
 
+- [x] **Stay on-genre when MusicBrainz is busy or down.** Merged 2026-12-07 (`31b8991`), live
+      on the web; iPhone users get it with the next build (1.1.3). Busy: two retries per
+      request. Down: a one-minute breaker keeps the first card at ~9 s instead of 25 s.
+      Blank tag profile: Apple neighbours must share a label with a seed. Measured with
+      musicbrainz.org blocked, Kaytranada + Peggy Gou: main served Lil Baby, Travis Scott,
+      Gunna; the fix serves Disclosure, Flume, AlunaGeorge, ODESZA.
 - [ ] **Listen time as a signal.** Verified missing. A skip at 2 seconds and a skip at 25
       seconds count the same today. M · build
 - [ ] **Late-deck chart drift** (the `pool < 3` fallback, line 3225). It was "the next engine
