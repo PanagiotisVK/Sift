@@ -94,6 +94,57 @@ Ask an artist with 1k–20k followers to pick 20 songs for a deck. It takes them
 minutes and it is theirs to post. (Already assessed in PROJECT.md; listed here because
 this account is where the result gets published.)
 
+## Growth and rewards (brainstorm, 2026-12-07)
+
+### The rule every reward follows
+A reward is earned when a friend **installs Sift and makes an account** from your invite
+link, never for the act of sharing, posting or tagging. Apple's Guideline 3.2.2 bars
+rewarding people for actions like rating the app or downloading other apps, and Instagram
+and TikTok bar paying for shares or tags. "5 friends joined" is allowed; "share to 5 people"
+is not.
+
+What counts as "joined":
+- They opened Sift from **your** link (the add-link already records who brought whom).
+- They **made an account** (Sign in with Apple or a confirmed email) and picked a username.
+- They **actually used it**: finished onboarding and swiped at least ~10 songs. This stops
+  someone farming rewards with throwaway accounts.
+- One reward per person, ever: a deleted-and-remade account doesn't count twice.
+
+Until Sift Pro exists, rewards are saved as **Pro days** on the You tab and granted when Pro
+launches. Say exactly that; never imply a date.
+
+### Referral rewards
+1. **Bring friends, earn Pro days.** 1 friend joins = 3 days, 3 = a week, 5 = a month. The
+   friend gets a few days too, so the invite is a gift, not a favour.
+2. **Founding Cook badge.** The first 500 people who bring in a friend get a permanent badge
+   on their profile and taste card. Costs nothing; early users like being early.
+3. **Shef's guest list.** Each friend who joins adds a Cookbook slot (the "invite reward"
+   item in IMPROVEMENTS.md). Rewards with something that already exists.
+
+### Sharing built into the app (no reward needed)
+4. **Taste match.** "Our taste is 73% compatible. See yours →" with a link. The other person
+   has to join to see their side.
+5. **Sift Wrapped all year.** The to-go box exists; a monthly "Shef's November menu" gives a
+   regular reason to post.
+6. **"I found it first."** When a song you loved on Sift later blows up: "You found this 3
+   months before it charted." Every brag is an ad. Needs a chart or listener-count check
+   over time.
+7. **Blind taste test.** Send a friend 5 songs with the names hidden; they guess which one
+   you love most. A game they join to play.
+
+### Community and creators
+8. **"Comment 2 artists or genres"** (series 1 above). Every reply is a new post.
+9. **Small artists.** "This song has 400 listeners" (series 2), tagging the artist.
+10. **Guest Shef decks.** A local DJ or small artist curates a deck; Sift features it and
+    they share it.
+11. **Campus Shefs.** One student per school runs a campus page in exchange for free Pro.
+
+### Moments
+12. **"Beat Wrapped" week**, every December (series 3).
+13. **Milestone posts** with real numbers: "Sift just served its 100,000th new song."
+
+**First three to build:** taste match (4), friends earn Pro days (1), "I found it first" (6).
+
 ## Instagram-only
 
 - [ ] Stories with a link sticker: the only tappable link outside the bio.
