@@ -6,6 +6,8 @@
 // the songs are whatever the engine served on this run.
 //
 //   node design/social/src/record.js "Fred again..|Four Tet" <outDir> [cards=8]
+//   A seed written "genre:House" picks that genre chip instead of typing an artist, so a
+//   commenter's "2 artists or genres" works in any mix ("genre:Afro House|Black Coffee").
 //
 // The app runs from this checkout, so it is the code on the current branch.
 const { spawn } = require("child_process");
@@ -79,6 +81,28 @@ const chrome = spawn(CHROME, ["--headless=new", "--no-first-run", "--hide-scroll
 
   // Type each artist the way a person would, then take Sift's own suggestion.
   for (const name of SEEDS) {
+    if (/^genre:/i.test(name)) {
+      // Match the commenter's wording to Sift's own genre name ("neo soul" -> "Neo-Soul"),
+      // then type that name into the genre search, the way a person would.
+      const asked = name.replace(/^genre:/i, "").trim();
+      const g = await ev(`(() => { const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const want = norm(${JSON.stringify(asked)});
+        const all = [...document.querySelectorAll("#genreChips .chip")].map(c => c.dataset.g);
+        return all.find(x => norm(x) === want) || all.find(x => norm(x).includes(want)) || ""; })()`);
+      if (!g) throw new Error("Sift has no genre matching " + JSON.stringify(asked));
+      await ev(`(() => { const el = document.getElementById("genreSearch"); el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); return 1; })()`);
+      await sleep(800);
+      for (let i = 1; i <= g.length; i++) {
+        await ev(`(() => { const el = document.getElementById("genreSearch"); el.value = ${JSON.stringify(g)}.slice(0, ${i}); el.dispatchEvent(new Event("input")); return 1; })()`);
+        await sleep(110);
+      }
+      await sleep(900);
+      await ev(`(() => { const c = [...document.querySelectorAll("#genreChips .chip")].find(c => c.dataset.g === ${JSON.stringify(g)}); c.click(); return 1; })()`);
+      console.log("seed genre " + asked + " -> " + g);
+      SEEDS[SEEDS.indexOf(name)] = "genre:" + g;   // the post shows Sift's own spelling
+      await sleep(900);
+      continue;
+    }
     // Bring the artist box up to the middle of the screen, where the viewer is looking.
     await ev(`(() => { const el = document.getElementById("artistInput"); el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); return 1; })()`);
     await sleep(800);

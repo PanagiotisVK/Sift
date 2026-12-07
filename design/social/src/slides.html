@@ -60,10 +60,10 @@ async function likesPost() {
   const d = await fetch(q.get("data")).then(r => r.json());
   const songs = d.songs.slice(0, 6);
   return [
-    { h: `If you like <b>${esc(d.seed)}</b>`, s: "Sift found these. Not one of them is by " + (d.seeds.length > 1 ? "either." : esc(d.seed) + "."), v: { pose: "reveal" } },
+    { h: `If you like <b>${esc(d.seed)}</b>`, s: d.has_genre ? "Sift found these, starting from just that." : "Sift found these. Not one of them is by " + (d.seeds.length > 1 ? "either." : esc(d.seed) + "."), v: { pose: "reveal" } },
     { h: "Swipe <b>these.</b>", s: "", v: { list: songs.slice(0, 3), from: 1, under: "lovepass" } },
     { h: "And <b>these.</b>", s: "", v: { list: songs.slice(3, 6), from: 4, under: "vibe" } },
-    { h: `Typed in <b>${esc(d.seed)}.</b>`, s: "That’s all it took. Every song starts at its best part.", v: { phone: d.shot || "c9.png", raw: !!d.shot } },
+    { h: `${d.has_genre ? "Picked" : "Typed in"} <b>${esc(d.seed)}.</b>`, s: "That’s all it took. Every song starts at its best part.", v: { phone: d.shot || "c9.png", raw: !!d.shot } },
     { h: "Sift. <b>Free on iPhone.</b>", s: "Search “Sift Music Discovery” on the App Store, or tap the link in bio.", v: { pose: "orderup" } },
   ];
 }

@@ -29,8 +29,8 @@ The step-by-step version, with the handle, bios and who does what, is `SOCIAL-SE
 
 Each one is a repeatable format, so one idea is ten or more posts.
 
-### 1. "Comment 3 artists, I'll cook your deck"
-Someone comments three artists. You reply with a video: type them in, swipe the deck,
+### 1. "Comment 2 artists or genres, I'll cook your deck"
+Someone comments two artists or genres (any mix). You reply with a video: type them in, swipe the deck,
 show the two best finds. Every reply is a new post, the commenter comes back to watch,
 and others comment to get their turn. This is the one I would start with.
 

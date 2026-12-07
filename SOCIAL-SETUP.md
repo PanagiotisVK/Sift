@@ -91,9 +91,9 @@ Free on iPhone 👇
 | 1 | Photo post: Wrapped | Carousel: Wrapped | `posts/01-wrapped/` |
 | 2 | Video: If you like Fred again.. & Four Tet | Reel: same video | `posts/02-if-you-like/video.mp4` |
 | 3 | A Shef clip | Same clip as a Reel | On the Mac: `~/Desktop/Sift-Content/Videos/`, captions and order in `~/Desktop/Sift-Content/CAPTIONS.md` |
-| 4 | A reply to a "3 artists" comment (C makes it) | Carousel: If you like… | `posts/02-if-you-like/ig-*.png` |
+| 4 | A reply to a "2 artists or genres" comment (C makes it) | Carousel: If you like… | `posts/02-if-you-like/ig-*.png` |
 | 5 | Build story: you, talking (ADVERTISING-IDEAS #11) | Same as a Reel | filmed by P |
-| 6–7 | Reply videos to "3 artists" comments (C makes them) | Stories with the link sticker | `posts/05-…` |
+| 6–7 | Reply videos to "2 artists or genres" comments (C makes them) | Stories with the link sticker | `posts/05-…` |
 
 **Scheduled on TikTok (6 Dec, by C), all 6:00 PM New York time:** 02 Fred again.. & Four Tet on
 7 Dec, 03 Khruangbin & Tame Impala on 9 Dec, 04 Kaytranada & Peggy Gou on 11 Dec. Each has a
@@ -123,12 +123,16 @@ Not the songs from the deck, unless step 1 settled that the account may use them
 Each "If you like" post is a real run of the web build, recorded in headless Chrome:
 ```
 node   design/social/src/record.js "Artist one|Artist two" <scratch folder> 13
+node   design/social/src/record.js "genre:Afro House|Black Coffee" <scratch folder> 13   # genres too, any mix
 python design/social/src/make-post.py <scratch folder>
 ```
 - The songs on the slides are whatever Sift served on that run, in order, minus songs by
   the artists typed in. They are never typed in by hand.
 - Album art and artist photos are blurred in the recording (`record.js`), because they are
   not ours to post and some are an artist's face.
+- A commenter's genre is matched to Sift's own genre name ("neo soul" → Neo-Soul); if Sift
+  has no such genre the run stops, so pick the nearest one by hand. Onboarding needs two
+  picks, which is why the ask is "2 artists or genres".
 - Each post gets its own folder: `make-post.py <scratch folder> 03-khruangbin` writes
   `posts/03-khruangbin/` (slides, video, the run's `likes.json`). Then add a `caption.txt`.
 - Static posts (carousels, covers) are HTML in `design/social/src/`, rendered by

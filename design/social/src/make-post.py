@@ -12,6 +12,7 @@ The song list is the run's own output, in the order Sift served it, minus songs 
 artists that were typed in (the post says "none of them are by ...").
 Needs ffmpeg on PATH and Node 22+.
 """
+import re
 import json
 import os
 import shutil
@@ -34,8 +35,11 @@ def run(cmd: list[str]) -> None:
 
 
 def write_likes(rec: dict) -> dict:
-    seeds = rec["seeds"]
-    lower = [s.lower() for s in seeds]
+    # A seed written "genre:House" is a genre; show it without the prefix, and only
+    # leave out songs by the artists that were typed in.
+    raw = rec["seeds"]
+    seeds = [re.sub(r"(?i)^genre:", "", s).strip() for s in raw]
+    lower = [s.lower() for s, r in zip(seeds, raw) if not r.lower().startswith("genre:")]
     songs = [{"title": t["title"], "artist": t["artist"], "year": t.get("year")}
              for t in rec["served"] if not any(s in t["artist"].lower() for s in lower)]
     if len(songs) < 6:
@@ -43,6 +47,7 @@ def write_likes(rec: dict) -> dict:
     likes = {
         "seed": " & ".join(seeds),
         "seeds": seeds,
+        "has_genre": any(r.lower().startswith("genre:") for r in raw),
         "songs": songs,
         "shot": f"/design/social/posts/{POST_NAME}/card.png",
         "recorded_from": "record.js run of the web build; songs are the engine's own output, in order",
