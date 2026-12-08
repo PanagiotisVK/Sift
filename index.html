@@ -4687,6 +4687,48 @@ function startCooking() {
   }, 2300);
 }
 
+// The first deck is built behind a song, not behind a loading screen. Building it means
+// MusicBrainz (one request a second, often "busy"): measured 2026-12-07 on a new install,
+// the first card came 2-16 s after Start (eight runs, median ~11 s; 31 s on a bad one).
+// The first card is nearly always a song by an artist you typed anyway, and Apple hands
+// one over in ~0.5 s with no MusicBrainz at all. So it plays while the deck cooks; swipe
+// it before the deck is ready and you are back in the kitchen until it is (next()
+// below), never on an empty deck.
+let startPending = null;   // set while Start is still building the first deck
+let startShown = false;    // a card is on screen that Start must not replace
+async function quickFirstCard(token) {
+  let name = [...seedArtists.keys()][0], reason = null;
+  if (!name) {
+    const g = [...seedGenres.keys()][0], anchors = g ? (GENRE_ANCHORS[g] || [g]) : [];
+    name = anchors[Math.floor(Math.random() * anchors.length)];
+    reason = g && "Exploring " + g;
+  }
+  if (!name) return;
+  const want = nameKey(name);
+  const d = await itunesApi("search", { term: name, entity: "musicArtist", limit: 5 });
+  const hit = ((d && d.results) || []).find(r => nameKey(r.artistName) === want);   // exact name only: never a stranger
+  if (!hit) return;
+  const s = await itunesApi("lookup", { id: hit.artistId, entity: "song", limit: 12 });
+  // A known MBID puts a love on this card onto the seed itself; otherwise it is the
+  // Apple id, and Start swaps in the MBID once the seed has been resolved.
+  const mbid = lbNames[want] || null;
+  const pool = ((s && s.results) || [])
+    .filter(r => r.wrapperType === "track" && r.trackId && r.previewUrl && r.artworkUrl100 && r.artistId === hit.artistId)
+    .map((r, i) => AppleLBProvider._track(r, mbid, 400000, i))
+    .filter(t => !state.knownIds.has(t.id) && !state.knownKeys.has((t.title + "|" + t.artist.name).toLowerCase()) && !state.disliked.has(t.artist.name));
+  // Their own name on the credit, not a collaboration: the first card is the one place
+  // a duet with a chart act ("Black Coffee & David Guetta") reads as the whole deck.
+  const solo = pool.filter(t => nameKey(t.artist.name) === want);
+  const pick = pickArtistTracks(solo.length ? solo : pool)[0];
+  if (!pick || startPending !== token || startShown) return;   // the deck got there first
+  state.knownIds.add(pick.id); state.knownKeys.add((pick.title + "|" + pick.artist.name).toLowerCase());
+  const t = normalize(pick, reason || "More from " + pick.artist.name);
+  t._early = true;
+  startShown = true;
+  state.current = t;
+  updateDailyUI();
+  renderCard(t); playTrack(t); maybeCoach();
+}
 startBtn.onclick = async () => {
   startBtn.disabled = true; startBtn.textContent = "Building your radar…";
   if (!document.getElementById("deckStatus")) deck.innerHTML = DECK_COOKING_HTML;
@@ -4694,12 +4736,35 @@ startBtn.onclick = async () => {
   document.getElementById("tabbar").style.display = "flex";
   showScreen("discover");
   state.seedLabels = [...seedGenres.keys(), ...seedArtists.keys()];
-
+  const token = startPending = {};
+  startShown = false;
+  quickFirstCard(token).catch(e => console.warn("quick first card failed; the deck will deal the first card", e));
+  try {
+    await buildFirstDeck();
+  } finally {
+    // Hand over: if a card is playing (the quick one, or one dealt while cooking), leave
+    // it; the next swipe takes from the deck that is now ready.
+    const shown = startShown && startPending === token;
+    if (startPending === token) { startPending = null; startShown = false; }
+    if (!shown) next();
+    else if (state.current && !deck.querySelector(".card.ghost")) {
+      // The card went up before anything was queued (no peek drawn, so the head of the
+      // queue is free to change). The deck's best card is usually the same artist's own
+      // song, and so was the quick card: don't play the same artist twice in a row.
+      const i = state.queue.findIndex(t => t.artistId !== state.current.artistId && t.artist !== state.current.artist);
+      if (i > 0) state.queue.unshift(state.queue.splice(i, 1)[0]);
+      const ghost = peekGhost(state.queue[0]);
+      if (ghost) deck.insertBefore(ghost, deck.firstChild);
+    }
+  }
+};
+async function buildFirstDeck() {
   // register artist seeds (weighted, expand via related)
+  const seedIdByKey = {};
   for (const [name, w] of seedArtists) {
     setDeckStatus("Finding " + name + "…");
     const a = await searchArtist(name);
-    if (a) ensureArtist(a.id, a.name, 2.5 * w, { origin: "seed", nbFan: a.nb_fan }); // weight scales seeding
+    if (a) { ensureArtist(a.id, a.name, 2.5 * w, { origin: "seed", nbFan: a.nb_fan }); seedIdByKey[nameKey(name)] = a.id; } // weight scales seeding
     else toast("Couldn't find " + name + " — check the spelling on Apple Music.");   // never seed a stranger in their place
   }
   // register genre seeds via anchor artists (weighted), then expand through the graph
@@ -4711,10 +4776,15 @@ startBtn.onclick = async () => {
     const got = [];
     for (const name of anchors) {
       const a = await searchArtist(name);
-      if (a) got.push(ensureArtist(a.id, a.name, 1.5 * w, { origin: "seed", genreName: g, nbFan: a.nb_fan })); // weight scales seeding
+      if (a) { got.push(ensureArtist(a.id, a.name, 1.5 * w, { origin: "seed", genreName: g, nbFan: a.nb_fan })); seedIdByKey[nameKey(name)] = seedIdByKey[nameKey(name)] || a.id; } // weight scales seeding
     }
     seedsByGenre.set(g, got);
   }
+  // The quick first card came straight from Apple. Now that its artist is a resolved
+  // seed, point the card at that seed, so a love on it reinforces the seed (and the
+  // why-sheet can draw its route) rather than starting a second copy of the artist.
+  const cur = state.current;
+  if (cur && cur._early && /^ap-/.test(cur.artistId || "") && seedIdByKey[nameKey(cur.artist)]) cur.artistId = seedIdByKey[nameKey(cur.artist)];
   // One batched MusicBrainz call turns the seeds' tags into the deck's coherence
   // profile — worth the ~1s so even the FIRST refill filters against it.
   setDeckStatus("Learning what that sounds like…");
@@ -4739,8 +4809,7 @@ startBtn.onclick = async () => {
   orderQueue();
   save();
   if (cbPendingNew) cbFinishNew();
-  next();
-};
+}
 
 /* ---------- Screens + bottom nav ---------- */
 var welcomeSkipped = false;   // 1.1: left "Welcome back" through a notification or link, deck not started yet
@@ -4796,10 +4865,19 @@ const deck = document.getElementById("deck");
 const DECK_COOKING_HTML = deck.innerHTML;
 function next() {
   updateDailyUI(); // keep the Today's 20 pill honest whenever a new card lands
-  if (state.queue.length < 5 && !state.refilling) refill(); // top up in background
+  // Start is still building the first deck: don't run a refill in the middle of seeding,
+  // and with nothing queued yet go back to the kitchen. Start deals the next card.
+  if (startPending && !state.queue.length) {
+    state.current = null; startShown = false;
+    audio.pause();
+    deck.innerHTML = DECK_COOKING_HTML; startCooking();
+    return;
+  }
+  if (!startPending && state.queue.length < 5 && !state.refilling) refill(); // top up in background
   const track = state.queue.shift();
   state.current = track;
   if (!track) { renderEmpty(); return; }
+  if (startPending) startShown = true;
   renderCard(track);
   playTrack(track);
   maybeCoach();
@@ -4830,16 +4908,18 @@ document.getElementById("coachGo").onclick = () => {
   document.getElementById("coachOv").style.display = "none";
   state.coached = 1; state.tuneHinted = 1; save();
 };
+// Peek of the next card behind the current one, for depth
+function peekGhost(nextT) {
+  if (!nextT || !nextT.cover) return null;
+  const ghost = document.createElement("div");
+  ghost.className = "card ghost";
+  ghost.innerHTML = '<div class="art" style="background-image:url(\'' + nextT.cover + '\')"></div>';
+  return ghost;
+}
 function renderCard(track) {
   deck.innerHTML = "";
-  // Peek of the next card behind, for depth
-  const nextT = state.queue[0];
-  if (nextT && nextT.cover) {
-    const ghost = document.createElement("div");
-    ghost.className = "card ghost";
-    ghost.innerHTML = '<div class="art" style="background-image:url(\'' + nextT.cover + '\')"></div>';
-    deck.appendChild(ghost);
-  }
+  const ghost = peekGhost(state.queue[0]);
+  if (ghost) deck.appendChild(ghost);
   const card = document.createElement("div");
   card.className = "card";
   card.innerHTML =
@@ -5349,6 +5429,7 @@ function undoLast() {
   // bring the swiped track back as the current card
   if (state.current) state.queue.unshift(state.current);
   state.current = s.track;
+  if (startPending) startShown = true;   // brought back while the first deck cooks: Start must leave it up
   renderCard(s.track);
   playTrack(s.track);
   updateUndoBtn();

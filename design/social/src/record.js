@@ -137,6 +137,12 @@ const chrome = spawn(CHROME, ["--headless=new", "--no-first-run", "--hide-scroll
   // Full-resolution capture of the first card, for the carousel.
   const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, clip: { x: 0, y: 0, width: 390, height: 844, scale: 1.5 } });   // 2x page x 1.5 = 1170 wide, as before
   fs.writeFileSync(path.join(OUT, "card.png"), Buffer.from(shot.result.data, "base64"));
+  // Since the quick first card, the first song plays while the deck is still cooking.
+  // A listener stays on it; swiping now would cut back to the kitchen. Wait for the deck,
+  // and mark the wait so make-post.py can squeeze it out of the video.
+  mark("deck-wait");
+  for (let i = 0; i < 240; i++) { if (await ev(`(typeof startPending === "undefined" || !startPending) ? 1 : 0`)) break; await sleep(500); }
+  mark("deck-ready");
 
   // Love about half, the way the post describes: keep the good ones, skip the rest.
   const PLAN = ["love", "nope", "love", "love", "nope", "love", "nope", "love", "love", "nope", "love", "nope"];

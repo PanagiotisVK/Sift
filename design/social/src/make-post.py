@@ -68,11 +68,18 @@ def segments(rec: dict) -> list[tuple[float, float, float]]:
     teaser = []
     if "swipe-0-love" in m:
         teaser = [(m["swipe-0-love"] - 0.5, m["swipe-0-love"] + 0.9, 1.0)]
+    # Since the quick first card, the first song is up before the deck has cooked, and the
+    # recorder waits on it (deck-wait .. deck-ready) before swiping. Nothing moves on screen
+    # in that wait, so it is squeezed to half a second.
+    if "deck-wait" in m and "deck-ready" in m:
+        wait, ready = m["deck-wait"], m["deck-ready"]
+        deck = [(first, wait, 1.2), (wait, ready, max(1.0, (ready - wait) / 0.5)), (ready, end, 1.2)]
+    else:
+        deck = [(first, end, 1.2)]
     return teaser + [
         (m["onboarding"] + 0.9, start + 0.6, 1.6),     # typing the two picks, a little faster
         (start + 0.6, first, max(1.0, load_len / 2.0)),  # Shef cooking, squeezed to two seconds
-        (first, end, 1.2),                               # the deck and the Finds screen
-    ]
+    ] + deck                                            # the deck and the Finds screen
 
 
 def build_screen(run_dir: str, rec: dict) -> tuple[str, float]:

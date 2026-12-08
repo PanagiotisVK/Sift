@@ -133,6 +133,25 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       Blank tag profile: Apple neighbours must share a label with a seed. Measured with
       musicbrainz.org blocked, Kaytranada + Peggy Gou: main served Lil Baby, Travis Scott,
       Gunna; the fix serves Disclosure, Flume, AlunaGeorge, ODESZA.
+- [x] **First song in half a second.** Built 2026-12-07 (branch `feature/fast-first-card`).
+      Start now plays a song by the first artist you typed (or a genre pick's anchor) straight
+      from Apple, and builds the deck behind it. Measured in headless Chrome, brand-new user,
+      alternating with today's code so network weather hits both:
+
+      | Seeds | Today: first song | Now: first song | Now: rest of deck ready |
+      |---|---|---|---|
+      | Kaytranada + Peggy Gou | 11.2 s, 9.2 s | 0.5 s, 0.5 s | 6.7 s, 21.0 s |
+      | Bon Iver + Sufjan Stevens | 2.0 s, 14.9 s | 0.5 s, 0.5 s | 3.6 s, 3.1 s |
+      | Mitski + Japanese Breakfast | 15.9 s, 10.3 s | 0.5 s, 0.5 s | 8.2 s, 15.3 s |
+      | Fred again.. + Four Tet | 15.3 s, 9.2 s | 0.5 s, 0.5 s | 16.4 s, 12.3 s |
+      | Afro House + Indie Folk (chips) | 8.7 s | 0.6 s | 7.7 s |
+
+      The deck builds no faster; it builds while a song plays. Swipe the first song before the
+      deck is ready and Shef's kitchen comes back until it is. Undo, Finds and the why-sheet
+      work on that first card. `record.js` waits for the deck before swiping and
+      `make-post.py` squeezes that wait to half a second, so post videos keep their pace.
+      Live on the web once merged; iPhone users get it with 1.1.3. The shared store below
+      would still shorten the wait for the second song. S · build
 - [ ] **Shared MusicBrainz store: first song in ~3.5 s instead of ~14 s.** Measured
       2026-12-07 in headless Chrome on the Windows PC, brand-new user, three seed pairs, two
       runs each, alternating so network weather hits both sides:
