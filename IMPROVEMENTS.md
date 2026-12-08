@@ -128,7 +128,7 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 ## 5. Recommendation engine
 
 - [x] **Stay on-genre when MusicBrainz is busy or down.** Merged 2026-12-07 (`31b8991`), live
-      on the web; iPhone users get it with the next build (1.1.3). Busy: two retries per
+      on the web; on iPhone since 1.1.3 (43), live 2026-12-08. Busy: two retries per
       request. Down: a one-minute breaker keeps the first card at ~9 s instead of 25 s.
       Blank tag profile: Apple neighbours must share a label with a seed. Measured with
       musicbrainz.org blocked, Kaytranada + Peggy Gou: main served Lil Baby, Travis Scott,
@@ -150,10 +150,10 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       deck is ready and Shef's kitchen comes back until it is. Undo, Finds and the why-sheet
       work on that first card. `record.js` waits for the deck before swiping and
       `make-post.py` squeezes that wait to half a second, so post videos keep their pace.
-      Live on the web once merged; iPhone users get it with 1.1.3. The shared store below
+      Live on the web; on iPhone since 1.1.3 (43), 2026-12-08. The shared store below
       would still shorten the wait for the second song. S · build
 - [x] **Half the chart pop, no more feature leaks.** Merged 2026-12-07, live on the web;
-      iPhone gets it in 1.1.3 build 43. Two fixes. (1) A pull is the artist's own song:
+      on iPhone since 1.1.3 (43), 2026-12-08. Two fixes. (1) A pull is the artist's own song:
       Apple's song lookup also returns their features on other people's hits, so Syd
       served "ZAYN feat. Syd", Blood Orange served Mariah Carey and The Blessed Madonna
       served Dua Lipa. Now only songs the artist leads count, unless they lead fewer than two.
@@ -177,7 +177,7 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       Jamie xx and Au/Ra. Taylor Swift duets no longer come up as "More from Bon Iver".
       S · build
 - [x] **"Because you loved X" answers with the quieter neighbours too.** Merged 2026-12-07,
-      live on the web, iPhone in 1.1.3 build 43. After the fix above, 10 of the 18 chart
+      live on the web, on iPhone since 1.1.3 (43). After the fix above, 10 of the 18 chart
       cards left came from this path ("Espresso" after a Charli xcx song, "Anti-Hero",
       "Believer"). Same 20k rule, over the song's 15 closest matches instead of 10. Trap:
       ListenBrainz's similar-recordings rows carry no artist ids (`artist_credit_mbids` is
@@ -212,8 +212,9 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       Design: a Supabase table per MBID (tags, aliases, name) plus name -> MBID. Phones
       read it first. On a miss the phone asks MusicBrainz as today and tells the store,
       which fetches that artist itself from a server-side queue at 1 request/second, so
-      no phone ever writes tags. Build it once MetaBrainz answers the licence question
-      (section 8). M · build
+      no phone ever writes tags. **Unblocked 2026-12-08:** MetaBrainz said a server-side cache
+      is welcome and suggested this exact setup (section 8); the stealth start-up account is
+      pending review. M · build
 - [ ] **Listen time as a signal.** Verified missing. A skip at 2 seconds and a skip at 25
       seconds count the same today. M · build
 - [ ] **Late-deck chart drift** (the `pool < 3` fallback, line 3225). It was "the next engine
