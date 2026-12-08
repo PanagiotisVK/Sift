@@ -1,6 +1,6 @@
 // Renders a Shef reel from scenes.html frame by frame (exact timing, perfectly smooth):
 //   node design/social/shef/render-shef.js <scene> <out.mp4> [query string, e.g. "seed=...&songs=..."]
-// Scenes: intro, heard, order, pov. Output: 1080x1920, 30 fps, silent AAC track (add the sound in the app).
+// Scenes: intro, heard, order, pov, hello (20 s intro to Shef and the mission). Output: 1080x1920, 30 fps, silent AAC track (add the sound in the app).
 const { spawn, spawnSync } = require("child_process");
 const http = require("http"), fs = require("fs"), os = require("os"), path = require("path");
 const ROOT = path.resolve(__dirname, "../../..");
