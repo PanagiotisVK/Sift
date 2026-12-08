@@ -2759,6 +2759,59 @@ function mbApi(path, params) {
   return p;
 }
 function lbApi(url) { return fetch(url).then(r => r.ok ? r.json() : null).catch(() => null); }
+// The shared MusicBrainz store (supabase/2026-12-mb-store.sql, worker supabase/functions/
+// mb-fill). MusicBrainz is the whole critical path of a brand-new user's first deck: one
+// request a second, half of them "busy" retries. But every phone asks for the same public
+// data (an artist's name, aliases and genre tags), so phones read it from our store first,
+// outside the one-a-second queue, and only ask MusicBrainz for what the store lacks.
+// Measured with a simulated store: first song ~3.5 s instead of ~14 s. Phones never write
+// it: they only ask for an artist by MusicBrainz id, and the worker fetches it itself.
+const MB_STORE_MS = 1200;          // a slow store must never cost more than MusicBrainz would
+const MB_STORE_FRESH = 90 * 864e5; // tags drift slowly; past this the worker refetches
+// Plain REST with the public key rather than the supabase-js client: the client waits on a
+// signed-in user's token refresh before every query, and this data is the same for everyone.
+function sbRest() { try { return SB_URL && SB_KEY ? { url: SB_URL + "/rest/v1/", key: SB_KEY } : null; } catch (_) { return null; } }   // declared further down
+async function sbFetch(path, init) {
+  const sb = sbRest();
+  if (!sb) return null;
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const t = setTimeout(() => ctl && ctl.abort(), MB_STORE_MS);
+  try {
+    const r = await fetch(sb.url + path, Object.assign({ signal: ctl && ctl.signal }, init || {},
+      { headers: Object.assign({ apikey: sb.key, "Content-Type": "application/json" }, (init || {}).headers || {}) }));
+    return r.ok ? (r.status === 204 ? true : await r.json()) : null;
+  } catch (_) { return null; } finally { clearTimeout(t); }
+}
+// mbid -> MusicBrainz artist object for the ids the store holds; null = MusicBrainz has no
+// such artist (merged or deleted); absent = the store doesn't know yet (or didn't answer).
+async function storeArtists(ids) {
+  const out = {}, stale = [];
+  ids = [...new Set(ids || [])].filter(id => MBID_RE.test(id || ""));
+  await Promise.all([...Array(Math.ceil(ids.length / 100)).keys()].map(async i => {
+    const rows = await sbFetch("mb_artist?select=mbid,data,fetched_at&mbid=in.(" + ids.slice(i * 100, i * 100 + 100).join(",") + ")");
+    (Array.isArray(rows) ? rows : []).forEach(r => {
+      out[r.mbid] = r.data;
+      if (Date.now() - Date.parse(r.fetched_at) > MB_STORE_FRESH) stale.push(r.mbid);
+    });
+  }));
+  if (stale.length) mbWant(stale);
+  return out;
+}
+// The stored answer to the search artist:"<name>", looked up by the name's nameKey. Only
+// the key travels, in the request itself; the store never records what anyone typed.
+async function storeNameSearch(name) {
+  const key = nameKey(name);
+  if (!key) return null;
+  const rows = await sbFetch("mb_name?select=data&key=eq." + encodeURIComponent(key));
+  return (Array.isArray(rows) && rows[0] && rows[0].data) || null;
+}
+// Ask the worker to fetch these artists for everyone (seed: also their name search).
+// Fire and forget: the deck never waits on it.
+function mbWant(ids, seed) {
+  ids = [...new Set(ids || [])].filter(id => MBID_RE.test(id || ""));
+  for (let i = 0; i < ids.length; i += 100)
+    sbFetch("rpc/mb_want_add", { method: "POST", body: JSON.stringify({ ids: ids.slice(i, i + 100), seed: !!seed }) });
+}
 // One failed iTunes call (rate limit, offline) almost always means the NEXT twenty
 // fail too — and a burst of failures used to cascade into "no Apple id" verdicts all
 // over the graph. Pause all iTunes traffic briefly instead; callers see null (the
@@ -2802,14 +2855,24 @@ const normTag = t => t.toLowerCase().replace(/-/g, " ").trim();
 async function mbMetaFor(mbids) {  // ONE batched arid:() search fills tags for a whole neighborhood
   const need = mbids.filter(id => MBID_RE.test(id) && !(lbArtist[id] && lbArtist[id].tags));
   if (need.length) {
-    const d = await mbApi("artist/", { query: "arid:(" + need.join(" OR ") + ")", fmt: "json", limit: 100 });
+    // The shared store first; MusicBrainz only for what it doesn't hold yet, and those
+    // get queued for the worker so the next person's deck finds them there.
+    const have = await storeArtists(need);
+    const stored = need.filter(id => have[id] !== undefined);
+    const miss = need.filter(id => have[id] === undefined);
+    let d = null;
+    if (miss.length) {
+      d = await mbApi("artist/", { query: "arid:(" + miss.join(" OR ") + ")", fmt: "json", limit: 100 });
+      mbWant(miss);
+    }
     // A failed call is not the same as "these artists have no tags". Caching [] on a
     // timeout would permanently disable the genre filter for this whole neighbourhood —
     // and an unfiltered neighbourhood is precisely how the deck drifts off-genre. Leave
     // it uncached and let the next refill try again.
-    if (!d) return Object.fromEntries(mbids.map(id => [id, (lbArtist[id] && lbArtist[id].tags) || []]));
+    if (!d && !stored.length) return Object.fromEntries(mbids.map(id => [id, (lbArtist[id] && lbArtist[id].tags) || []]));
+    const answered = new Set(d ? need : stored);
     const got = {}, alias = {}, nm = {};
-    ((d && d.artists) || []).forEach(a => {
+    stored.map(id => have[id]).filter(Boolean).concat((d && d.artists) || []).forEach(a => {
       got[a.id] = (a.tags || []).sort((x, y) => y.count - x.count).slice(0, 10).map(t => normTag(t.name)).filter(t => !TAG_SKIP.test(t));
       // Aliases ride along in this response for free. appleArtistId needs them to find
       // non-Latin artists in Apple's catalogue, and taking them here saves it a
@@ -2819,6 +2882,7 @@ async function mbMetaFor(mbids) {  // ONE batched arid:() search fills tags for 
       nm[a.id] = a.name;
     });
     need.forEach(id => {
+      if (!answered.has(id)) return;   // MusicBrainz didn't answer for it: same rule, leave it uncached
       const m = lbArtist[id] = lbArtist[id] || {};
       m.tags = got[id] || [];
       if (!m.aliases) m.aliases = alias[id] || [];
@@ -3027,7 +3091,16 @@ async function appleArtistId(mbid) {  // MBID -> Apple artist id, via a verified
   if (!MBID_RE.test(mbid || "")) return null;
   const m = lbArtist[mbid] = lbArtist[mbid] || {};
   if (m.appleId !== undefined) return m.appleId;
-  if (!m.name) { const d = await mbApi("artist/" + mbid, { fmt: "json" }); m.name = (d && d.name) || null; }
+  if (!m.name) {
+    const s = (await storeArtists([mbid]))[mbid];
+    if (s) {
+      m.name = s.name || null;
+      if (!m.aliases) m.aliases = [...new Set((s.aliases || []).map(a => a.name))].filter(hasLatin).slice(0, 3);
+    } else {
+      const d = await mbApi("artist/" + mbid, { fmt: "json" }); m.name = (d && d.name) || null;
+      if (s === undefined) mbWant([mbid]);
+    }
+  }
   if (!m.name) { m.appleId = null; return null; }
 
   // MusicBrainz stores these artists under their native spelling; Apple files them
@@ -3126,7 +3199,10 @@ const AppleLBProvider = {
       // whether MusicBrainz happened to rank the right one first.
       const matches = l => l.filter(x => nameKey(x.name) === want ||
         (x.aliases || []).some(al => nameKey(al.name) === want));
-      let d = await mbApi("artist/", { query: 'artist:"' + name + '"', fmt: "json", limit: 5 });
+      // The store holds this exact search for artists people have seeded with before
+      // (filed under the name's nameKey, so "fred again" finds "Fred again.."'s answer).
+      const storedSearch = await storeNameSearch(name);
+      let d = storedSearch || await mbApi("artist/", { query: 'artist:"' + name + '"', fmt: "json", limit: 5 });
       let list = (d && d.artists) || [];
       let exact = matches(list);
       // Same tier rule as the Apple side: strict beats loose within the exact set.
@@ -3167,6 +3243,7 @@ const AppleLBProvider = {
       if (!a) return null;
       mbid = a.id; aName = a.name;
       lbNames[nameKey(name)] = mbid;
+      if (!storedSearch) mbWant([mbid], true);   // so the next person typing it skips MusicBrainz
     }
     const m = lbArtist[mbid] = lbArtist[mbid] || {};
     if (aName) m.name = aName;
