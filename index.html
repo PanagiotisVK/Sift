@@ -3991,12 +3991,39 @@ async function similarSongsFor(track) {
 async function resolveSimilarToTracks(rows, lovedArtist, wantN) {
   const seenArtist = new Set([nameKey(lovedArtist)]);   // variety: new artists only
   const apIds = [], byId = {};
-  let scanned = 0;
-  for (const c of rows) {
-    if (apIds.length >= wantN + 2 || ++scanned > 10) break;
-    const nm = c.artist_credit_name || "", ak = nameKey(nm);
-    if (!nm || seenArtist.has(ak) || state.disliked.has(nm)) continue;
+  // Household names wait their turn here too, by the same rule as the artist graph
+  // (fameLast). Once the graph stopped leaking chart pop, this path became the main
+  // source: 10 of the 18 chart cards left in the 2026-12-07 benchmark were
+  // "Because you loved" answers, e.g. "Espresso" after a Charli xcx song, "Anti-Hero",
+  // "Believer". So look at a few more of the song's neighbours than before (15 instead
+  // of 10) and take the quieter ones first. If every candidate is a household name,
+  // the order is the one ListenBrainz gave, as before.
+  const cands = [];
+  for (const c of rows.slice(0, 15)) {
+    const nm = c.artist_credit_name || "";
+    if (!nm || seenArtist.has(nameKey(nm)) || state.disliked.has(nm)) continue;
     if (state.knownKeys.has(((c.recording_name || "") + "|" + nm).toLowerCase())) continue;
+    cands.push(c);
+  }
+  // The similar-recordings rows name the artist but carry no artist id
+  // (artist_credit_mbids comes back null), so a listener lookup on them silently counts
+  // everyone as 0 and changes nothing. ListenBrainz's metadata API answers for all the
+  // recordings in one call (~0.6 s, outside the MusicBrainz queue). If it fails, every
+  // count is 0 and the order stays ListenBrainz's own, as before.
+  const recIds = cands.map(c => c.recording_mbid).filter(id => MBID_RE.test(id || ""));
+  const meta = recIds.length ? await lbApi("https://api.listenbrainz.org/1/metadata/recording/?inc=artist&recording_mbids=" + recIds.join(",")) : null;
+  const leadOf = c => {
+    const ar = ((((meta || {})[c.recording_mbid] || {}).artist || {}).artists || [])[0];
+    return (ar && ar.artist_mbid) || (c.artist_credit_mbids || [])[0] || null;
+  };
+  const asked = {};   // one listener call per artist, however many of their songs are here
+  const fansOf = id => id ? (asked[id] = asked[id] || lbListeners(id)) : Promise.resolve(0);
+  const fans = await Promise.all(cands.map(c => fansOf(leadOf(c))));
+  const ordered = fameLast(cands.map((c, i) => ({ c, nbFan: fans[i] }))).map(x => x.c);
+  for (const c of ordered) {
+    if (apIds.length >= wantN + 2) break;
+    const nm = c.artist_credit_name, ak = nameKey(nm);
+    if (seenArtist.has(ak)) continue;
     const m = await lbApi("https://labs.api.listenbrainz.org/apple-music-id-from-metadata/json?artist_name=" +
       encodeURIComponent(nm) + "&track_name=" + encodeURIComponent(c.recording_name || "") + "&release_name=");
     const id = m && m[0] && (m[0].apple_music_track_ids || [])[0];
@@ -4009,7 +4036,9 @@ async function resolveSimilarToTracks(rows, lovedArtist, wantN) {
   const d = await itunesApi("lookup", { id: apIds.join(",") });
   if (!d) return [];
   const out = [];
-  for (const r of (d.results || [])) {
+  // Keep the quiet-first order: don't rely on Apple returning the ids in the order sent.
+  const rank = id => { const i = apIds.findIndex(x => String(x) === String(id)); return i < 0 ? 99 : i; };
+  for (const r of (d.results || []).slice().sort((x, y) => rank(x.trackId) - rank(y.trackId))) {
     if (out.length >= wantN) break;
     if (r.wrapperType !== "track" || !r.previewUrl) continue;
     const c = byId[String(r.trackId)] || {};

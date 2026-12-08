@@ -176,10 +176,23 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       served Calvin Harris, Avicii and Dua Lipa in a Black Coffee deck, the new one serves
       Jamie xx and Au/Ra. Taylor Swift duets no longer come up as "More from Bon Iver".
       S · build
-- [ ] **"Because you loved X" is now the main chart source.** 10 of the 18 chart cards left
-      came from the song-similarity path after a love ("Espresso" after a Charli xcx song,
-      "Anti-Hero", "Believer", "Houdini"). The household-name rule above covers the artist
-      graph only. Apply the same 20k deferral to that path, then re-run `chartab.sh`. S · build
+- [x] **"Because you loved X" answers with the quieter neighbours too.** Merged 2026-12-07,
+      live on the web, iPhone in 1.1.3 build 43. After the fix above, 10 of the 18 chart
+      cards left came from this path ("Espresso" after a Charli xcx song, "Anti-Hero",
+      "Believer"). Same 20k rule, over the song's 15 closest matches instead of 10. Trap:
+      ListenBrainz's similar-recordings rows carry no artist ids (`artist_credit_mbids` is
+      null), so the first version counted everyone as 0 listeners and did nothing. Artist
+      ids now come from one `/1/metadata/recording?inc=artist` call (~0.6 s). Measured on
+      the 258 loved songs from both benchmarks, comparing the two answers each version
+      gives: household names 97 of 516 (19%) → 10 of 516 (2%). Portishead → Zero 7 and
+      Morcheeba instead of Massive Attack; Radiohead → Joy Division and Mazzy Star instead of
+      Pixies and The Smiths; Frank Ocean → Steve Lacy instead of Tyler, The Creator. The
+      full deck benchmark couldn't see it: decks swing too much (the version that did
+      nothing scored 25 vs 18). S · build
+- [ ] **"Reaching further out…" can cross through a household name.** A Portishead + Massive
+      Attack deck went to Gorillaz, then Queen, ZZ Top and Lynyrd Skynyrd. The 2-hop bridge
+      is picked for genre fit, not size; a bridge with 20k+ listeners lands among other
+      household names. Prefer quiet bridges the way `fameLast` prefers quiet targets. S · build
 - [ ] **Shared MusicBrainz store: first song in ~3.5 s instead of ~14 s.** Measured
       2026-12-07 in headless Chrome on the Windows PC, brand-new user, three seed pairs, two
       runs each, alternating so network weather hits both sides:
