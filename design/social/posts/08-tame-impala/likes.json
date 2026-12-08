@@ -1,0 +1,68 @@
+{
+ "seed": "Tame Impala & Arctic Monkeys",
+ "seeds": [
+  "Tame Impala",
+  "Arctic Monkeys"
+ ],
+ "has_genre": false,
+ "for": "",
+ "songs": [
+  {
+   "title": "The End Has No End",
+   "artist": "The Strokes",
+   "year": 2003
+  },
+  {
+   "title": "That Life",
+   "artist": "Unknown Mortal Orchestra",
+   "year": 2021
+  },
+  {
+   "title": "Between Love & Hate",
+   "artist": "The Strokes",
+   "year": 2003
+  },
+  {
+   "title": "Untitled (2012 Remaster)",
+   "artist": "Interpol",
+   "year": 2002
+  },
+  {
+   "title": "Like Acid Rain",
+   "artist": "Unknown Mortal Orchestra",
+   "year": 2015
+  },
+  {
+   "title": "If You Really Love Nothing",
+   "artist": "Interpol",
+   "year": 2018
+  },
+  {
+   "title": "Sympathy for Life",
+   "artist": "Parquet Courts",
+   "year": 2021
+  },
+  {
+   "title": "Sleeping with Ghosts",
+   "artist": "Placebo",
+   "year": 2003
+  },
+  {
+   "title": "Black Widow Spider",
+   "artist": "Parquet Courts",
+   "year": 2021
+  },
+  {
+   "title": "Sweet Dreams, TN",
+   "artist": "The Last Shadow Puppets",
+   "year": 2016
+  },
+  {
+   "title": "Can I Call You Tonight?",
+   "artist": "Dayglow",
+   "year": 2018
+  }
+ ],
+ "shot": "/design/social/posts/08-tame-impala/card.png",
+ "recorded_from": "record.js run of the web build; songs are the engine's own output, in order"
+}

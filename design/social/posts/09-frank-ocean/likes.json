@@ -1,0 +1,58 @@
+{
+ "seed": "Frank Ocean & SZA",
+ "seeds": [
+  "Frank Ocean",
+  "SZA"
+ ],
+ "has_genre": false,
+ "for": "",
+ "songs": [
+  {
+   "title": "Strawberry Amazing",
+   "artist": "Miguel",
+   "year": 2011
+  },
+  {
+   "title": "Don't Slack",
+   "artist": "Anderson .Paak & Justin Timberlake",
+   "year": 2020
+  },
+  {
+   "title": "Coffee (F***ing) [feat. Wale]",
+   "artist": "Miguel",
+   "year": 2015
+  },
+  {
+   "title": "Reborn",
+   "artist": "KIDS SEE GHOSTS",
+   "year": 2018
+  },
+  {
+   "title": "Come Down",
+   "artist": "Anderson .Paak",
+   "year": 2016
+  },
+  {
+   "title": "Come Back to Earth",
+   "artist": "Mac Miller",
+   "year": 2018
+  },
+  {
+   "title": "Bussdown (feat. Shaybo)",
+   "artist": "Jorja Smith",
+   "year": 2021
+  },
+  {
+   "title": "Blue World",
+   "artist": "Mac Miller",
+   "year": 2020
+  },
+  {
+   "title": "Imperfect Circle",
+   "artist": "Jorja Smith",
+   "year": 2016
+  }
+ ],
+ "shot": "/design/social/posts/09-frank-ocean/card.png",
+ "recorded_from": "record.js run of the web build; songs are the engine's own output, in order"
+}
