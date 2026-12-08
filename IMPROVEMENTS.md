@@ -268,7 +268,9 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       - **Server-side cache is fine** ("win-win"). Rate limits are per IP, so a server
         fetching for everyone would get 1 req/s in total; the suggested setup is the one
         planned: phones check our store first and send back what MusicBrainz returned.
-      To do: P registers the stealth-startup account (needs his login); reply thanks.
+      Done 2026-12-08: thanks sent; MetaBrainz account `siftmusic` (contact hello@siftmusic.app)
+      applied for Stealth Start-Up, state Pending until they review it. To do: verify the
+      email; optionally add a MusicBrainz credit line to the App Store description.
       S · account
 - [ ] Confirm **Small Business Program** enrolment (15% instead of 30%). From notes. S · dash
 - [ ] **Sift Pro**: verified nothing is built. Shape already decided in PROJECT.md:
