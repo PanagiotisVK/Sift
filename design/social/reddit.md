@@ -8,15 +8,16 @@ first hour and answer every comment. P posts these himself, from his own account
 
 ## r/SideProject
 
-**Title:** I got tired of "discovery" playlists full of songs I already knew, so I built an app that only plays songs you've never heard
+**Title:** I listen to a bit of everything (even songs in languages I don't understand), and finding more music I liked was harder than it should be, so I built an app for it
 
 **Body:**
 
 Hey r/SideProject! Solo dev here. Sift is my first app on the App Store, and it's free.
 
-The problem: every recommendation algorithm I tried kept serving the same 200 songs. Spotify's
-Discover Weekly, radio, "similar artists". Half of it I already knew, and the rest started with
-a 40-second intro I'd skip anyway.
+I like a bunch of different genres, even songs in languages I don't understand. But it was
+always tough to find more songs based on what I already liked, especially from artists I'd never
+heard of. Apple Music and Spotify (Spotify does it better) mostly kept recommending things I
+already knew, so I wanted to make an easier way to find new songs.
 
 So Sift works like this:
 
