@@ -1,6 +1,6 @@
 // Renders a Shef reel from scenes.html frame by frame (exact timing, perfectly smooth):
 //   node design/social/shef/render-shef.js <scene> <out.mp4> [query string, e.g. "seed=...&songs=..."]
-// Scenes: intro, heard, order, pov, hello (20 s intro to Shef and the mission). Output: 1080x1920, 30 fps, silent AAC track (add the sound in the app).
+// Scenes: intro, heard, order, pov; combined cuts hello (29 s), hellolong (43 s), howto (26 s). Output: 1080x1920, 30 fps, silent AAC track (add the sound in the app).
 const { spawn, spawnSync } = require("child_process");
 const http = require("http"), fs = require("fs"), os = require("os"), path = require("path");
 const ROOT = path.resolve(__dirname, "../../..");
@@ -36,7 +36,7 @@ const chrome = spawn(CHROME, ["--headless=new", "--hide-scrollbars", "--remote-d
     fs.writeFileSync(path.join(frames, "f" + String(i).padStart(5, "0") + ".jpg"), Buffer.from(shot.result.data, "base64"));
   }
   const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(frames, "f%05d.jpg"),
-    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "slow",
+    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest", "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-color_range", "tv", "-crf", "18", "-preset", "slow",
     "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", outFile], { stdio: "inherit" });
   console.log(r.status === 0 ? `ok ${outFile} (${n} frames)` : "ffmpeg failed");
   fs.rmSync(frames, { recursive: true, force: true });
