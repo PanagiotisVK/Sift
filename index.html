@@ -2764,7 +2764,8 @@ function lbApi(url) { return fetch(url).then(r => r.ok ? r.json() : null).catch(
 // request a second, half of them "busy" retries. But every phone asks for the same public
 // data (an artist's name, aliases and genre tags), so phones read it from our store first,
 // outside the one-a-second queue, and only ask MusicBrainz for what the store lacks.
-// Measured with a simulated store: first song ~3.5 s instead of ~14 s. Phones never write
+// Measured 2026-12-08, real store, brand-new user, alternating with the live app: deck
+// ready 7.6-17.4 s -> 2.0-6.1 s (means 11.7 -> 4.3 s), first song unchanged. Phones never write
 // it: they only ask for an artist by MusicBrainz id, and the worker fetches it itself.
 const MB_STORE_MS = 1200;          // a slow store must never cost more than MusicBrainz would
 const MB_STORE_FRESH = 90 * 864e5; // tags drift slowly; past this the worker refetches

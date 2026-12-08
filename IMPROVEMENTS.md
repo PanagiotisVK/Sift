@@ -193,28 +193,28 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       Attack deck went to Gorillaz, then Queen, ZZ Top and Lynyrd Skynyrd. The 2-hop bridge
       is picked for genre fit, not size; a bridge with 20k+ listeners lands among other
       household names. Prefer quiet bridges the way `fameLast` prefers quiet targets. S · build
-- [ ] **Shared MusicBrainz store: first song in ~3.5 s instead of ~14 s.** Measured
-      2026-12-07 in headless Chrome on the Windows PC, brand-new user, three seed pairs, two
-      runs each, alternating so network weather hits both sides:
+- [x] **Shared MusicBrainz store: the deck is ready in ~4 s instead of ~12 s.** Built and
+      deployed 2026-12-08, live on the web; iPhone gets it with the next build (1.1.4).
+      Measured in headless Chrome, brand-new user each run, alternating with the live app:
 
-      | Seeds | Today | With a store |
+      | Seeds (2 runs each) | Live app: deck ready | With the store |
       |---|---|---|
-      | Kaytranada + Peggy Gou | 10.8 s, 8.7 s | 3.6 s, 8.7 s (2 answers missing) |
-      | Khruangbin + Tame Impala | 16.4 s, 20.5 s | 2.6 s, 3.1 s |
-      | Fred again.. + Four Tet | 12.2 s, 19.5 s | 3.6 s, 3.5 s |
+      | Fred again.. + Four Tet | 17.4 s, 10.7 s | 2.0 s, 5.1 s |
+      | Kaytranada + Peggy Gou | 13.3 s, 12.8 s | 5.6 s, 3.6 s |
+      | Mitski + Japanese Breakfast | 12.2 s, 10.7 s | 6.1 s, 6.1 s |
+      | Bon Iver + Sufjan Stevens | 8.7 s, 7.6 s | 3.1 s, 3.1 s |
 
-      The store was simulated: answers recorded from a real run, replayed at 150 ms each
-      outside the one-a-second queue. MusicBrainz is the whole critical path. Once it has
-      answered, ListenBrainz finishes within 2 s, and today about half the MusicBrainz
-      requests are "busy" retries (6-11 requests for 4-5 answers). A miss costs what it
-      costs today (the 8.7 s store run). Returning users already have this from the
-      phone's own cache; the store is for first-time users, i.e. everyone a post sends.
-      Design: a Supabase table per MBID (tags, aliases, name) plus name -> MBID. Phones
-      read it first. On a miss the phone asks MusicBrainz as today and tells the store,
-      which fetches that artist itself from a server-side queue at 1 request/second, so
-      no phone ever writes tags. **Unblocked 2026-12-08:** MetaBrainz said a server-side cache
-      is welcome and suggested this exact setup (section 8); the stealth start-up account is
-      pending review. M · build
+      First song unchanged (0.5 s), songs on-genre as before. How it works: Supabase tables
+      `mb_artist` (artist name, aliases and tags by MusicBrainz id), `mb_name` (name-search
+      answers for artists people seed with, by nameKey) and `mb_want` (requests). Anyone can
+      read; only the `mb-fill` edge function writes, with data it fetched from MusicBrainz
+      itself (one batched request covers 100 artists), under a 70-second lease, called by
+      pg_cron every minute when something is queued. Phones ask for a missing artist by
+      MusicBrainz id only, so nobody can put fake tags in front of other users and nothing
+      typed is saved. Each store read is capped at 1.2 s, then the app asks MusicBrainz as
+      before. Files: `supabase/2026-12-mb-store.sql`, `supabase/functions/mb-fill/index.ts`.
+      The privacy policy has a sentence about it. The store fills itself as people use the
+      app; the first person to seed with an artist still waits on MusicBrainz. M · build
 - [ ] **Listen time as a signal.** Verified missing. A skip at 2 seconds and a skip at 25
       seconds count the same today. M · build
 - [ ] **Late-deck chart drift** (the `pool < 3` fallback, line 3225). It was "the next engine
