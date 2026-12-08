@@ -257,13 +257,19 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
 ## 8. Money (after there are retention numbers)
 
 - [ ] **MusicBrainz licence for genre tags.** Found 2026-12-07: names and IDs are CC0, but
-      the tags the engine uses as genres are CC BY-NC-SA. MetaBrainz's rule is a revenue
-      stream, current or expected, not price: "a pre-revenue start-up [...] please sign up
-      with a commercial account". Stealth tier ($0) is only for products not yet public;
-      Bronze is $100+/month for "popular mobile apps". Emailed support@metabrainz.org
-      on 2026-12-07 from hello@siftmusic.app (Resend: delivered), asking which tier fits a
-      free, pre-revenue app and whether a server-side tag cache is fine. Waiting for the reply.
-      S · email
+      the tags the engine uses as genres are CC BY-NC-SA. Emailed support@metabrainz.org
+      from hello@siftmusic.app. **Answered 2026-12-08 by Nicolás Tamargo (MetaBrainz):**
+      - Sift counts as commercial, but no fee now. Register as a **"stealth startup"**
+        (free) at metabrainz.org/supporters/account-type. That commercial agreement covers
+        the tag/genre data too, pre-revenue.
+      - Get back in touch at **~$500/year of income** to agree a support amount.
+      - **Attribution required**: help/about section, maybe the App Store entry. Already in
+        the app's About note, support.html, terms.html and privacy.html.
+      - **Server-side cache is fine** ("win-win"). Rate limits are per IP, so a server
+        fetching for everyone would get 1 req/s in total; the suggested setup is the one
+        planned: phones check our store first and send back what MusicBrainz returned.
+      To do: P registers the stealth-startup account (needs his login); reply thanks.
+      S · account
 - [ ] Confirm **Small Business Program** enrolment (15% instead of 30%). From notes. S · dash
 - [ ] **Sift Pro**: verified nothing is built. Shape already decided in PROJECT.md:
       $2.99/month, $19.99/year, selling the Apple Music library import. L · build
