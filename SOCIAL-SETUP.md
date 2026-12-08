@@ -101,8 +101,20 @@ TikTok-library sound, "Your brand" on, and passed TikTok's music copyright check
 three were swapped for the re-recorded versions (60 fps, open on a love) with the new captions.
 TikTok Studio on the web can delete them, but a post with "Your brand" on can only be edited
 in the TikTok app. Instagram's website can't schedule or add music, so the
-same three go up as Reels from the Instagram app (+ → Reel → add audio → More options /
+same posts go up as Reels from the Instagram app (+ → Reel → add audio → More options /
 Advanced settings → Schedule), captions in each post's `caption.txt`.
+
+**Also scheduled (7 Dec evening, by C), 6:00 PM New York:** 05 Bon Iver & Sufjan Stevens on
+8 Dec, 06 Mitski & Japanese Breakfast on 10 Dec, 07 Afro House & Black Coffee on 12 Dec. With
+these the feed has a post every day from 7 to 12 Dec. Sounds: "In The Forest (Acoustic Indie)",
+"Choices - Dreamy Indie", "Afro Vibes".
+
+**Hashtags on the web uploader:** a hashtag typed into the description stays plain text (no
+link, no reach) unless it is picked from TikTok's suggestion list: type `#tag`, wait for the
+list, press Enter on the exact match. It turns bold when it took. 05-07 have real tags; the
+7, 9 and 11 Dec posts went up with plain-text tags. A sound added in the web Sounds editor is
+baked into the video and shows as "Original sound - SiftMusicApp", so that label does not
+mean a post is silent.
 
 - **Pin three posts** on each: Wrapped, the first "If you like" video and the build story.
 - **Wrapped is time-limited.** Post 01 is worth most this week and nearly nothing in
@@ -148,8 +160,13 @@ python design/social/src/make-post.py <scratch folder>
   (it undercuts "songs you've never heard") or anyone you wouldn't want Sift's name next to:
   the first Clairo run served a track featuring Kris Wu, convicted of rape in 2022.
 
-Done: Fred again.. & Four Tet (02), Khruangbin & Tame Impala (03), Kaytranada & Peggy Gou (04).
-Next seeds, picked because people search "songs like ___" for them: Bon Iver, Charli xcx.
+Done: Fred again.. & Four Tet (02), Khruangbin & Tame Impala (03), Kaytranada & Peggy Gou (04),
+Bon Iver & Sufjan Stevens (05), Mitski & Japanese Breakfast (06), Afro House & Black Coffee (07).
+Tried on 7 Dec and skipped: **Charli xcx & Caroline Polachek** (both runs chart pop: Katy Perry,
+Ellie Goulding, Lady Gaga), **Black Coffee & Keinemusik** (both runs chart EDM: Jung Kook,
+Tiësto & Ava Max), **MF DOOM & Madlib** (three runs: Kanye West, Alicia Keys, Gorillaz). Watch
+for duos made of the seeds: `make-post.py` leaves out songs whose artist contains a seed's
+name, so Madvillain (MF DOOM + Madlib) would land on the slides as if Sift had found it.
 Commenters' picks come first once there are any. Clairo & Men I Trust was tried three times
 on 6 Dec and every run leaned on chart names (Lorde, Lana Del Rey, Rex Orange County); skip
 that pair until the engine goes deeper there.

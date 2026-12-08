@@ -1,0 +1,68 @@
+{
+ "seed": "Afro House & Black Coffee",
+ "seeds": [
+  "Afro House",
+  "Black Coffee"
+ ],
+ "has_genre": true,
+ "for": "",
+ "songs": [
+  {
+   "title": "All I Got (feat. NINAE)",
+   "artist": "Masšh, Adam Port & Keinemusik",
+   "year": 2024
+  },
+  {
+   "title": "LULLABY",
+   "artist": "The Blaze",
+   "year": 2023
+  },
+  {
+   "title": "Back Where I Belong (feat. Avicii)",
+   "artist": "Otto Knows",
+   "year": 2016
+  },
+  {
+   "title": "RISE",
+   "artist": "The Blaze",
+   "year": 2018
+  },
+  {
+   "title": "Pay to Play (feat. Bell Towers) [Reznik & Mikesh Remix]",
+   "artist": "&ME, Rampa, Adam Port & Keinemusik",
+   "year": 2023
+  },
+  {
+   "title": "Harp Song",
+   "artist": "Parra for Cuva",
+   "year": 2018
+  },
+  {
+   "title": "Wait So Long (Why Do I Have To)",
+   "artist": "Swedish House Mafia",
+   "year": 2025
+  },
+  {
+   "title": "Ordel (feat. Kyson & Beau Diako)",
+   "artist": "Parra for Cuva",
+   "year": 2021
+  },
+  {
+   "title": "Int’engekhoyo (feat. STOFFELA) [Mixed]",
+   "artist": "Masšh",
+   "year": 2024
+  },
+  {
+   "title": "Broken Arrows",
+   "artist": "Avicii",
+   "year": 2015
+  },
+  {
+   "title": "Lioness",
+   "artist": "Swedish House Mafia & Niki & The Dove",
+   "year": 2024
+  }
+ ],
+ "shot": "/design/social/posts/07-afro-house/card.png",
+ "recorded_from": "record.js run of the web build; songs are the engine's own output, in order"
+}

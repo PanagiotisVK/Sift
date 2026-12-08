@@ -1,0 +1,63 @@
+{
+ "seed": "Mitski & Japanese Breakfast",
+ "seeds": [
+  "Mitski",
+  "Japanese Breakfast"
+ ],
+ "has_genre": false,
+ "for": "",
+ "songs": [
+  {
+   "title": "Here Comes My Baby",
+   "artist": "Yo La Tengo",
+   "year": 1990
+  },
+  {
+   "title": "Graceless",
+   "artist": "The National",
+   "year": 2013
+  },
+  {
+   "title": "Nowhere Near",
+   "artist": "Yo La Tengo",
+   "year": 1993
+  },
+  {
+   "title": "Happy News For Sadness",
+   "artist": "Car Seat Headrest",
+   "year": 2013
+  },
+  {
+   "title": "Go It Alone",
+   "artist": "Beck",
+   "year": 2005
+  },
+  {
+   "title": "Afraid of Everyone",
+   "artist": "The National",
+   "year": 2010
+  },
+  {
+   "title": "Oh! Starving",
+   "artist": "Car Seat Headrest",
+   "year": 2013
+  },
+  {
+   "title": "Alison",
+   "artist": "Slowdive",
+   "year": 1993
+  },
+  {
+   "title": "Unbelievers",
+   "artist": "Vampire Weekend",
+   "year": 2013
+  },
+  {
+   "title": "What This World Is Coming To (feat. Beck)",
+   "artist": "Nate Ruess",
+   "year": 2015
+  }
+ ],
+ "shot": "/design/social/posts/06-mitski/card.png",
+ "recorded_from": "record.js run of the web build; songs are the engine's own output, in order"
+}

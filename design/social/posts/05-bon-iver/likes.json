@@ -1,0 +1,58 @@
+{
+ "seed": "Bon Iver & Sufjan Stevens",
+ "seeds": [
+  "Bon Iver",
+  "Sufjan Stevens"
+ ],
+ "has_genre": false,
+ "for": "",
+ "songs": [
+  {
+   "title": "At the Bottom of Everything",
+   "artist": "Bright Eyes",
+   "year": 2005
+  },
+  {
+   "title": "Poison",
+   "artist": "Neva Dinova & Bright Eyes",
+   "year": 2004
+  },
+  {
+   "title": "Lovestain",
+   "artist": "José González",
+   "year": 2003
+  },
+  {
+   "title": "Inside and Out",
+   "artist": "Feist",
+   "year": 2004
+  },
+  {
+   "title": "Dark Days",
+   "artist": "Local Natives",
+   "year": 2016
+  },
+  {
+   "title": "Let It Die",
+   "artist": "Feist",
+   "year": 2004
+  },
+  {
+   "title": "Far Away",
+   "artist": "José González",
+   "year": 2010
+  },
+  {
+   "title": "I Bleed",
+   "artist": "Pixies",
+   "year": 1989
+  },
+  {
+   "title": "First Day of My Life",
+   "artist": "Bright Eyes",
+   "year": 2005
+  }
+ ],
+ "shot": "/design/social/posts/05-bon-iver/card.png",
+ "recorded_from": "record.js run of the web build; songs are the engine's own output, in order"
+}
