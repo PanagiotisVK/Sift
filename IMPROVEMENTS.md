@@ -152,6 +152,34 @@ Ads send strangers to a link. Right now the link side is the weakest part of the
       `make-post.py` squeezes that wait to half a second, so post videos keep their pace.
       Live on the web once merged; iPhone users get it with 1.1.3. The shared store below
       would still shorten the wait for the second song. S · build
+- [x] **Half the chart pop, no more feature leaks.** Merged 2026-12-07, live on the web;
+      iPhone gets it in 1.1.3 build 43. Two fixes. (1) A pull is the artist's own song:
+      Apple's song lookup also returns their features on other people's hits, so Syd
+      served "ZAYN feat. Syd", Blood Orange served Mariah Carey and The Blessed Madonna
+      served Dua Lipa. Now only songs the artist leads count, unless they lead fewer than two.
+      (2) Household names wait their turn: neighbours with 20k+ ListenBrainz listeners
+      are pulled after the quieter ones, never dropped. 20k catches 12 of 19 chart names and
+      1 of 30 genuine finds (Beck). Measured in headless Chrome, brand-new user, 12 decks of
+      20 cards each side, alternating with the old code:
+
+      | Seeds (2 decks each) | Before: chart cards | After |
+      |---|---|---|
+      | Black Coffee + Keinemusik | 12 | 3 |
+      | Charli xcx + Caroline Polachek | 9 | 3 |
+      | Mitski + Japanese Breakfast | 5 | 0 |
+      | Bon Iver + Sufjan Stevens | 5 | 4 |
+      | Kaytranada + Peggy Gou | 5 | 5 |
+      | Fred again.. + Four Tet | 4 | 3 |
+      | **All** | **40 of 237 (17%)** | **18 of 240 (7.5%)** |
+
+      Feature leaks went from 30 to 0. The seeds' own songs held at 20-21%. Where the old code
+      served Calvin Harris, Avicii and Dua Lipa in a Black Coffee deck, the new one serves
+      Jamie xx and Au/Ra. Taylor Swift duets no longer come up as "More from Bon Iver".
+      S · build
+- [ ] **"Because you loved X" is now the main chart source.** 10 of the 18 chart cards left
+      came from the song-similarity path after a love ("Espresso" after a Charli xcx song,
+      "Anti-Hero", "Believer", "Houdini"). The household-name rule above covers the artist
+      graph only. Apply the same 20k deferral to that path, then re-run `chartab.sh`. S · build
 - [ ] **Shared MusicBrainz store: first song in ~3.5 s instead of ~14 s.** Measured
       2026-12-07 in headless Chrome on the Windows PC, brand-new user, three seed pairs, two
       runs each, alternating so network weather hits both sides:

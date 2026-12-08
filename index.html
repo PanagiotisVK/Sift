@@ -3725,8 +3725,22 @@ function currentDepth() {
   if (state.freshFinds) depth = Math.max(depth, 0.5);
   return Math.max(0, Math.min(DEPTH_CAP, depth));
 }
-function pickArtistTracks(pool) {
-  const list = (pool || []).filter(t => t && t.preview && t.artist);
+// A pull is meant to be THIS artist's song. Apple's song lookup for an artist also
+// returns their features on other people's records, which is how a good neighbour
+// became a chart card: Syd -> "ZAYN (feat. Syd)", Blood Orange -> Mariah Carey, The
+// Blessed Madonna -> remixes credited "Dua Lipa & The Blessed Madonna". With a name,
+// keep the songs they lead (or are credited as alone); fall back to everything for
+// artists who barely lead anything (producers who live in collaborations).
+function leadsCredit(credit, name) {
+  const want = nameKey(name);
+  return !!want && (nameKey(credit) === want || nameKey(primaryArtist(credit)) === want);
+}
+function pickArtistTracks(pool, name) {
+  let list = (pool || []).filter(t => t && t.preview && t.artist);
+  if (name) {
+    const own = list.filter(t => leadsCredit(t.artist.name, name));
+    if (own.length >= 2) list = own;
+  }
   if (!list.length) return [];
   // Reach past the biggest hits, but not so deep the songs stop sounding like the artist
   // you actually came here for.
@@ -3741,6 +3755,19 @@ function pickArtistTracks(pool) {
 }
 // On Cozy, drop candidates that don't fit the deck — but only when there's something
 // better to pull instead. Never starve the queue to protect a genre boundary.
+// Household names wait their turn. Co-listening puts the world's biggest acts next to
+// everyone (Lana Del Rey beside Mitski and Bon Iver, Avicii beside Black Coffee, Kygo
+// two hops from Fred again..), and the genre filter can't object: they often share the
+// scene's tags. Sift's promise is songs you haven't heard, so among a source's
+// neighbours the ones past HOUSEHOLD_FANS ListenBrainz listeners are pulled after the
+// quieter ones. Deferred, never dropped: a neighbourhood that is all household names
+// (a chart-pop seed) is served exactly as before. Calibrated 2026-12-07 on all-time
+// listeners: 12 of 19 chart names sit above 20k, and 1 of 30 genuine finds (Beck).
+const HOUSEHOLD_FANS = 20000;
+function fameLast(list) {
+  const loud = a => (a && a.nbFan >= HOUSEHOLD_FANS) ? 1 : 0;
+  return list.slice().sort((x, y) => loud(x) - loud(y));   // stable: graph order otherwise
+}
 function tightenTargets(list) {
   if (state.adventure !== 0 || list.length < 2) return list;
   const keep = list.filter(a => profileMult(tagsOf(a.id)) >= 0.7);
@@ -3784,12 +3811,12 @@ async function refill() {
         const rid = bridge[Math.floor(Math.random() * bridge.length)];
         const RA = state.artists[rid];
         if (RA) { await fetchRelatedInto(RA);
-          targets = tightenTargets((RA.related || []).map(id => state.artists[id]).filter(Boolean).filter(a => !a.topPulled)).slice(0, 3);
+          targets = fameLast(tightenTargets((RA.related || []).map(id => state.artists[id]).filter(Boolean).filter(a => !a.topPulled))).slice(0, 3);
         }
         reasonOverride = "Reaching further out…";
         if (state.exploreBoost > 0) state.exploreBoost--;
       } else {
-        targets = tightenTargets((S.related || []).map(id => state.artists[id]).filter(Boolean).filter(a => !a.topPulled)).slice(0, 3);
+        targets = fameLast(tightenTargets((S.related || []).map(id => state.artists[id]).filter(Boolean).filter(a => !a.topPulled))).slice(0, 3);
       }
 
       // A dead end in the graph shouldn't erase the artist you actually asked for.
@@ -3824,7 +3851,7 @@ async function refill() {
       for (const T of targets) {
         const pool = await artistTop(T.id, 25);   // pull deep, then reach past the hits
         if (!pool) continue;   // catalogue unreachable right now — leave T for a later pass
-        const tracks = pickArtistTracks(pool);
+        const tracks = pickArtistTracks(pool, T.name);
         T.topPulled = true;
         let reason = reasonOverride;
         if (!reason) {
@@ -4005,13 +4032,13 @@ async function respondToLove(track) {
       // Fallback: the artist graph — thin recording coverage, niche scenes, offline.
       if (!a) return;
       await fetchRelatedInto(a);        // no-op when we already hold their neighbours
-      const cand = (a.related || []).map(id => state.artists[id])
-        .filter(x => x && !x.topPulled && !state.disliked.has(x.name));
+      const cand = fameLast((a.related || []).map(id => state.artists[id])
+        .filter(x => x && !x.topPulled && !state.disliked.has(x.name)));
       if (!cand.length) return;
       const T = cand[Math.floor(Math.random() * Math.min(4, cand.length))];
       const pool = await artistTop(T.id, 25, T.name);
       if (!pool) return;   // catalogue unreachable — don't write T off as pulled
-      picks = pickArtistTracks(pool);
+      picks = pickArtistTracks(pool, T.name);
       T.topPulled = true;
       reason = "Because you love " + a.name;
       srcFan = T.nbFan;
@@ -4799,7 +4826,7 @@ async function buildFirstDeck() {
     try {
       const pool = await artistTop(a.id, 25, a.name);
       if (!pool) continue;   // unreachable ≠ pulled — refill will get their catalogue later
-      queueTracks(pickArtistTracks(pool), "Exploring " + g, a.nbFan);
+      queueTracks(pickArtistTracks(pool, a.name), "Exploring " + g, a.nbFan);
       a.topPulled = true;   // or the first refill re-pulls the exact catalogue we just took
     } catch (_) {}
   }
@@ -5664,7 +5691,7 @@ async function toggleGenreLive(g, chip) {
   let added = 0;
   for (const art of seeds) {
     const pool = await artistTop(art.id, 25);
-    added += queueTracks(pickArtistTracks(pool), "Exploring " + g, art.nbFan);
+    added += queueTracks(pickArtistTracks(pool, art.name), "Exploring " + g, art.nbFan);
   }
   if (added) { const fresh = state.queue.splice(before, added); state.queue.unshift(...fresh); }
   state.exploreBoost = Math.max(state.exploreBoost, 1);
