@@ -116,6 +116,17 @@ list, press Enter on the exact match. It turns bold when it took. 05-07 have rea
 baked into the video and shows as "Original sound - SiftMusicApp", so that label does not
 mean a post is silent.
 
+**Re-scheduled 8 Dec (by C), all 6:00 PM New York, every one with a sound and 5 real tags:**
+05 Bon Iver 8 Dec ("In The Forest (Acoustic Indie) (Instrumental)", Lesfm), 03 Khruangbin 9 Dec
+("Funk Groovy bass rhythm", MoppySound), 06 Mitski 10 Dec ("Choices - Dreamy Indie", CAN-I),
+04 Kaytranada 11 Dec ("Funky House Groove", Funky Jack), 07 Afro House 12 Dec ("Afro Vibes",
+RealMusic), 08 Tame Impala & Arctic Monkeys 13 Dec ("Happy Indie Pop Rock - Instrumental"),
+09 Frank Ocean & SZA 14 Dec ("RnB Love - Beats Instrumental", Lofi Coffee Shop). The live
+7 Dec Fred again.. post went up silent (checked TikTok's own audio track) and stays as it is.
+To check a post for sound, measure TikTok's copy: the files in `posts/` are always silent.
+**Dead tags:** #newmusic shows "1 post" (restricted), now #musicrecommendations everywhere;
+#psychedelic gives no suggestions, now #psychedelicrock.
+
 - **Pin three posts** on each: Wrapped, the first "If you like" video and the build story.
 - **Wrapped is time-limited.** Post 01 is worth most this week and nearly nothing in
   January. If the accounts aren't ready by about 15 December, skip it.
