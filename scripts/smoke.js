@@ -259,6 +259,17 @@ async function landing(userAgent, url, touch) {
         !(o.getAttribute("aria-label") || (document.getElementById(o.getAttribute("aria-labelledby")) || {}).textContent)).map(o => o.id),
       swipe: ["btnNope", "btnHeard", "btnLove", "dmNope", "dmHeard", "dmPlay", "dmLove"].filter(id => !document.getElementById(id).getAttribute("aria-label")) })`);
   check("every sheet is a named dialog and every swipe button has a name", st === '{"sheets":[],"swipe":[]}', st);
+  // Blocking asks first (a friend once blocked by accident, with no way back): Cancel
+  // leaves them alone, Block goes ahead, and the sheet closes either way.
+  st = await t.ev(`(async () => {
+    const p1 = confirmBlock("sam");
+    const shown = document.getElementById("blockSheet").style.display + "|" + document.getElementById("blockTitle").textContent;
+    document.getElementById("blockNo").click(); const a = await p1;
+    const p2 = confirmBlock("sam"); document.getElementById("blockYes").click(); const b = await p2;
+    return shown + "|" + a + "|" + b + "|" + document.getElementById("blockSheet").style.display;
+  })()`);
+  check("blocking asks first, and Cancel leaves them alone", st === "flex|Block @sam?|false|true|none", st);
+  check("the Friends tab has a place for the blocked list", await t.ev(`!!document.getElementById("blockedList")`) === true);
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();
