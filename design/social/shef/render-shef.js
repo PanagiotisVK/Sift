@@ -19,6 +19,12 @@ const server = http.createServer((q, r) => {
   r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
 }).listen(PORT);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Close Chrome, then delete its throwaway profile (it holds the files for a moment after the kill).
+async function finish(code) {
+  chrome.kill(); server.close();
+  for (let i = 0; i < 10; i++) { try { fs.rmSync(prof, { recursive: true, force: true }); break; } catch (_) { await sleep(300); } }
+  process.exit(code);
+}
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), "shef-"));
 const frames = fs.mkdtempSync(path.join(os.tmpdir(), "shef-frames-"));
 const chrome = spawn(CHROME, ["--headless=new", "--hide-scrollbars", "--remote-debugging-port=" + DBG, "--user-data-dir=" + prof, "about:blank"], { stdio: "ignore" });
@@ -41,7 +47,7 @@ const chrome = spawn(CHROME, ["--headless=new", "--hide-scrollbars", "--remote-d
       fs.writeFileSync(f, Buffer.from(shot.result.data, "base64")); console.log("still", f);
     }
     fs.rmSync(frames, { recursive: true, force: true });
-    ws.close(); chrome.kill(); server.close(); process.exit(0);
+    ws.close(); return finish(0);
   }
   const n = Math.round(dur * FPS);
   for (let i = 0; i < n; i++) {
@@ -54,5 +60,5 @@ const chrome = spawn(CHROME, ["--headless=new", "--hide-scrollbars", "--remote-d
     "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", outFile], { stdio: "inherit" });
   console.log(r.status === 0 ? `ok ${outFile} (${n} frames)` : "ffmpeg failed");
   fs.rmSync(frames, { recursive: true, force: true });
-  ws.close(); chrome.kill(); server.close(); process.exit(r.status || 0);
+  ws.close(); finish(r.status || 0);
 })();
