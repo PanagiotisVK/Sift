@@ -12,13 +12,16 @@ POSTS = os.path.join(SOCIAL, "posts")
 # Instagram posting order, one a day: Shef clips between the "If you like" posts.
 ORDER = ["11-swipe-right", "10-shef-hello", "03-khruangbin", "12-shef-no-intros", "05-bon-iver", "06-mitski",
          "13-shef-heard-it", "04-kaytranada", "07-afro-house", "14-shef-order-up", "08-tame-impala",
-         "09-frank-ocean", "15-shef-beat-drops", "02-if-you-like"]
+         "09-frank-ocean", "15-shef-beat-drops", "02-if-you-like", "16-spinning-record", "17-mustache-tingle"]
 SOUND = {
     "11-swipe-right": "The sound is already in this video. Post it as is; don't add music.",
     "10-shef-hello": "Silent: add a playful, no-vocals sound in Instagram.",
 }
 for s in ("12-shef-no-intros", "13-shef-heard-it", "14-shef-order-up", "15-shef-beat-drops"):
     SOUND[s] = "Silent: add a playful, no-vocals sound in Instagram."
+for s in ("16-spinning-record", "17-mustache-tingle"):
+    SOUND[s] = ("Instagram STORY, not a Reel: + → Story → the video → add music → sticker icon → Link → "
+                "https://ig.siftmusic.app → the caption below as text. Save it to a \"Shef\" highlight after 24 h.")
 HEADER = re.compile(r"^(TIKTOK CAPTION|INSTAGRAM( REELS)? CAPTION.*|FIRST COMMENT.*)$")
 
 
