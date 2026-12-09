@@ -94,6 +94,26 @@ Ask an artist with 1k–20k followers to pick 20 songs for a deck. It takes them
 minutes and it is theirs to post. (Already assessed in PROJECT.md; listed here because
 this account is where the result gets published.)
 
+## Hooks bank (2026-12-08)
+
+The first second has to work with the sound off. Shef has held people best so far, so he
+appears in every intro. Test one hook at a time on the same back half, and judge by the
+3-second hold and link taps, not views.
+
+1. "Swipe right on songs, not people." **Made: post 11** (`scenes.html?s=swipe`, 15 s, loops)
+2. "Spotify kept recommending songs I already knew, so I built this."
+3. "Every song starts at the best part. No intros."
+4. "This song has 412 listeners. It's better than your whole playlist."
+5. "Your Discover Weekly, week 1 vs. week 52." (same songs)
+6. "Name 2 artists. I'll find you a song you've never heard."
+7. "How many swipes until you find a new favourite song?"
+8. "POV: your playlist has played the same 30 songs since 2019."
+
+Recipe for a smooth one: draw it in `design/social/shef/scenes.html`, render with
+`SHEF_FPS=240 SHEF_BLUR=4` (motion blur at 60 fps), write its sound from scratch timed to the
+scene (`design/social/src/swipe-sounds.py` is the model), keep text clear of TikTok's buttons,
+and make the last frame dissolve into the first so it loops.
+
 ## Growth and rewards (brainstorm, 2026-12-07)
 
 ### The rule every reward follows

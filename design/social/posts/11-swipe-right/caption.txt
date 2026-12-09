@@ -1,0 +1,26 @@
+POST 11 — "Swipe right on songs, not people" (15 s, loops; the new intro reel)
+
+video.mp4 is design/social/shef/scenes.html?s=swipe, rendered at 240 fps and blended 4:1 to 60 fps (motion blur):
+  SHEF_FPS=240 SHEF_BLUR=4 node design/social/shef/render-shef.js swipe out.mp4
+The sound is ALREADY IN THE VIDEO: an original track (design/social/src/swipe-sounds.py) timed to every swipe,
+with the drop on "the best part". Post it with its original sound, don't add one from the library.
+Original audio means it can be boosted as an ad later (no commercial song in it).
+The last frame dissolves into the first, so it loops cleanly. Cover: the first frame.
+
+
+TIKTOK CAPTION
+swipe right on songs, not people 🎧 sift deals you songs you've never heard, one at a time, each starting at the best part. free on iphone #musicrecommendations #musicdiscovery #newartist #indiemusic #fyp
+
+
+INSTAGRAM REELS CAPTION
+Swipe right on songs, not people 🎧
+
+Sift deals you songs you've never heard, one at a time, each starting at the best part. Shef learns from every swipe.
+
+Free on iPhone: search "Sift Music Discovery", or tap the link in our bio.
+
+#musicrecommendations #musicdiscovery #newartist #indiemusic #songrecommendations
+
+
+FIRST COMMENT (pin it)
+What's the last song you found that nobody you know has heard of? 👇

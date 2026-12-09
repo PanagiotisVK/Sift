@@ -29,6 +29,25 @@ svg.shef{position:absolute}
 .end .w{margin-top:46px;font-size:40px;font-weight:800;letter-spacing:14px}
 .lbl{position:absolute;width:300px;text-align:center;font-size:32px;font-weight:700;line-height:1.15}
 .lbl span{display:block;font-weight:500;color:#a1a1aa;font-size:28px;margin-top:6px}
+/* 7. Swipe right on songs */
+.sw-h{right:120px}
+.sw-h .m{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:12px;margin-bottom:-12px}
+.sw-h .w{display:inline-block}
+.swc{position:absolute;width:560px;height:760px;border-radius:52px;overflow:hidden;box-shadow:0 50px 120px #000c,inset 0 0 0 2px #ffffff12}
+.swc .art{position:absolute;inset:0}
+.swc .shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 36%,#000000a8 66%,#000000e8)}
+.swc .why{position:absolute;left:36px;bottom:262px;padding:9px 20px;border-radius:26px;font-size:24px;font-weight:700;background:#ffffffe8;color:#0b0b0d;white-space:nowrap}
+.swc .tt{position:absolute;left:36px;right:36px;bottom:178px;font-size:50px;font-weight:800;letter-spacing:-1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swc .aa{position:absolute;left:36px;right:36px;bottom:136px;font-size:32px;color:#d4d4d8;font-weight:500;white-space:nowrap}
+.swc .wv{position:absolute;left:36px;right:36px;bottom:34px;height:64px;display:flex;align-items:center;gap:4px}
+.swc .wv i{flex:1;border-radius:4px;background:#ffffff3a}
+.swc .wv i.pl{background:#ffffffb8}
+.swc .wv i.hot{background:#c9976a}
+.swc .ph{position:absolute;bottom:24px;width:5px;height:84px;border-radius:3px;background:#fff;box-shadow:0 0 18px #fff}
+.swc .bp{position:absolute;bottom:106px;padding:5px 14px;border-radius:20px;font-size:22px;font-weight:800;background:#c9976a;color:#0b0b0d;white-space:nowrap;transform-origin:20% 100%}
+.swc .intro{position:absolute;bottom:106px;font-size:22px;font-weight:700;color:#a1a1aa;white-space:nowrap}
+.sw-st{position:absolute;padding:10px 26px;border:7px solid;border-radius:20px;font-size:60px;font-weight:900;letter-spacing:2px;white-space:nowrap;background:#0b0b0db0;box-shadow:0 10px 40px #0008}
+.sw-btn{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800}
 </style></head><body><div id="p"></div>
 <script src="shef.js"></script>
 <script>
@@ -246,6 +265,211 @@ function menuGrows(u, len) {
         lArm: [30, 72, -4], rArm: [lerp(91, 100, point), lerp(70, 28, point), 5], tilt: u > len - .9 ? 2 * Math.sin(u * 5) : 0, stacheAmp: .35 }));
   return s;
 }
+/* ---------- 7. Swipe right on songs (15 s; the last frame dissolves into the first, so it loops) ----------
+   Timed to a 120 BPM grid (a bar every 2 s) so swipe-sounds.py can hit every swipe:
+   love 1.0, nah 2.5, heard 3.5, heat check 5.0, "the best part" push-in 6.0 and snap 8.0,
+   the fan 10.0, end card 12.0, back to frame 0 at 15.0. Real songs Sift served in recorded
+   decks; generated sleeves instead of album art (see ADVERTISING-IDEAS.md, "Lines to hold"). */
+const SWC = [
+  { t: "Weeping Willow", a: "Mild High Club", why: "Fans of Khruangbin also like this", act: "love", at: 1.0, glow: "224,134,78",
+    art: "radial-gradient(circle at 30% 30%,#ffd9a0 0,#f08a4b 19%,transparent 42%),repeating-linear-gradient(0deg,#ffffff0c 0 3px,transparent 3px 16px),linear-gradient(170deg,#7a3466,#2b1840 58%,#120c1c)" },
+  { t: "Floral", a: "Skream", why: "Because you love Four Tet", act: "nah", at: 2.5, glow: "42,163,138",
+    art: "radial-gradient(circle at 70% 28%,#b4f5dc 0,#2aa38a 22%,transparent 48%),conic-gradient(from 200deg at 30% 72%,#0e3b44,#1b6b6b,#0d2f38,#0e3b44)" },
+  { t: "Juicebox", a: "The Strokes", why: "Fans of Tame Impala also like this", act: "heard", at: 3.5, glow: "215,38,61",
+    art: "radial-gradient(circle at 72% 26%,#ffffff 0,#ffffff 5%,transparent 6%),linear-gradient(135deg,#d7263d 0 46%,#151515 46% 100%)" },
+  { t: "Gins Bombay", a: "Croloshidan", why: "Fans of Kaytranada also like this", act: "heat", at: 5.0, glow: "176,79,214",
+    art: "radial-gradient(circle at 50% 36%,#ffb3e0 0,#b04fd6 26%,transparent 56%),repeating-radial-gradient(circle at 50% 36%,#ffffff10 0 2px,transparent 2px 30px),linear-gradient(200deg,#2a0f4a,#0f0a1f)" },
+  { t: "Harp Song", a: "Parra for Cuva", why: "Because you love Black Coffee", glow: "227,162,59", fan: 2,
+    art: "radial-gradient(circle at 50% 34%,#fff0bf 0,#e3a23b 22%,transparent 50%),repeating-radial-gradient(circle at 50% 34%,#ffffff12 0 3px,transparent 3px 28px),linear-gradient(180deg,#3a2410,#120b05)" },
+  { t: "Lovestain", a: "José González", why: "Fans of Bon Iver also like this", glow: "120,150,100", fan: 0,
+    art: "radial-gradient(circle at 35% 30%,#e6f0c8 0,#9db68c 20%,transparent 46%),linear-gradient(180deg,#56744f,#1c2618)" },
+  { t: "Warned You", a: "Good Morning", why: "Fans of Mac DeMarco also like this", glow: "75,134,197", fan: 1,
+    art: "radial-gradient(circle at 40% 28%,#ffffff 0,#9ad0ff 16%,transparent 42%),linear-gradient(180deg,#4b86c5,#1a2f55)" },
+  { t: "Here Comes My Baby", a: "Yo La Tengo", why: "Because you love Mitski", glow: "226,104,60", fan: 3,
+    art: "radial-gradient(circle at 68% 70%,#1d1d1d 0,#1d1d1d 13%,transparent 14%),linear-gradient(135deg,#f6e3c5 0 50%,#e2683c 50% 100%)" },
+  { t: "The Edge", a: "Portal Mox", why: "Fans of Peggy Gou also like this", glow: "255,77,109", fan: 4,
+    art: "radial-gradient(circle at 50% 40%,#ffffff22 0,transparent 40%),conic-gradient(from 30deg at 50% 40%,#ff4d6d,#3a0ca3,#4cc9f0,#ff4d6d)" },
+];
+const SW_TOP = 900, SW_X = 640, SW_HOT = 28, SW_N = 44, SW_SNAP = 8.0;
+const SW_DIR = { love: [1, 0], heat: [1, 0], nah: [-1, 0], heard: [0, -1] };
+const SW_STAMP = {
+  love:  ["LOVE IT", "border-color:#c9976a;color:#c9976a", 70, 60, -12],
+  heat:  ["🔥 HEAT CHECK", "border-color:#c9976a;background:#c9976a;color:#0b0b0d;font-size:46px", 44, 64, -10],
+  nah:   ["NAH.", "border-color:#d4d4d8;color:#e4e4e7", 276, 64, 12],
+  heard: ["HEARD IT", "border-color:#f4f4f5;color:#f4f4f5", 120, 70, -4],
+};
+// Words slide up out of a mask, one after another; the whole line slides out at `b`.
+function kin(t, a, b, parts, top = 230) {
+  if (t >= b || (a >= 0 && t < a)) return "";
+  const out = ease(seg(t, b - .24, b));
+  let i = 0, html = "";
+  for (const [txt, bold] of parts) for (const w of txt.split(" ")) {
+    if (w === "<br>") { html += "<br>"; continue; }
+    const k = a < 0 ? 1 : easeOut(seg(t, a + i * .04, a + i * .04 + .32)); i++;
+    const y = (1 - k) * 108 - out * 108;
+    const span = `<span class="m"><span class="w" style="transform:translateY(${y.toFixed(1)}%)">${w}</span></span>`;
+    html += (bold ? `<b>${span}</b>` : span) + " ";
+  }
+  return `<div class="h sw-h" style="top:${top}px">${html}</div>`;
+}
+// How many cards still sit in front of card i (fractional while one is flying off).
+function swDepth(t, i) {
+  let d = 0;
+  for (let j = 0; j < i; j++) if (SWC[j].at != null) d += 1 - ease(seg(t, SWC[j].at, SWC[j].at + .4));
+  return d;
+}
+function swWave(t, i, p, vibe) {
+  let bars = "";
+  for (let j = 0; j < SW_N; j++) {
+    const hot = j >= SW_HOT && j < SW_HOT + 10;
+    let h = hot ? 44 + 18 * Math.abs(Math.sin(j * 2.1 + i)) : 14 + 30 * Math.abs(Math.sin(j * 1.7 + i * 1.3));
+    h *= 1 + vibe * .28 * Math.sin(t * 9 + j * .8);
+    bars += `<i class="${hot ? "hot" : (j / SW_N < p ? "pl" : "")}" style="height:${h.toFixed(1)}px"></i>`;
+  }
+  return `<div class="wv">${bars}</div><div class="ph" style="left:${(36 + p * 488 - 2.5).toFixed(1)}px"></div>`;
+}
+function swCard(c, i, x, y, rot, sc, dim, inner) {
+  return `<div class="swc" style="left:${(x - 280).toFixed(1)}px;top:${(y - 380).toFixed(1)}px;transform:rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(4)});filter:brightness(${dim.toFixed(3)})">` +
+    `<div class="art" style="background:${c.art}"></div><div class="shade"></div><div class="why">${c.why}</div>` +
+    `<div class="tt">${c.t}</div><div class="aa">${c.a}</div>${inner}</div>`;
+}
+function swCards(t) {
+  const hotX = 36 + SW_HOT / SW_N * 488;
+  let s = "";
+  for (let i = SWC.length - 1; i >= 0; i--) {
+    const c = SWC[i], d = swDepth(t, i);
+    // In the stack: smaller, darker and peeking out above the card in front.
+    let x = SW_X, y = SW_TOP - 40 * Math.min(d, 2.4), rot = 0, sc = 1 - .055 * Math.min(d, 2.4), dim = 1 - .22 * Math.min(d, 2.4);
+    let vis = clamp(2.6 - d);
+    // Flying off.
+    if (c.at != null && t >= c.at - .2) {
+      const fly = seg(t, c.at, c.at + .42);
+      if (fly >= 1) continue;
+      const ant = ease(seg(t, c.at - .2, c.at)), f = fly * fly, [dx, dy] = SW_DIR[c.act];
+      x += dx * (36 * ant + 1050 * f); y += dy * (36 * ant + 1600 * f) - (dx ? 80 * f : 0);
+      rot += dx * (5 * ant + 24 * f) - (dy ? 5 * f : 0);
+    }
+    // The fan at the end: the rest of the deck spreads out like a hand of cards.
+    if (c.fan != null) {
+      const k = ease(seg(t, 9.8 + c.fan * .05, 10.5 + c.fan * .05)), a = (c.fan - 2) * 10 * Math.PI / 180;
+      x = lerp(x, 540 + 1250 * Math.sin(a), k); y = lerp(y, 2190 - 1250 * Math.cos(a), k);
+      rot = lerp(rot, (c.fan - 2) * 10, k); sc = lerp(sc, .8, k); dim = lerp(dim, c.fan === 2 ? 1 : .86, k); vis = Math.max(vis, k);
+    }
+    if (vis <= 0) continue;
+    // The playhead: already at the best part, except on the card that shows the jump.
+    let p = SW_HOT / SW_N + .012, vibe = d < .5 ? 1 : 0, extra = "";
+    const topSince = i ? SWC[i - 1].at || 0 : 0;
+    if (d < .5) p += .03 * Math.max(0, t - topSince);
+    if (i === 4) {
+      if (t < SW_SNAP) { p = lerp(.02, .12, seg(t, 6.2, SW_SNAP)); vibe = .15;
+        const il = seg(t, 6.3, 6.6) * (1 - seg(t, SW_SNAP - .1, SW_SNAP));
+        if (il > 0) extra += `<div class="intro" style="left:${(36 + p * 488 - 20).toFixed(1)}px;opacity:${il.toFixed(2)}">intro…</div>`;
+      } else { p = SW_HOT / SW_N + .012 + .03 * (t - SW_SNAP); vibe = 1.4; }
+    }
+    const bpk = i === 4 ? back(seg(t, SW_SNAP + .05, SW_SNAP + .45)) : 1;
+    if (bpk > 0) extra += `<div class="bp" style="left:${(hotX - 10).toFixed(1)}px;transform:scale(${(i === 4 ? 1 + .25 * Math.sin(Math.PI * seg(t, SW_SNAP + .05, SW_SNAP + .6)) : 1) * clamp(bpk, 0, 1.2)})">🔥 best part</div>`;
+    if (i === 4 && t > SW_SNAP && t < SW_SNAP + .45) {
+      const r = seg(t, SW_SNAP, SW_SNAP + .45);
+      extra += `<div style="position:absolute;left:${(hotX - 120 * r).toFixed(1)}px;bottom:${(66 - 120 * r).toFixed(1)}px;width:${(240 * r).toFixed(1)}px;height:${(240 * r).toFixed(1)}px;border-radius:50%;border:6px solid #c9976a;opacity:${(1 - r).toFixed(2)}"></div>`;
+    }
+    // The stamp lands just before the card leaves, and flies off with it.
+    if (c.act) {
+      const st = seg(t, c.at - .16, c.at + .04);
+      if (st > 0) { const [txt, sty, sx, sy, sr] = SW_STAMP[c.act];
+        extra += `<div class="sw-st" style="left:${sx}px;top:${sy}px;${sty};transform:rotate(${sr}deg) scale(${lerp(1.7, 1, easeOut(st)).toFixed(3)});opacity:${st.toFixed(2)}">${txt}</div>`; }
+    }
+    s += `<div style="opacity:${vis.toFixed(3)}">` + swCard(c, i, x, y, rot, sc, dim, swWave(t, i, p, vibe) + extra) + `</div>`;
+  }
+  return s;
+}
+function swButtons(t) {
+  const f = 1 - seg(t, 9.6, 10.0);
+  if (f <= 0) return "";
+  return [["✕", 500, 104, "#27272a", "#f4f4f5", ["nah"]], ["↺", 640, 104, "#27272a", "#f4f4f5", ["heard"]], ["♥", 790, 128, "#f4f4f5", "#0b0b0d", ["love", "heat"]]]
+    .map(([g, x, d, bg, fg, acts]) => {
+      let p = 0;
+      for (const c of SWC) if (c.act && acts.includes(c.act)) p = Math.max(p, Math.sin(Math.PI * seg(t, c.at - .14, c.at + .26)));
+      return `<div class="sw-btn" style="left:${x - d / 2}px;top:${1395 - d / 2}px;width:${d}px;height:${d}px;background:${bg};color:${fg};font-size:${(d * .44).toFixed(0)}px;` +
+        `opacity:${f.toFixed(3)};transform:scale(${(1 + .24 * p).toFixed(3)});box-shadow:0 0 ${(70 * p).toFixed(0)}px rgba(201,151,106,${(.9 * p).toFixed(2)})">${g}</div>`;
+    }).join("");
+}
+// Hearts out of the right edge on a love, sparks on the heat check.
+function swBurst(t) {
+  let s = "";
+  for (const c of SWC) {
+    if (c.act !== "love" && c.act !== "heat") continue;
+    const k = seg(t, c.at + .05, c.at + 1.0);
+    if (k <= 0 || k >= 1) continue;
+    const n = c.act === "heat" ? 11 : 7;
+    for (let p = 0; p < n; p++) {
+      const a = -Math.PI / 2 + (p - (n - 1) / 2) * .26, r = 120 + 330 * easeOut(k) * (.7 + .3 * ((p * 7) % 3) / 2);
+      const x = 900 + Math.cos(a) * r, y = 860 + Math.sin(a) * r * 1.2 + 90 * k * k, sz = 44 + 16 * (p % 3);
+      s += `<div style="position:absolute;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;font-size:${sz}px;color:${p % 2 ? "#f4f4f5" : "#c9976a"};` +
+        `opacity:${Math.sin(Math.PI * k).toFixed(2)};transform:rotate(${((p - n / 2) * 9).toFixed(0)}deg)">${c.act === "heat" && p % 3 === 0 ? "🔥" : "♥"}</div>`;
+    }
+  }
+  return s;
+}
+function swShef(t) {
+  const sway = Math.sin(t * 6);
+  let o = { t, eyes: "round", look: 2.5, lArm: [30, 72, -4], rArm: [96, 62, 5], tilt: 1.5 * Math.sin(t * 2.2), bob: .8 * Math.sin(t * 4.4), stacheAmp: .3 };
+  const vibe = { eyes: "shut", tilt: 6 * sway, bob: -2 * Math.abs(sway), hatRot: -8 + 5 * sway, lArm: [26, 44 + 4 * sway, -6], rArm: [96, 44 - 4 * sway, 6], back: notes(t), stacheAmp: .45 };
+  if (t >= .85 && t < 2.3) o = { ...o, eyes: "smile", tilt: 3 * sway, bob: -1.5 * Math.abs(sway), back: notes(t), stacheAmp: .45, rArm: [100, 40 + 4 * sway, 6] };
+  else if (t >= 2.3 && t < 3.25) { const k = ease(seg(t, 2.3, 2.5));
+    o = { ...o, eyes: "bored", look: 0, tilt: 3, lArm: [lerp(30, 22, k), lerp(72, 56, k), -9], rArm: [lerp(96, 100, k), lerp(62, 56, k), 9], stacheAmp: .08 }; }
+  else if (t >= 3.25 && t < 4.4) { const k = seg(t, 3.25, 3.5); o = { ...o, eyes: "wide", rArm: [lerp(92, 99, k), lerp(64, 28, k), 5] }; }
+  else if (t >= 4.4 && t < 4.95) o = { ...o, eyes: "wide", tilt: -2 };
+  else if (t >= 4.95 && t < 6.2) o = { ...o, ...vibe };
+  else if (t >= 6.2 && t < SW_SNAP) o = { ...o, eyes: t < 7.2 ? "round" : "wide", tilt: -3 * seg(t, 6.2, 7.6), bob: 0, stacheAmp: .1 };
+  else if (t >= SW_SNAP && t < 9.8) o = { ...o, ...vibe };
+  else if (t >= 9.8) { const k = ease(seg(t, 9.8, 10.3));
+    o = { ...o, eyes: "smile", look: 0, tilt: 2 * sway, back: notes(t), stacheAmp: .45, lArm: [lerp(30, 14, k), lerp(72, 50, k), -6], rArm: [lerp(96, 106, k), lerp(62, 50, k), 6] }; }
+  const duck = ease(seg(t, 5.9, 6.4)) * (1 - easeOut(seg(t, 9.3, 9.8))), mid = ease(seg(t, 9.5, 10.3));
+  return svg(lerp(-40, 320, mid), lerp(880, 1290, mid) + 1500 * duck, lerp(460, 440, mid), "14 -6 96 108", shef(o));
+}
+function swCam(t) {
+  let s = 1 + .012 * seg(t, 0, 2), x = 0, y = 0;
+  for (const c of SWC) if (c.act) {
+    const k = seg(t, c.at, c.at + .32);
+    if (k > 0 && k < 1) { const a = (1 - k) * (c.act === "heat" ? 8 : 3); x += a * Math.sin(k * 26); y += a * .6 * Math.cos(k * 21); }
+  }
+  s *= 1 + .07 * Math.sin(Math.PI * seg(t, 5.0, 5.45));
+  const zin = ease(seg(t, 6.0, 6.8)), zout = ease(seg(t, 9.3, 9.9)), z = zin * (1 - zout);
+  const sk = seg(t, SW_SNAP, SW_SNAP + .36);
+  if (sk > 0 && sk < 1) { x += (1 - sk) * 7 * Math.sin(sk * 28); y += (1 - sk) * 5 * Math.cos(sk * 23); }
+  s *= (1 + .36 * z) * (1 - .05 * ease(seg(t, 9.8, 10.6)));
+  return { s, x, y: y - 90 * z, z, oy: lerp(SW_TOP, 1212, z) };
+}
+// One frame at time t (0..15). From 14.5 the end card dissolves into frame 0 for the loop.
+function swFrame(t) {
+  const cam = swCam(t);
+  // Background glow follows the card on top.
+  let glow = "";
+  SWC.forEach((c, i) => { const d = swDepth(t, i), w = clamp(1 - Math.abs(d)) * (t < 9.8 ? 1 : 1 - seg(t, 9.8, 10.4));
+    if (w > .01) glow += `<div style="position:absolute;inset:0;background:radial-gradient(760px 760px at ${SW_X}px ${SW_TOP}px,rgba(${c.glow},.34),transparent 72%);opacity:${w.toFixed(3)}"></div>`; });
+  glow += `<div style="position:absolute;inset:0;background:radial-gradient(900px 700px at 540px 1150px,rgba(201,151,106,.22),transparent 72%);opacity:${seg(t, 9.8, 10.4).toFixed(3)}"></div>`;
+  const flash = t > SW_SNAP && t < SW_SNAP + .18 ? `<div style="position:absolute;inset:0;background:#fff;opacity:${(.14 * (1 - seg(t, SW_SNAP, SW_SNAP + .18))).toFixed(3)}"></div>` : "";
+  const world = `<div style="position:absolute;inset:0;transform-origin:${SW_X}px ${cam.oy.toFixed(1)}px;transform:translate(${cam.x.toFixed(2)}px,${cam.y.toFixed(2)}px) scale(${cam.s.toFixed(4)})">` +
+    swCards(t) + swButtons(t) + swBurst(t) + swShef(t) + `</div>`;
+  const scrim = cam.z > 0 ? `<div style="position:absolute;left:0;right:0;top:0;height:700px;background:linear-gradient(#0b0b0d 52%,transparent);opacity:${cam.z.toFixed(3)}"></div>` : "";
+  const heads = kin(t, -1, 2.0, [["Swipe right on", 0], ["songs,", 1], ["not people.", 0]]) +
+    kin(t, 2.0, 3.0, [["Not your vibe? <br>", 0], ["Swipe left.", 1]]) +
+    kin(t, 3.0, 4.0, [["Heard it before? <br>", 0], ["Swipe up.", 1]]) +
+    kin(t, 4.0, 6.0, [["Shef learns from", 0], ["every swipe.", 1]]) +
+    kin(t, 6.0, 9.7, [["Every song starts at", 0], ["the best part.", 1]]) +
+    kin(t, 9.9, 12.2, [["Only songs you've", 0], ["never heard.", 1]]);
+  const vignette = `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 58%,#00000090 100%)"></div>`;
+  return glow + world + flash + vignette + scrim + heads;
+}
+function swipe(t) {
+  if (t < 12) return swFrame(t);
+  const out = ease(seg(t, 14.25, 14.6)), back0 = easeOut(seg(t, 14.55, 15));
+  let s = t < 12.6 ? swFrame(t) : "";
+  if (out < 1) s += `<div style="position:absolute;inset:0;opacity:${(1 - out).toFixed(3)};transform:scale(${(1 + .08 * out).toFixed(4)})">${endCard(t, 12)}</div>`;
+  if (back0 > 0) s += `<div style="position:absolute;inset:0;opacity:${back0.toFixed(3)};transform:scale(${(.96 + .04 * back0).toFixed(4)})">${swFrame(0)}</div>`;
+  return s;
+}
+
 // The older explainers, cut just before their own end cards so they can be chained.
 const bestPart = u => intro(u), heardIt = u => heard(u), orderUp = u => order(u);
 const finish = u => endCard(u, 0);
@@ -262,9 +486,10 @@ const CUTS = {
   howto:     [[bestPart, 7.6], [heardIt, 7.4], [orderUp, 7.6], [finish, 3.2]],
 };
 
-const SCENES = { intro, heard, order, pov };
+const SCENES = { intro, heard, order, pov, swipe };
+const DURS = { swipe: 15 };
 for (const k in CUTS) SCENES[k] = t => chain(CUTS[k], t);
-window.DURATION = CUTS[SCENE] ? length(CUTS[SCENE]) : 10.5;
+window.DURATION = CUTS[SCENE] ? length(CUTS[SCENE]) : (DURS[SCENE] || 10.5);
 window.draw = t => { P.innerHTML = SCENES[SCENE](t); return 1; };
 draw(+(q.get("t") || 0));
 </script></body></html>

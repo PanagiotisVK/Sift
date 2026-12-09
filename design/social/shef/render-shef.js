@@ -1,11 +1,15 @@
 // Renders a Shef reel from scenes.html frame by frame (exact timing, perfectly smooth):
 //   node design/social/shef/render-shef.js <scene> <out.mp4> [query string, e.g. "seed=...&songs=..."]
-// Scenes: intro, heard, order, pov; combined cuts hello (29 s), hellolong (43 s), howto (26 s). Output: 1080x1920, 30 fps, silent AAC track (add the sound in the app).
+// Scenes: intro, heard, order, pov, swipe (15 s, loops); combined cuts hello (29 s), hellolong (43 s), howto (26 s). Output: 1080x1920, 30 fps, silent AAC track (add the sound in the app).
+// SHEF_FPS=240 SHEF_BLUR=4 renders 240 frames a second and blends each 4 into one at 60 fps: real
+// motion blur on fast moves (what a camera shutter does). Blend at least 4: 2 gives a double image.
+// SHEF_STILLS="0,1.1,6.5" saves those moments as PNGs next to <out> instead of a video.
 const { spawn, spawnSync } = require("child_process");
 const http = require("http"), fs = require("fs"), os = require("os"), path = require("path");
 const ROOT = path.resolve(__dirname, "../../..");
 const [scene, outFile, extra] = [process.argv[2] || "intro", path.resolve(process.argv[3] || "shef.mp4"), process.argv[4] || ""];
-const FPS = 30, PORT = 8791, DBG = 9351;
+const FPS = +(process.env.SHEF_FPS || 30), BLUR = Math.max(1, +(process.env.SHEF_BLUR || 1)), PORT = 8791, DBG = 9351;
+const STILLS = (process.env.SHEF_STILLS || "").split(",").filter(Boolean).map(Number);
 const CHROME = process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   : "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png" };
@@ -29,6 +33,16 @@ const chrome = spawn(CHROME, ["--headless=new", "--hide-scrollbars", "--remote-d
   await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/design/social/shef/scenes.html?s=${scene}&${extra}` });
   await sleep(1500);
   const dur = (await send("Runtime.evaluate", { expression: "window.DURATION", returnByValue: true })).result.result.value;
+  if (STILLS.length) {
+    for (const t of STILLS) {
+      await send("Runtime.evaluate", { expression: `draw(${t})` });
+      const shot = await send("Page.captureScreenshot", { format: "png" });
+      const f = outFile.replace(/\.[a-z0-9]+$/i, "") + "-" + String(t).replace(".", "_") + ".png";
+      fs.writeFileSync(f, Buffer.from(shot.result.data, "base64")); console.log("still", f);
+    }
+    fs.rmSync(frames, { recursive: true, force: true });
+    ws.close(); chrome.kill(); server.close(); process.exit(0);
+  }
   const n = Math.round(dur * FPS);
   for (let i = 0; i < n; i++) {
     await send("Runtime.evaluate", { expression: `draw(${(i / FPS).toFixed(4)})` });
@@ -36,7 +50,7 @@ const chrome = spawn(CHROME, ["--headless=new", "--hide-scrollbars", "--remote-d
     fs.writeFileSync(path.join(frames, "f" + String(i).padStart(5, "0") + ".jpg"), Buffer.from(shot.result.data, "base64"));
   }
   const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(frames, "f%05d.jpg"),
-    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest", "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-color_range", "tv", "-crf", "18", "-preset", "slow",
+    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest", "-vf", (BLUR > 1 ? `tmix=frames=${BLUR},fps=${FPS / BLUR},` : "") + "scale=in_range=pc:out_range=tv,format=yuv420p", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-color_range", "tv", "-crf", "18", "-preset", "slow",
     "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", outFile], { stdio: "inherit" });
   console.log(r.status === 0 ? `ok ${outFile} (${n} frames)` : "ffmpeg failed");
   fs.rmSync(frames, { recursive: true, force: true });
