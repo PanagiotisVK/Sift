@@ -19,6 +19,7 @@ So Sift works like this:
 - It deals you a deck of songs, one at a time, each starting at **the best part** (not the intro).
 - Swipe right to keep it, left to pass, up for "heard it". Anything you've heard is never served again.
 - It learns from every swipe, and leans toward smaller artists instead of chart hits.
+- Add friends by username to see your Taste Match and swap decks of songs, or send any song as a link.
 
 There's also a mascot, Shef (a little chef with a waveform mustache), because "Shef cooked your deck" was more fun than "your recommendations are ready".
 
@@ -33,7 +34,7 @@ Honestly, I built this because it's the app I wanted for myself, and putting it 
 
 I'd really love feedback, especially: did the first deck you got actually feel like *you*? Suggestions are very welcome too. I'm working on more streaming app support, among other things, and I'd love to hear what you'd want next.
 
-And if you end up liking it, an App Store review, or sending it to that one friend who's always hunting for new music, would mean a lot. It helps a solo dev more than you'd think.
+And if you end up liking it, an App Store review, or sending it to that one friend who's always hunting for new music (then add each other and swap decks), would mean a lot. It helps a solo dev more than you'd think.
 
 App Store: search "Sift Music Discovery", or https://panagiotisvk.github.io/Sift/go.html?c=reddit
 
