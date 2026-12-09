@@ -1,0 +1,43 @@
+r/SideProject post. Copy each part into Reddit as it is. Each paragraph is one line, so it pastes cleanly.
+Check the subreddit's rules in the sidebar first, and pick a flair if it asks for one.
+Best time: about 8-10 AM New York time. Stay for the first hour and reply to every comment.
+
+==================== TITLE ====================
+
+I listen to a bit of everything (even songs in languages I don't understand), and finding more music I liked was harder than it should be, so I built an app for it
+
+==================== BODY ====================
+
+Hey r/SideProject! Solo dev here. Sift is my first app on the App Store, and it's free.
+
+I like a bunch of different genres, even songs in languages I don't understand. But it was always tough to find more songs based on what I already liked, especially from artists I'd never heard of. Apple Music and Spotify (Spotify does it better) mostly kept recommending things I already knew, so I wanted to make an easier way to find new songs.
+
+So Sift works like this:
+
+- You pick 2 artists or genres you love.
+- It deals you a deck of songs, one at a time, each starting at **the best part** (not the intro).
+- Swipe right to keep it, left to pass, up for "heard it". Anything you've heard is never served again.
+- It learns from every swipe, and leans toward smaller artists instead of chart hits.
+
+There's also a mascot, Shef (a little chef with a waveform mustache), because "Shef cooked your deck" was more fun than "your recommendations are ready".
+
+Some things I learned building it:
+
+- The hardest part wasn't the swiping, it was keeping recommendations on-genre. If you say you like Kaytranada, a lot of "similar artist" data drifts straight into mainstream rap. I ended up checking every suggestion against genre tags from MusicBrainz, and pushing artists with huge audiences to the back of the line.
+- First impressions are everything: the first song used to take ~10 seconds to load. Now it plays in half a second and the rest of the deck cooks in the background.
+
+It's iPhone only for now (there's a web version too). Previews come from Apple Music; if you use Spotify, every song has a Copy button so you can paste it into Spotify's search.
+
+I'd really love feedback, especially: did the first deck you got actually feel like *you*?
+
+App Store: search "Sift Music Discovery", or https://panagiotisvk.github.io/Sift/go.html?c=reddit
+
+==================== FIRST COMMENT (post it yourself right after) ====================
+
+Happy to answer anything about how it works under the hood. Also, if you drop 2 artists you love, I'll tell you what Sift serves for them.
+
+==================== NOTES ====================
+
+- The link counts Reddit installs as the "reddit" campaign in App Store Connect (Analytics -> Acquisition -> Campaigns).
+- Once 1.1.4 is out on iPhone you can add to the second "learned" point: "and the whole deck is ready in about 4 seconds instead of 12."
+- r/ifyoulikeblank: no promo post. Answer [IIL] requests with good songs; mention Sift in about 1 answer in 4 (see reddit.md).
