@@ -9,12 +9,16 @@ import html, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOCIAL = os.path.dirname(HERE)
 POSTS = os.path.join(SOCIAL, "posts")
-ORDER = ["11-swipe-right", "10-shef-hello", "03-khruangbin", "05-bon-iver", "06-mitski", "04-kaytranada",
-         "07-afro-house", "08-tame-impala", "09-frank-ocean", "02-if-you-like"]
+# Instagram posting order, one a day: Shef clips between the "If you like" posts.
+ORDER = ["11-swipe-right", "10-shef-hello", "03-khruangbin", "12-shef-no-intros", "05-bon-iver", "06-mitski",
+         "13-shef-heard-it", "04-kaytranada", "07-afro-house", "14-shef-order-up", "08-tame-impala",
+         "09-frank-ocean", "15-shef-beat-drops", "02-if-you-like"]
 SOUND = {
     "11-swipe-right": "The sound is already in this video. Post it as is; don't add music.",
     "10-shef-hello": "Silent: add a playful, no-vocals sound in Instagram.",
 }
+for s in ("12-shef-no-intros", "13-shef-heard-it", "14-shef-order-up", "15-shef-beat-drops"):
+    SOUND[s] = "Silent: add a playful, no-vocals sound in Instagram."
 HEADER = re.compile(r"^(TIKTOK CAPTION|INSTAGRAM( REELS)? CAPTION.*|FIRST COMMENT.*)$")
 
 
@@ -86,8 +90,8 @@ pre{{white-space:pre-wrap;font:15px/1.4 -apple-system,system-ui,sans-serif;backg
 summary{{color:#a1a1aa;margin-top:12px}}
 </style></head><body>
 <h1>Sift <b>posts</b></h1>
-<p class="intro">Tap <b>Save to Photos</b>, then <b>Save Video</b> in the share sheet. Tap <b>Copy</b> on a caption and paste it in Instagram.
-Post Reels from the Instagram app: + → Reel → the video → Next → caption → More options → Schedule.</p>
+<p class="intro">Post <b>one a day, top to bottom</b>. Tap <b>Save to Photos</b>, then <b>Save Video</b> in the share sheet. Tap <b>Copy</b> on a caption and paste it in Instagram.
+Post Reels from the Instagram app: + → Reel → the video → add a sound (Music) → Next → paste the caption → More options → Schedule. Once it's live, paste the first comment and pin it.</p>
 {''.join(cards)}
 <script>
 // Save to Photos: fetch the video, then hand it to the iPhone share sheet ("Save Video").
