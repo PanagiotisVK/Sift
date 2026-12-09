@@ -1,0 +1,48 @@
+Reddit replies for the r/SideProject post. Copy one, then change a word or two so they don't all read the same.
+Reply to everyone in the first hour. Short and friendly beats long. Never argue, even with a rude one.
+
+==================== RIGHT AFTER POSTING: THE FIRST COMMENT ====================
+
+Thanks for checking it out! Happy to answer anything about how it works under the hood. And if you drop 2 artists you love, I'll tell you what Sift serves for them.
+
+==================== SOMEONE DROPS 2 ARTISTS ====================
+(Open Sift, type their two artists, and list the first 4 or 5 songs it deals you.)
+
+Ran it! For [artist] & [artist], the first few cards were:
+- [song] - [artist]
+- [song] - [artist]
+- [song] - [artist]
+- [song] - [artist]
+Curious if any of those land for you.
+
+==================== "Android?" ====================
+
+Not yet. It's just me building it, so iPhone came first. There's a web version that works in any browser though: https://panagiotisvk.github.io/Sift/
+
+==================== "Spotify?" ====================
+
+Previews come from Apple Music for now, but every song has a Copy button, so you can paste it straight into Spotify's search. More streaming app support is one of the things I'm working on.
+
+==================== "Do I need an account?" ====================
+
+Nope, swiping and saving songs work without one. You only need an account for the friends part (Taste Match and swapping decks).
+
+==================== "How is this different from Discover Weekly / radio?" ====================
+
+Two big things: it leans away from chart hits on purpose (artists with huge audiences go to the back of the line), and anything you mark as "heard it" never comes back. Plus every song starts at the best part, so you can judge it in a few seconds.
+
+==================== "How does it work?" (the under-the-hood question) ====================
+
+It starts from ListenBrainz listening data (which artists people actually play together) plus Apple Music's similar artists, checks every suggestion against MusicBrainz genre tags so it stays on-genre, and pushes artists with huge audiences to the back. Then it adjusts after every swipe. Previews are from Apple Music.
+
+==================== A BUG, OR "IT DIDN'T WORK" ====================
+
+Thanks for telling me! Which iPhone are you on, and which artists did you start with? I'll dig into it.
+
+==================== "THE DECK WASN'T MY TASTE" ====================
+
+That's really useful, thanks. Which 2 did you start with? The first deck is the hardest part to get right, and examples like yours are how I tune it.
+
+==================== A COMPLIMENT ====================
+
+That made my day, thank you! If it finds you something good, I'd love to hear what it was.
