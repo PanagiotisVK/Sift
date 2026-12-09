@@ -40,7 +40,7 @@ App Store: search "Sift Music Discovery", or https://panagiotisvk.github.io/Sift
 
 ==================== FIRST COMMENT (post it yourself right after) ====================
 
-Thanks for checking it out! Happy to answer anything about how it works under the hood. And if you drop 2 artists you love, I'll tell you what Sift serves for them.
+Thanks for checking it out! If you give it a try, I'd love to know: did it find you anything new? Drop the song here, I'm always looking for more music myself. Also happy to answer anything about how it works under the hood.
 
 ==================== NOTES ====================
 

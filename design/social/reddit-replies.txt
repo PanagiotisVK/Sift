@@ -3,17 +3,16 @@ Reply to everyone in the first hour. Short and friendly beats long. Never argue,
 
 ==================== RIGHT AFTER POSTING: THE FIRST COMMENT ====================
 
-Thanks for checking it out! Happy to answer anything about how it works under the hood. And if you drop 2 artists you love, I'll tell you what Sift serves for them.
+Thanks for checking it out! If you give it a try, I'd love to know: did it find you anything new? Drop the song here, I'm always looking for more music myself. Also happy to answer anything about how it works under the hood.
 
-==================== SOMEONE DROPS 2 ARTISTS ====================
-(Open Sift, type their two artists, and list the first 4 or 5 songs it deals you.)
+==================== SOMEONE SHARES A SONG IT FOUND THEM ====================
 
-Ran it! For [artist] & [artist], the first few cards were:
-- [song] - [artist]
-- [song] - [artist]
-- [song] - [artist]
-- [song] - [artist]
-Curious if any of those land for you.
+Ooh, that's a good one! What 2 did you start with? I love seeing which paths it takes.
+
+==================== SOMEONE ASKS WHAT IT WOULD GIVE FOR [X] & [Y] ====================
+(You don't have to run it for them. Point them at the app, it's quicker than you typing it out.)
+
+Give it a spin, it takes about 10 seconds! On a computer or Android, the web version works too: https://panagiotisvk.github.io/Sift/ Let me know what it deals you for those two.
 
 ==================== "Android?" ====================
 
