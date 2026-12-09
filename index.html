@@ -4551,11 +4551,16 @@ async function flushUsage() {
       decks_sent: usageDay.decks_sent, deck_opens: usageDay.deck_opens, daily_done: usageDay.daily_done,
       updated_at: new Date().toISOString(),
     };
-    // Not an upsert: ON CONFLICT DO UPDATE needs to READ the existing row, and this
-    // table is deliberately unreadable from clients. Insert; on duplicate, update.
-    const { error } = await SB.from("usage_daily").insert(row);
-    if (error && error.code === "23505") {
-      await SB.from("usage_daily").update(row).eq("day", row.day).eq("device", row.device);
+    // One upsert through usage_bump (supabase/2026-12-usage-bump.sql). A plain UPDATE
+    // can't work: the table is deliberately unreadable from clients, and an UPDATE has
+    // to read the row to find it, so every save after the day's first changed nothing.
+    const { error } = await SB.rpc("usage_bump", { r: row });
+    if (error) {
+      // Function missing or the call refused: the old path still records the first save.
+      const ins = await SB.from("usage_daily").insert(row);
+      if (ins.error && ins.error.code === "23505") {
+        await SB.from("usage_daily").update(row).eq("day", row.day).eq("device", row.device);
+      }
     }
   } catch (_) { /* not provisioned / offline — counts wait in localStorage */ }
 }

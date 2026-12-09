@@ -34,3 +34,12 @@ select count(*) from (
   where day > current_date - 7
   group by device having count(distinct day) >= 2
 ) x;
+
+-- 6) Did a post bring anyone? Devices that showed up for the first time since a moment
+--    (New York time). first_at exists since 2026-12-08; swipes only count properly from
+--    that night on the web, and on iPhone from 1.1.4.
+select platform, count(*) as new_devices, sum(swipes) as swipes, sum(loves) as loves
+from usage_daily u
+where first_at >= timestamp '2026-12-08 22:00' at time zone 'America/New_York'
+  and not exists (select 1 from usage_daily o where o.device = u.device and o.day < u.day)
+group by platform;

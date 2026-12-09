@@ -235,3 +235,6 @@ drop policy if exists "update usage" on public.usage_daily;
 create policy "update usage" on public.usage_daily
   for update using (true) with check (true);
 -- deliberately NO select policy: the publishable key cannot read usage data.
+-- That also means the update policy alone never worked (an UPDATE must read the row
+-- to find it): the app saves through usage_bump() instead, see
+-- supabase/2026-12-usage-bump.sql (applied 2026-12-08; adds first_at).
