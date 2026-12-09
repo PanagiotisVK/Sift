@@ -71,7 +71,7 @@ for slug in ORDER:
         f'<button class="save" data-src="{src}" data-name="sift-{slug}.mp4">Save to Photos</button>'
         + block("Instagram caption", ig, slug + "-ig")
         + (block("First comment (pin it)", s["comment"], slug + "-c") if s.get("comment") else "")
-        + (f'<details><summary>TikTok caption</summary>{block("TikTok", s["tiktok"], slug + "-tt")}</details>' if s.get("tiktok") and s.get("ig") else "")
+        + (f'<details><summary>TikTok caption (tap to open; copy it when you edit the post in the TikTok app)</summary>{block("TikTok", s["tiktok"], slug + "-tt")}</details>' if s.get("tiktok") and s.get("ig") else "")
         + "</section>")
 
 page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
