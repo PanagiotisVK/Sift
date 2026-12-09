@@ -196,3 +196,5 @@ that pair until the engine goes deeper there.
 Rhythm", Echoia), 13 Heard it 12 Dec ("Comedy Pizzicato", Korolkov), 14 Order up 13 Dec ("Cooking
 Time", Lux-Inspira), 15 Beat drops 14 Dec ("Funny and Groovy", Audiosphere). The 6 PM "If you like"
 posts are unchanged. Instagram: everything is on design/social/phone.html, in posting order.
+Also at noon: 16 Spinning record 15 Dec ("Chill Vibes", Tollan Kim), 17 Mustache tingle 16 Dec
+("Whistle Happy", Ferenc Hegedus). On Instagram these two are Stories with a link sticker (ig.siftmusic.app).
