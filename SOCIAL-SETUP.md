@@ -70,11 +70,12 @@ Type 2 artists you love. Shef cooks the rest.
 Free on iPhone 👇
 ```
 
-TikTok bio:
+TikTok bio (in use from 9 Dec; no bio link until ~1,000 followers):
 ```
-Songs you've never heard. One swipe each 🎧
-Free on iPhone 👇
+Songs you've never heard, best part first 🎧
+Search "Sift Music Discovery" 📲
 ```
+Once TikTok unlocks the link, swap the second line for `Free on iPhone 👇` and add `https://tt.siftmusic.app`.
 
 - The two links are different on purpose: each counts installs separately in App Store
   Connect (Analytics → Acquisition → Campaigns). Never swap them or use the plain App
