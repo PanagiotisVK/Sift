@@ -1,5 +1,6 @@
 r/SideProject post. Copy each part into Reddit as it is. Each paragraph is one line, so it pastes cleanly.
 Check the subreddit's rules in the sidebar first, and pick a flair if it asks for one.
+Clip: design\social\posts\03-khruangbin\video.mp4 (35 s, a real Sift deck). Drag it into the body, or use the Images & Video tab.
 Best time: about 8-10 AM New York time. Stay for the first hour and reply to every comment.
 
 ==================== TITLE ====================
@@ -28,16 +29,21 @@ Some things I learned building it:
 
 It's iPhone only for now (there's a web version too). Previews come from Apple Music; if you use Spotify, every song has a Copy button so you can paste it into Spotify's search.
 
-I'd really love feedback, especially: did the first deck you got actually feel like *you*?
+Honestly, I built this because it's the app I wanted for myself, and putting it out there for other people is pretty exciting (and a little nerve-wracking). If it finds you even one song you end up loving, that makes it worth it for me.
+
+I'd really love feedback, especially: did the first deck you got actually feel like *you*? Suggestions are very welcome too. I'm working on more streaming app support, among other things, and I'd love to hear what you'd want next.
+
+And if you end up liking it, an App Store review, or sending it to that one friend who's always hunting for new music, would mean a lot. It helps a solo dev more than you'd think.
 
 App Store: search "Sift Music Discovery", or https://panagiotisvk.github.io/Sift/go.html?c=reddit
 
 ==================== FIRST COMMENT (post it yourself right after) ====================
 
-Happy to answer anything about how it works under the hood. Also, if you drop 2 artists you love, I'll tell you what Sift serves for them.
+Thanks for checking it out! Happy to answer anything about how it works under the hood. And if you drop 2 artists you love, I'll tell you what Sift serves for them.
 
 ==================== NOTES ====================
 
 - The link counts Reddit installs as the "reddit" campaign in App Store Connect (Analytics -> Acquisition -> Campaigns).
 - Once 1.1.4 is out on iPhone you can add to the second "learned" point: "and the whole deck is ready in about 4 seconds instead of 12."
+- Ask for the review once, here. Don't repeat it in comments; that looks like farming reviews.
 - r/ifyoulikeblank: no promo post. Answer [IIL] requests with good songs; mention Sift in about 1 answer in 4 (see reddit.md).
