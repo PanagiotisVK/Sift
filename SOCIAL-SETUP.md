@@ -189,3 +189,9 @@ that pair until the engine goes deeper there.
       logged in, each post's views, 3-second hold, profile visits and link taps. Write the
       results into ADVERTISING-IDEAS.md under "How to judge a post".
 - [ ] **Both:** after two weeks, drop the two weakest formats and double the two strongest.
+
+**Noon slot added 9 Dec (by C), 12:00 PM New York, real tags, "Your brand" on:** 11 Swipe right
+10 Dec (its own original sound, nothing added), 12 Shef doesn't do intros 11 Dec ("Playful Funky
+Rhythm", Echoia), 13 Heard it 12 Dec ("Comedy Pizzicato", Korolkov), 14 Order up 13 Dec ("Cooking
+Time", Lux-Inspira), 15 Beat drops 14 Dec ("Funny and Groovy", Audiosphere). The 6 PM "If you like"
+posts are unchanged. Instagram: everything is on design/social/phone.html, in posting order.
