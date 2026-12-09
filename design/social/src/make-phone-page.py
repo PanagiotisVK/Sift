@@ -74,6 +74,28 @@ for slug in ORDER:
         + (f'<details><summary>TikTok caption (tap to open; copy it when you edit the post in the TikTok app)</summary>{block("TikTok", s["tiktok"], slug + "-tt")}</details>' if s.get("tiktok") and s.get("ig") else "")
         + "</section>")
 
+
+# Carousels: the ig-1..5 slides of each "If you like" post (and Wrapped), a day or two after its Reel.
+CAROUSELS = ["01-wrapped", "03-khruangbin", "05-bon-iver", "06-mitski", "04-kaytranada", "07-afro-house",
+             "08-tame-impala", "09-frank-ocean", "02-if-you-like"]
+carousels = []
+for slug in CAROUSELS:
+    d = os.path.join(POSTS, slug)
+    imgs = sorted(f for f in os.listdir(d) if re.match(r"ig-\d+\.png$", f))
+    if not imgs:
+        continue
+    title, s = sections(os.path.join(d, "caption.txt"))
+    srcs = [f"posts/{slug}/{f}" for f in imgs]
+    note = ("Post this week, while Wrapped is everywhere." if slug == "01-wrapped"
+            else "Post it a day or two after this pair's Reel.")
+    carousels.append(
+        f'<section><h2>{html.escape(title)}</h2><p class="note">{note} + → Post → select all {len(imgs)} in order → add music → Next.</p>'
+        f'<div class="strip">' + "".join(f'<img src="{x}" loading="lazy" alt="">' for x in srcs) + '</div>'
+        f'<button class="save" data-srcs="{",".join(srcs)}" data-name="sift-{slug}">Save all {len(imgs)} to Photos</button>'
+        + block("Instagram caption", s.get("ig", ""), slug + "-cig")
+        + (block("First comment (pin it)", s["comment"], slug + "-cc") if s.get("comment") else "")
+        + "</section>")
+
 page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Sift posts</title><style>
@@ -88,29 +110,38 @@ button{{font:inherit;border:0;border-radius:999px;cursor:pointer}}
 .lab button{{padding:6px 14px;background:#c9976a;color:#0b0b0d;font-weight:700;text-transform:none;letter-spacing:0}}
 pre{{white-space:pre-wrap;font:15px/1.4 -apple-system,system-ui,sans-serif;background:#0b0b0d;border-radius:12px;padding:12px;margin:6px 0 0}}
 summary{{color:#a1a1aa;margin-top:12px}}
+.part{{margin-top:30px}} .strip{{display:grid;grid-auto-flow:column;grid-auto-columns:62%;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%}} .strip img{{width:100%;display:block;border-radius:12px;scroll-snap-align:start}} section{{min-width:0;overflow:hidden}}
 </style></head><body>
 <h1>Sift <b>posts</b></h1>
 <p class="intro">Post <b>one a day, top to bottom</b>. Tap <b>Save to Photos</b>, then <b>Save Video</b> in the share sheet. Tap <b>Copy</b> on a caption and paste it in Instagram.
 Post Reels from the Instagram app: + → Reel → the video → add a sound (Music) → Next → paste the caption → More options → Schedule. Once it's live, paste the first comment and pin it.</p>
+<h1 class="part">Reels</h1>
 {''.join(cards)}
+<h1 class="part">Carousels <b>(regular posts)</b></h1>
+<p class="intro">Swipeable image posts. Tap <b>Save all</b>, then <b>Save Images</b> in the share sheet.</p>
+{''.join(carousels)}
 <script>
 // Save to Photos: fetch the video, then hand it to the iPhone share sheet ("Save Video").
 // Safari only opens the share sheet straight from a tap, so a slow download needs a second tap.
 const ready = new Map();
 document.querySelectorAll(".save").forEach(b => b.addEventListener("click", async () => {{
-  const src = b.dataset.src, name = b.dataset.name;
+  const label = b.dataset.label || (b.dataset.label = b.textContent);
+  const srcs = b.dataset.srcs ? b.dataset.srcs.split(",") : [b.dataset.src], key = srcs.join(",");
   try {{
-    if (!ready.has(src)) {{
-      b.textContent = "Getting the video…";
-      const blob = await (await fetch(src)).blob();
-      ready.set(src, new File([blob], name, {{ type: "video/mp4" }}));
+    if (!ready.has(key)) {{
+      b.textContent = srcs.length > 1 ? "Getting the images…" : "Getting the video…";
+      const files = await Promise.all(srcs.map(async (s, i) => {{
+        const blob = await (await fetch(s)).blob(), png = s.endsWith(".png");
+        return new File([blob], png ? `${{b.dataset.name}}-${{i + 1}}.png` : b.dataset.name, {{ type: png ? "image/png" : "video/mp4" }});
+      }}));
+      ready.set(key, files);
     }}
-    const file = ready.get(src);
-    if (navigator.canShare && navigator.canShare({{ files: [file] }})) {{
-      try {{ await navigator.share({{ files: [file] }}); b.textContent = "Save to Photos"; }}
-      catch (e) {{ b.textContent = e.name === "AbortError" ? "Save to Photos" : "Ready: tap again to save"; }}
+    const files = ready.get(key);
+    if (navigator.canShare && navigator.canShare({{ files }})) {{
+      try {{ await navigator.share({{ files }}); b.textContent = label; }}
+      catch (e) {{ b.textContent = e.name === "AbortError" ? label : "Ready: tap again to save"; }}
     }} else {{
-      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; a.click();
+      files.forEach(file => {{ const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }});
       b.textContent = "Downloaded (Files → Downloads)";
     }}
   }} catch (e) {{ b.textContent = "Couldn't get it. Long-press the video instead"; }}
@@ -127,4 +158,4 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
 """
 out = os.path.join(SOCIAL, "phone.html")
 open(out, "w", encoding="utf-8", newline="\n").write(page)
-print("wrote", out, len(cards), "posts")
+print("wrote", out, len(cards), "reels,", len(carousels), "carousels")
