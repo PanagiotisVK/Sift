@@ -247,7 +247,7 @@ async function landing(userAgent, url, touch) {
       showNews(true); out.push("again:" + shown());
       return out.join(" "); })()`);
   check("what's new shows once to someone returning, never on a first run",
-    st === "first-run:false:true returning:true:4 dismissed:false:true again:false", st);
+    st === "first-run:false:true returning:true:5 dismissed:false:true again:false", st);
   st = await t.ev(`(() => { const b = document.getElementById("installBtn"), shown = () => b.style.display !== "none";
       // Chrome may already have made its own offer to this page; start from none.
       _installEvt = null; updateInstallBtn(); const out = ["start:" + shown()];
@@ -430,6 +430,27 @@ async function landing(userAgent, url, touch) {
     return out.join(" | "); })()`);
   check("a friend's numbers show only when they exist, and only as numbers",
     st === '1,240,48,1 in 26;Pickier than you · 🔥 12 days in a row · 7 badges | none | 30,200; | none | 50,0;1 badge | ["sw","st","bd"]number', st);
+
+  // Kept from 1.1.5 for later: a count of listening by month (a swipe adds, an undo takes
+  // it back, old months fall off) and the day Sift first ran here, set once. Both ride
+  // through a save and a load.
+  st = await t.ev(`(() => {
+    const keep = { months: state.months, since: state.since, box: state.box && Object.assign({}, state.box), raw: localStorage.getItem(LS_KEY) }, out = [];
+    const d = new Date(), k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    state.months = undefined;
+    bumpBox("love", 1); bumpBox("heard", 1); bumpBox("nope", 1); bumpBox("nope", -1);
+    out.push(JSON.stringify(state.months[k]));
+    for (let y = 1980; y < 1984; y++) for (let m = 1; m <= 12; m++) state.months[y + "-" + String(m).padStart(2, "0")] = { seen: 1, heard: 0 };
+    bumpMonth("nope", 1);
+    out.push(Object.keys(state.months).length, k in state.months, "1980-01" in state.months);
+    state.since = 0; save(); const first = state.since; save();
+    out.push(first > 0 && first <= Date.now(), state.since === first);
+    const saved = JSON.parse(localStorage.getItem(LS_KEY));
+    out.push(saved.since === first, saved.months[k].seen);
+    state.months = keep.months; state.since = keep.since; state.box = keep.box;
+    if (keep.raw === null) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, keep.raw);
+    return out.join("|"); })()`);
+  check("listening is counted by month and the first day is remembered, for later", st === '{"seen":2,"heard":1}|36|true|false|true|true|true|3', st);
 
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above

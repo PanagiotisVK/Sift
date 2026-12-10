@@ -4477,6 +4477,9 @@ function save() {
     // place every find passes through, instead of at each of the places that add one.
     const stamp = Date.now();
     for (const t of state.liked) if (t && !t.at) t.at = stamp;
+    // When Sift first ran on this phone, as near as it can tell: the oldest dated find,
+    // else now. Nothing reads it in 1.1.5; it is kept because it can't be worked out later.
+    if (!state.since) state.since = state.liked.reduce((m, t) => (t && t.at > 0 && t.at < m) ? t.at : m, stamp);
     const data = {
       v: 2,
       artists: state.artists,
@@ -4501,6 +4504,7 @@ function save() {
       seenCount: state.seenCount,
       heardCount: state.heardCount,
       box: state.box,
+      months: state.months,
       boxSeen: state.boxSeen,
       daily: state.daily,
       streak: state.streak,
@@ -4513,6 +4517,7 @@ function save() {
       // 1.1.5: achievements and the counts behind them
       ach: state.ach, bestStreak: state.bestStreak, sentCount: state.sentCount, sentSync: state.sentSync,
       friendsMax: state.friendsMax, friendsMet: state.friendsMet, nightOwl: state.nightOwl, genresTried: state.genresTried,
+      since: state.since,
     };
     localStorage.setItem(LS_KEY, JSON.stringify(data));
   } catch (e) { /* storage may be blocked; app still works in-session */ }
@@ -4556,6 +4561,7 @@ function load() {
     if (typeof d.seenCount === "number") state.seenCount = d.seenCount;
     if (typeof d.heardCount === "number") state.heardCount = d.heardCount;
     if (d.box && typeof d.box.year === "number") state.box = d.box;
+    if (d.months && typeof d.months === "object") state.months = d.months;
     if (typeof d.boxSeen === "number") state.boxSeen = d.boxSeen;
     if (d.daily && d.daily.date) state.daily = d.daily;
     if (typeof d.streak === "number") state.streak = d.streak;
@@ -4566,6 +4572,7 @@ function load() {
     if (d.stripHinted) state.stripHinted = 1;
     if (d.findsCoached) state.findsCoached = 1;
     if (d.ach && typeof d.ach === "object") state.ach = d.ach;
+    if (typeof d.since === "number" && d.since > 0) state.since = d.since;
     if (typeof d.bestStreak === "number") state.bestStreak = d.bestStreak;
     if (typeof d.sentCount === "number") state.sentCount = d.sentCount;
     if (typeof d.sentSync === "string") state.sentSync = d.sentSync;
@@ -7094,6 +7101,20 @@ function bumpBox(kind, n) {
   const b = ensureBox();
   b.seen = Math.max(0, b.seen + n);
   if (kind === "heard") b.heard = Math.max(0, b.heard + n);
+  bumpMonth(kind, n);
+}
+// The same count by month. Nothing on screen reads it in 1.1.5. It is kept from now so
+// that a look back at a month can say how much was listened to that month, which can't
+// be worked out afterwards: finds carry a date, swipes don't.
+const MONTHS_KEPT = 36;
+function bumpMonth(kind, n) {
+  const all = state.months = (state.months && typeof state.months === "object") ? state.months : {}, d = new Date();
+  const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const m = all[k] = (all[k] && typeof all[k] === "object") ? all[k] : { seen: 0, heard: 0 };
+  m.seen = Math.max(0, (m.seen || 0) + n);
+  if (kind === "heard") m.heard = Math.max(0, (m.heard || 0) + n);
+  const keys = Object.keys(all).sort();
+  while (keys.length > MONTHS_KEPT) delete all[keys.shift()];
 }
 function togoBoxData() {
   const b = ensureBox();
@@ -7212,7 +7233,8 @@ const NEWS = { id: "2026-12b", items: [
   ["Achievements", "Badges for streaks, finds and genres. They live on the You tab."],
   ["New genres", "Ska, Fado, Anime, New Wave, Vaporwave, Yacht Rock and more."],
   ["A deck you can see", "The next songs wait under the card you're on."],
-  ["Unblock people", "Changed your mind? Your blocked list is at the bottom of Friends."],
+  ["Friends, by the numbers", "See how many songs a friend has swiped and kept."],
+  ["A calmer friends list", "Remove, block and report ask first. Undo a block at the bottom of Friends."],
 ] };
 function showNews(returning) {
   let seen = null;
