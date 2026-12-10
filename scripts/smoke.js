@@ -570,6 +570,22 @@ async function landing(userAgent, url, touch) {
   check("blend plan: both sides in turn, shared artists double, free, and only when there is something to blend",
     st === '[["Mine One:2:me","Shared Act:3:You and @dana both","Theirs One:2.2:@dana","Mine Two:2:me","Theirs Two:2.2:@dana"],1,true,false,true]', st);
 
+  // Songs from a file: a zipped export is opened on the device, a song is any object
+  // with a song name and an artist name wherever it sits, podcasts and albums are not
+  // songs, the same record twice is one song, and a plain list or a table works too.
+  st = await t.ev(`(async () => {
+    const bytes = Uint8Array.from(atob("UEsDBBQAAAAIAKytiV00qySp5wAAAPIBAAAbAAAAQWNjb3VudCBEYXRhL1BsYXlsaXN0MS5qc29ujVFBasMwEPyK0LkG2YFAcksJ5JQQSHIqPWyjLRGRvEaSkzimf6/WtVtat1B0Ge3M7AxSKysLjTUhBjkXT60swWFCctU4+SCkhRDXpM2rQb2E2FGFKqZZrjKVs8JEdL03ejieE+zRpl+1R/DaU8Vq8DFlDcwaQjAXFIsY2cm8fandJ433O5SmRGa6lQdvmLjNc/mWZliZQJq1ZW0t27X+0VPNsoli8Z/1VpZ8Ix7pNu63Jb6eEPSo27J2rhn3Kv7b6+P9vvXqtV/mdsBD6EJUpI/pSzg4nOg6EDtyKHjQxf+elqo9p/MOUEsDBBQAAAAIAKytiV2fOIJYzAAAAIIBAAAdAAAAQWNjb3VudCBEYXRhL1lvdXJMaWJyYXJ5Lmpzb25lkLkOwjAMhl8lygQSQzkl2GBiQUKUDRhcakSgjSsn5VTfnaQF1MIW/cdnO09pGfZnIydi85TAVhnr3nIBxqgLiqm1zpYdISGJ8rS08PEArTR6tWx7dY3AMVMmWitMwVhkjEUv6I7bPpaz8qHbpCuLjqgPmp22eRAcRtwcsiRn1/nze4YcQZJA3AD2ZbH7FP+umCpurk6kRQgHcO06ZFBBzJGub4aGFL0XUorC6z6f5VGizBH541D1CV/O8L1MucAPaUaaImrERy5evABQSwMEFAAAAAgArK2JXepXu1cWAAAAFAAAAB4AAABBY2NvdW50IERhdGEvUmVhZCBNZSBGaXJzdC50eHRzLCrJLC5R0FXwyy9RSFQozs9L5wIAUEsDBBQAAAAIAKytiV1Dv6ajBAAAAAIAAAAUAAAAX19NQUNPU1gvLl9qdW5rLmpzb26rrgUAUEsDBBQAAAAIAKytiV1lwPVdKAAAACgAAAAaAAAAQWNjb3VudCBEYXRhL1VzZXJkYXRhLmpzb26rViotTi3KS8xNVbJSUCrOz03Nz0tV0lFQSs4vzSspqgSJhgYr1QIAUEsBAhQAFAAAAAgArK2JXTSrJKnnAAAA8gEAABsAAAAAAAAAAAAAAIABAAAAAEFjY291bnQgRGF0YS9QbGF5bGlzdDEuanNvblBLAQIUABQAAAAIAKytiV2fOIJYzAAAAIIBAAAdAAAAAAAAAAAAAACAASABAABBY2NvdW50IERhdGEvWW91ckxpYnJhcnkuanNvblBLAQIUABQAAAAIAKytiV3qV7tXFgAAABQAAAAeAAAAAAAAAAAAAACAAScCAABBY2NvdW50IERhdGEvUmVhZCBNZSBGaXJzdC50eHRQSwECFAAUAAAACACsrYldQ7+mowQAAAACAAAAFAAAAAAAAAAAAAAAgAF5AgAAX19NQUNPU1gvLl9qdW5rLmpzb25QSwECFAAUAAAACACsrYldZcD1XSgAAAAoAAAAGgAAAAAAAAAAAAAAgAGvAgAAQWNjb3VudCBEYXRhL1VzZXJkYXRhLmpzb25QSwUGAAAAAAUABQBqAQAADwMAAAAA"), c => c.charCodeAt(0));
+    const zip = new File([bytes], "my_data.zip", { type: "application/zip" });
+    const csv = new File(['Track Name,Artist Name(s),Album\\n"Roads","Portishead","Dummy"\\n"Hello, Goodbye","The Beatles","x"\\n'], "list.csv");
+    const txt = new File(["Air - La femme d'argent\\nnot a song line\\nZero 7 – Destiny\\n"], "songs.txt");
+    const a = await Lib.SOURCES.files([zip]).read(() => false);
+    const b = await Lib.SOURCES.files([csv, txt]).read(() => false);
+    let bad = "";
+    try { await Lib.SOURCES.files([new File(["hello"], "x.zip")]).read(() => false); } catch (e) { bad = e.message; }
+    return JSON.stringify([a.songs.map(x => x.artist + "/" + x.title + "/" + x.added), b.songs.map(x => x.artist + "/" + x.title), bad, document.getElementById("libFile").textContent]); })()`);
+  check("songs from a file: zip, JSON in any shape, table and plain list",
+    st === '[["Massive Attack/Teardrop/2026-09-30","Portishead/Glory Box/2026-10-01","Björk/Hyperballad/"],["Portishead/Roads","The Beatles/Hello, Goodbye","Air/La femme d\'argent","Zero 7/Destiny"],"not a zip","Read a file instead"]', st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();

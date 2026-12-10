@@ -2384,7 +2384,10 @@
         <div class="lib-btns">
           <button class="btn-primary" id="libAll">Read my whole library</button>
           <button class="btn-mini ghost" id="libPl" style="flex:none;padding:14px;">Pick playlists instead</button>
+          <button class="btn-mini ghost" id="libFile" style="flex:none;padding:14px;">Read a file instead</button>
         </div>
+        <input type="file" id="libFileIn" multiple accept=".zip,.json,.csv,.txt,application/zip,application/json,text/plain,text/csv" style="display:none;" />
+        <p class="lib-note">A file works too: the data download a music service sends you (the .zip, or the .json files inside it), or a list with one “Artist - Song” on each line.</p>
         <p class="lib-note" id="libLast" style="display:none;"></p>
       </div>
       <div id="libPick" style="display:none;">
@@ -7221,7 +7224,87 @@ const Lib = (() => {
       }
       return { songs, partial };
     } }),
+    files: list => ({ label: "My imported songs", whole: false, async read(dead) {
+      return { songs: await songsFromFiles(list, dead), partial: false };
+    } }),
   };
+
+  /* ----- a file instead of a sign-in -----
+     For music kept somewhere Sift can't sign in to: the "download your data" file a
+     service sends on request, or a plain list. Read on the device like everything else
+     here; the file is never uploaded.
+     Tolerant on purpose. The shape of someone else's export is theirs to change, so
+     nothing here depends on file names or nesting: any object that carries a song name
+     AND an artist name is a song, wherever it sits. NOT yet tried on a real export from
+     any service (9 Dec 2026): only on files made to the shapes people describe. */
+  const MAX_FILE = 40 * 1024 * 1024, MAX_SONGS = 30000;
+  const T_KEYS = ["trackName", "track", "title", "song", "name"], A_KEYS = ["artistName", "artist", "creator", "albumArtistName"];
+  function songsFromJson(root) {
+    const out = [];
+    (function walk(v, added) {
+      if (out.length >= MAX_SONGS) return;
+      if (Array.isArray(v)) { v.forEach(x => walk(x, added)); return; }
+      if (!v || typeof v !== "object") return;
+      const str = k => typeof v[k] === "string" && v[k].trim() ? v[k].trim() : "";
+      const when = str("addedDate") || str("added_at") || str("dateAdded") || str("endTime") || str("ts") || added || "";
+      const a = A_KEYS.map(str).find(Boolean), t = T_KEYS.map(str).find(Boolean);
+      if (a && t) { out.push({ title: t, artist: a, added: when }); return; }
+      Object.keys(v).forEach(k => walk(v[k], when));
+    })(root, "");
+    return out;
+  }
+  // A list: a table with artist and song columns, or one "Artist - Song" per line.
+  function songsFromText(text) {
+    const lines = String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return [];
+    const cells = l => { const out = []; let cur = "", q = false; for (let i = 0; i < l.length; i++) { const c = l[i]; if (c === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if ((c === "," || c === "\t" || c === ";") && !q) { out.push(cur.trim()); cur = ""; } else cur += c; } out.push(cur.trim()); return out; };
+    const head = cells(lines[0]).map(h => h.toLowerCase());
+    const ai = head.findIndex(h => /^(artist|artist name|artists|artist name\(s\))$/.test(h)), ti = head.findIndex(h => /^(track|track name|title|song|song name|name)$/.test(h));
+    if (ai >= 0 && ti >= 0) return lines.slice(1, MAX_SONGS + 1).map(l => { const c = cells(l); return { title: c[ti] || "", artist: c[ai] || "", added: "" }; }).filter(x => x.title && x.artist);
+    return lines.slice(0, MAX_SONGS).map(l => { const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(l); return m ? { artist: m[1].trim(), title: m[2].trim(), added: "" } : null; }).filter(Boolean);
+  }
+  // Just enough of the zip format to open an export: the central directory, then each
+  // text file inside, stored or deflated. No library, because this is the only zip
+  // Sift will ever open.
+  async function unzip(buf) {
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    let e = buf.byteLength - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("not a zip");
+    const n = dv.getUint16(e + 10, true), out = [];
+    let p = dv.getUint32(e + 16, true);
+    for (let i = 0; i < n && p + 46 <= buf.byteLength; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true),
+            xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), at = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+      p += 46 + nlen + xlen + clen;
+      if (!/\.(json|csv|txt)$/i.test(name) || /__MACOSX|\/\./.test(name) || /read ?me/i.test(name)) continue;
+      const start = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true), raw = u8.subarray(start, start + csize);
+      out.push({ name, async text() {
+        if (method === 0) return new TextDecoder().decode(raw);
+        if (method !== 8 || typeof DecompressionStream === "undefined") throw new Error("this phone can't open that zip; unzip it first and pick the files inside");
+        return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+      } });
+    }
+    return out;
+  }
+  const parseOne = (name, text) => {
+    if (/\.json$/i.test(name)) { try { return songsFromJson(JSON.parse(text)); } catch (_) { return []; } }
+    return songsFromText(text);
+  };
+  async function songsFromFiles(files, dead) {
+    const songs = [], seen = new Set();
+    const add = list => list.forEach(x => { const k = songCore(x.title) + "|" + nameKey(primaryArtist(x.artist)); if (!seen.has(k) && songs.length < MAX_SONGS) { seen.add(k); songs.push(x); } });
+    for (const f of files) {
+      if (dead()) break;
+      if (f.size > MAX_FILE) continue;
+      if (/\.zip$/i.test(f.name)) { for (const e of await unzip(await f.arrayBuffer())) { if (dead()) break; add(parseOne(e.name, await e.text())); tick("read", songs.length, 0); } }
+      else add(parseOne(f.name, await f.text()));
+      tick("read", songs.length, 0);
+    }
+    return songs;
+  }
 
   /* ----- stage 2: who do they have the most of ----- */
   function analyse(songs) {
@@ -7290,6 +7373,7 @@ const Lib = (() => {
   function explain(e) {
     const m = String((e && e.message) || e);
     if (e && e.empty) toast("Shef found no songs there.");
+    else if (/not a zip|can't open that zip/.test(m)) toast(/not a zip/.test(m) ? "Shef couldn't open that file." : "This phone can't open that zip. Unzip it first, then pick the files inside.");
     else if (e && (e.status === 403 || /subscription|SUBSCRIBE/i.test(m))) toast("Apple didn't let Shef read that. It needs Apple Music with Sync Library turned on.");
     else if (e && e.status === 401) toast("Apple's sign-in ran out. Tap again to sign in.");
     else if (/DENIED|not granted|AUTHORIZATION_ERROR|access denied|cancell?ed/i.test(m)) { /* they closed Apple's sheet: their call */ }
@@ -7480,13 +7564,15 @@ const Lib = (() => {
     $("obLib").onclick = open;
     $("libAll").onclick = startWhole;
     $("libPl").onclick = startPick;
+    $("libFile").onclick = () => { $("libFileIn").value = ""; $("libFileIn").click(); };
+    $("libFileIn").onchange = () => { const fs = [...$("libFileIn").files]; if (fs.length) run(SOURCES.files(fs)); };
     $("libCancel").onclick = () => { if (job) job.dead = true; job = null; show("intro"); };
     $("libCookNew").onclick = cookNew;
     $("libStir").onclick = stir;
     $("libSkip").onchange = () => Owned.setOn($("libSkip").checked);
     paintDoors();
   }
-  return { boot, open, close, run, analyse, paintDoors, SOURCES, state: () => job };
+  return { boot, open, close, run, analyse, paintDoors, SOURCES, songsFromJson, songsFromText, state: () => job };
 })();
 
 /* ---------- Shef's Cookbook — saved tastes you can switch between (1.1) ----------
