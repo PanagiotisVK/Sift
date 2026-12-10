@@ -310,6 +310,14 @@ async function landing(userAgent, url, touch) {
     state.ach = keep.ach; state.seenCount = keep.seen; state.sentCount = keep.sent; save();
     return quiet + "|" + kept + "|" + cele + "|" + badges; })()`);
   check("achievements unlock, stay unlocked, and the first one celebrates", st === "true|true|flex|First pass|true", st);
+  // The genre tables stay in step: a chip with no family lands in "More", one with no
+  // emoji gets the stock note, and a genre name typed into an anchor list seeds nothing.
+  st = await t.ev(`JSON.stringify({
+    unfiled: (GENRE_FAMILIES["More"] || []),
+    noEmoji: GENRES.filter(g => !GENRE_EMOJI[g]),
+    thin: GENRES.filter(g => !Array.isArray(GENRE_ANCHORS[g]) || GENRE_ANCHORS[g].length < 2),
+    genreAsAnchor: GENRES.filter(g => GENRE_ANCHORS[g].some(a => GENRE_ANCHORS[a])) })`);
+  check("every genre has anchors, a family and an emoji", st === '{"unfiled":[],"noEmoji":[],"thin":[],"genreAsAnchor":[]}', st);
   // Genre badges count the chips you've tried and the genres your finds fall into.
   st = await t.ev(`(() => {
     const keep = { ach: state.ach, tried: state.genresTried, liked: state.liked };

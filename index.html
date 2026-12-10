@@ -165,7 +165,7 @@
      on short screens the strip's buttons were getting vertically clipped. */
   .famrow { display: flex; gap: 7px; overflow-x: auto; padding: 1px 0 11px; scrollbar-width: none; -webkit-overflow-scrolling: touch; flex-shrink: 0; }
   .famrow::-webkit-scrollbar { display: none; }
-  /* 17 families over 158 genres, and the scrollbar is deliberately hidden — so nothing
+  /* 17 families over 178 genres, and the scrollbar is deliberately hidden — so nothing
      told anyone the strip continued past the screen edge. These fade the row out where
      it carries on, and ONLY on the side that actually has more: scrolled to the start
      you get a right fade alone, mid-way you get both, at the end only a left one. A
@@ -1415,13 +1415,13 @@
   .dn-top { transform-origin: 60px 92px; animation: dnTop 1s ease-in-out infinite; }
   .dn-hat { transform-origin: 60px 30px; animation: dnHat 1s ease-in-out infinite; }
   .dn-in { animation: dnIn .7s cubic-bezier(.2,.9,.3,1) both; }
-  .duo-scene .shef-wave rect { transform-origin: 50% 0%; animation: dnWave .5s ease-in-out infinite; animation-delay: calc(var(--i) * -0.06s); }
+  .duo-scene .shef-wave rect { transform-origin: 50% 0%; animation: dnWave 1s ease-in-out infinite; animation-delay: calc(var(--i) * -0.08s); }
   .dn-spin { stroke-dasharray: 70 402; animation: dnSpin 2.2s linear infinite; }
   .dn-note { opacity: 0; animation: dnNote 2.4s ease-out infinite; }
   @keyframes dnTop { 0%, 100% { transform: translateY(0) rotate(-6deg); } 25%, 75% { transform: translateY(3.5px) rotate(0deg); } 50% { transform: translateY(0) rotate(6deg); } }
   @keyframes dnHat { 0%, 100% { transform: translateY(-1.5px) rotate(7deg); } 25%, 75% { transform: translateY(1px) rotate(0deg); } 50% { transform: translateY(-1.5px) rotate(-7deg); } }
   @keyframes dnIn { 0% { transform: translate(120px, 0); opacity: 0; } 55% { transform: translate(-3px, -12px); opacity: 1; } 100% { transform: translate(0, 0); opacity: 1; } }
-  @keyframes dnWave { 0%, 100% { transform: scaleY(.7); } 50% { transform: scaleY(1.7); } }
+  @keyframes dnWave { 0%, 100% { transform: scaleY(.92); } 50% { transform: scaleY(1.22); } }   /* a pulse, not a strobe */
   @keyframes dnSpin { to { stroke-dashoffset: -472; } }
   @keyframes dnNote { 0% { transform: translateY(8px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
 
@@ -2789,7 +2789,35 @@ const GENRE_ANCHORS = {
   "Neoclassical": ["Ólafur Arnalds","Nils Frahm"], "Solo Piano": ["Yiruma","Joep Beving"],
   "Baroque": ["Johann Sebastian Bach","Antonio Vivaldi"],
   "Romantic": ["Pyotr Ilyich Tchaikovsky","Franz Liszt","Robert Schumann"],
-  "Minimalism": ["Philip Glass","Steve Reich"], "Video Game": ["Nobuo Uematsu","Koji Kondo"]
+  "Minimalism": ["Philip Glass","Steve Reich"], "Video Game": ["Nobuo Uematsu","Koji Kondo"],
+
+  // 1.1.5. Every anchor here was run through the app's own engine first (does the name
+  // resolve to the right act, does it have neighbours, do they stay in the scene), and
+  // each chip was then dealt a real deck. What that ruled out, so nobody adds it back:
+  // "Eve" resolves to the American rapper and "Savage" to a DJ, not the anime singer or
+  // the Italo act; "Pasek and Paul", Harmonik, Zenglen, Alan Cavé and most Haitian bands
+  // have no neighbours at all; Christian Nodal, Ludmilla, Calema and Orelsan have
+  // neighbours, but they lead straight out of the scene into chart pop.
+  "Baile Funk": ["MC Kevinho","MC Fioti","MC Livinho","MC Hariel"],
+  "Sertanejo": ["Marília Mendonça","Jorge & Mateus","Henrique & Juliano","Zé Neto & Cristiano"],
+  "Regional Mexican": ["Calibre 50","Grupo Firme","Carin León","Banda MS"],
+  "Kizomba": ["Nelson Freitas","C4 Pedro","Anselmo Ralph","Kaysha"],
+  "Kompa": ["Carimi","Nu-Look","Klass"],
+  "Fado": ["Amália Rodrigues","Mariza","Ana Moura","Camané"],
+  "French Rap": ["PNL","Nekfeu","Booba","Ninho"],
+  "OPM": ["Ben&Ben","IV of Spades","Moira Dela Torre","SB19"],
+  "Anime": ["LiSA","YOASOBI","Aimer","Kenshi Yonezu"],
+  "Ska": ["The Specials","The Skatalites","Reel Big Fish","Streetlight Manifesto"],
+  "Hardcore Punk": ["Minor Threat","Black Flag","Bad Brains","Turnstile"],
+  "Midwest Emo": ["American Football","Mom Jeans.","Modern Baseball","Tigers Jaw"],
+  "Vaporwave": ["Macintosh Plus","Saint Pepsi","Blank Banshee","George Clanton"],
+  "Chillwave": ["Washed Out","Toro y Moi","Neon Indian","Small Black"],
+  "Italo Disco": ["Ryan Paris","Ken Laszlo","Gazebo","Righeira"],
+  "Nu Disco": ["Todd Terje","Lindstrøm","Satin Jackets","Poolside"],
+  "Eurodance": ["Vengaboys","Haddaway","La Bouche","Corona"],
+  "Musicals": ["Lin-Manuel Miranda","Leslie Odom Jr.","Idina Menzel","Kristin Chenoweth"],
+  "Christian/Worship": ["Hillsong Worship","Elevation Worship","Maverick City Music","Bethel Music"],
+  "Indie Sleaze": ["Yeah Yeah Yeahs","LCD Soundsystem","The Rapture","Crystal Castles"]
 };
 const GENRES = Object.keys(GENRE_ANCHORS).sort(); // alphabetized for easy scanning
 // Families — how the catalogue is BROWSED. A flat list stopped being usable well
@@ -2803,22 +2831,22 @@ const GENRE_FAMILIES = {
   // in its name. Filing each in one place would hide it from half the people looking.
   // (★ Popular has always double-listed this way, so the rendering handles it.)
   "★ Popular": [],   // filled from POPULAR_GENRES below — the default view
-  "Pop": ["Pop", "Dream Pop", "Bedroom Pop", "Hyperpop", "Synthwave", "Synthpop", "City Pop"],
-  "Hip-Hop": ["Hip-Hop/Rap", "Trap", "Drill", "Grime", "Phonk", "Lo-Fi", "Boom Bap", "Cloud Rap", "Jazz Rap", "Trip-Hop", "West Coast", "UK Rap", "Afroswing", "Memphis Rap"],
-  "R&B & Soul": ["R&B/Soul", "Neo-Soul", "Alt R&B", "Classic Soul", "Motown", "Funk", "Disco", "Gospel"],
-  "Rock": ["Rock", "Indie", "Alternative", "Indie Rock", "Classic Rock", "Hard Rock", "Punk", "Pop Punk", "Grunge", "Emo", "Post-Punk", "Post-Rock", "Shoegaze", "Psychedelic", "Prog Rock", "Math Rock", "Garage Rock", "Britpop", "Surf Rock", "J-Rock", "Turkish Rock"],
+  "Pop": ["Pop", "Dream Pop", "Bedroom Pop", "Hyperpop", "Synthwave", "Synthpop", "City Pop", "Chillwave", "Italo Disco", "Eurodance"],
+  "Hip-Hop": ["Hip-Hop/Rap", "Trap", "Drill", "Grime", "Phonk", "Lo-Fi", "Boom Bap", "Cloud Rap", "Jazz Rap", "Trip-Hop", "West Coast", "UK Rap", "Afroswing", "Memphis Rap", "French Rap"],
+  "R&B & Soul": ["R&B/Soul", "Neo-Soul", "Alt R&B", "Classic Soul", "Motown", "Funk", "Disco", "Gospel", "Italo Disco", "Nu Disco", "Christian/Worship"],
+  "Rock": ["Rock", "Indie", "Alternative", "Indie Rock", "Classic Rock", "Hard Rock", "Punk", "Pop Punk", "Grunge", "Emo", "Post-Punk", "Post-Rock", "Shoegaze", "Psychedelic", "Prog Rock", "Math Rock", "Garage Rock", "Britpop", "Surf Rock", "J-Rock", "Turkish Rock", "Ska", "Hardcore Punk", "Midwest Emo", "Indie Sleaze"],
   "Metal": ["Metal", "Metalcore", "Thrash Metal", "Death Metal", "Black Metal", "Doom Metal", "Nu Metal", "Djent", "Power Metal"],
-  "House": ["House", "Deep House", "Tech House", "Melodic House", "Progressive House", "Afro House", "Organic House", "French House", "Disco House", "Soulful House", "Bass House", "Oriental House", "UK Garage", "Amapiano"],
+  "House": ["House", "Deep House", "Tech House", "Melodic House", "Progressive House", "Afro House", "Organic House", "French House", "Disco House", "Soulful House", "Bass House", "Oriental House", "UK Garage", "Amapiano", "Nu Disco"],
   "Techno": ["Techno", "Melodic Techno", "Minimal Techno", "Hard Techno", "Detroit Techno", "Industrial Techno"],
-  "Electronic": ["Electronic", "EDM", "Trance", "Psytrance", "Dubstep", "Drum & Bass", "Jungle", "Breakbeat", "Hardstyle", "Future Bass", "IDM", "Ambient", "Downtempo", "Trip-Hop", "Electro Swing", "Synthwave", "Lo-Fi", "UK Garage", "Nu Jazz", "Dub"],
-  "Afro & Caribbean": ["Afrobeats", "Amapiano", "Gqom", "Highlife", "Ethio-Jazz", "Afro House", "Afroswing", "Reggae", "Dancehall", "Dub", "Soca"],
-  "Latin": ["Latin", "Reggaeton", "Latin Trap", "Corridos Tumbados", "Mariachi", "Salsa", "Bachata", "Merengue", "Cumbia", "Tango", "Samba", "MPB", "Bossa Nova", "Flamenco"],
-  "Asia": ["K-Pop", "K-R&B", "K-Hip-Hop", "J-Pop", "J-Rock", "City Pop", "Mandopop", "Cantopop", "Bollywood/Desi", "Punjabi"],
-  "Mediterranean": ["Greek", "Rebetiko/Laiko", "Turkish", "Turkish Rock", "Balkan", "Arabic", "Raï", "Persian", "Mizrahi", "Flamenco", "Oriental House"],
+  "Electronic": ["Electronic", "EDM", "Trance", "Psytrance", "Dubstep", "Drum & Bass", "Jungle", "Breakbeat", "Hardstyle", "Future Bass", "IDM", "Ambient", "Downtempo", "Trip-Hop", "Electro Swing", "Synthwave", "Lo-Fi", "UK Garage", "Nu Jazz", "Dub", "Vaporwave", "Chillwave", "Italo Disco", "Nu Disco", "Eurodance"],
+  "Afro & Caribbean": ["Afrobeats", "Amapiano", "Gqom", "Highlife", "Ethio-Jazz", "Afro House", "Afroswing", "Reggae", "Dancehall", "Dub", "Soca", "Kizomba", "Kompa"],
+  "Latin": ["Latin", "Reggaeton", "Latin Trap", "Corridos Tumbados", "Mariachi", "Salsa", "Bachata", "Merengue", "Cumbia", "Tango", "Samba", "MPB", "Bossa Nova", "Flamenco", "Regional Mexican", "Baile Funk", "Sertanejo"],
+  "Asia": ["K-Pop", "K-R&B", "K-Hip-Hop", "J-Pop", "J-Rock", "City Pop", "Mandopop", "Cantopop", "Bollywood/Desi", "Punjabi", "OPM", "Anime"],
+  "Mediterranean": ["Greek", "Rebetiko/Laiko", "Turkish", "Turkish Rock", "Balkan", "Arabic", "Raï", "Persian", "Mizrahi", "Flamenco", "Oriental House", "Fado"],
   "Jazz & Blues": ["Jazz", "Nu Jazz", "Jazz Fusion", "Bebop", "Swing", "Soul Jazz", "Smooth Jazz", "Jazz Rap", "Ethio-Jazz", "Blues"],
-  "Country & Folk": ["Country", "Outlaw Country", "Americana", "Bluegrass", "Folk", "Indie Folk", "Singer-Songwriter", "Celtic"],
-  "Classical": ["Classical", "Neoclassical", "Solo Piano", "Baroque", "Romantic", "Minimalism", "Opera", "Soundtrack", "Video Game"],
-  "Vibes": ["Euro Summer", "Jersey Club"],
+  "Country & Folk": ["Country", "Outlaw Country", "Americana", "Bluegrass", "Folk", "Indie Folk", "Singer-Songwriter", "Celtic", "Sertanejo"],
+  "Classical": ["Classical", "Neoclassical", "Solo Piano", "Baroque", "Romantic", "Minimalism", "Opera", "Soundtrack", "Video Game", "Musicals"],
+  "Vibes": ["Euro Summer", "Jersey Club", "Indie Sleaze", "Vaporwave", "Chillwave", "Eurodance", "Anime", "Musicals"]
 };
 // Broad genres shown by default so the initial list isn't overwhelming; the rest
 // (incl. specific/vibe ones like Euro Summer) appear via search or "Show all".
@@ -2855,7 +2883,11 @@ const GENRE_EMOJI = {
   "Persian":"🪷","Raï":"🇩🇿","Balkan":"🎻","Turkish Rock":"🎸","Mizrahi":"🇮🇱",
   "Bebop":"🎷","Smooth Jazz":"🍸","Jazz Fusion":"🌀","Swing":"🕺","Soul Jazz":"🎹","Nu Jazz":"🌃",
   "Indie Folk":"🍂","Outlaw Country":"🐎","Celtic":"🍀","Singer-Songwriter":"✍️",
-  "Neoclassical":"❄️","Solo Piano":"🎹","Baroque":"🕯️","Romantic":"🌹","Minimalism":"◽","Video Game":"🎮"
+  "Neoclassical":"❄️","Solo Piano":"🎹","Baroque":"🕯️","Romantic":"🌹","Minimalism":"◽","Video Game":"🎮",
+  "Baile Funk":"🇧🇷","Sertanejo":"🪗","Regional Mexican":"🎺","Kizomba":"🇦🇴","Kompa":"🇭🇹","Fado":"🇵🇹",
+  "French Rap":"🥖","OPM":"🇵🇭","Anime":"🎌","Ska":"🏁","Hardcore Punk":"👊",
+  "Midwest Emo":"🌽","Vaporwave":"🗿","Chillwave":"🌊","Italo Disco":"🇮🇹","Nu Disco":"🕶️","Eurodance":"💿",
+  "Musicals":"🎟️","Christian/Worship":"✝️","Indie Sleaze":"📸"
 };
 
 const audio = new Audio();
@@ -3747,7 +3779,7 @@ const AppleLBProvider = {
     const d = await itunesApi("lookup", { id: appleId, entity: "album", limit: limit || 25 });
     return ((d && d.results) || []).filter(r => r.wrapperType === "collection")
       .map(r => ({ id: r.collectionId, title: r.collectionName, release_date: (r.releaseDate || "").slice(0, 10) }));
-  },
+  }
 };
 
 // Registry + selection. Apple+ListenBrainz is now the only engine — the seam stays
@@ -7105,11 +7137,11 @@ function maybeAskReview() {
    are a tap most people never make. This is a short note on the Welcome back screen,
    shown until they tap Resume once. Change NEWS.id whenever the list changes, and it
    shows once more. A first-time install has nothing to catch up on and never sees it. */
-const NEWS = { id: "2026-12", items: [
-  ["Share pictures", "Post your vibe, your day or a single find."],
-  ["Your to-go box", "Your year with Shef, on the You tab."],
-  ["Shef's Cookbook", "Save a taste as a recipe and switch moods."],
-  ["Send a song to a friend", "Two taps from the card you're on."],
+const NEWS = { id: "2026-12b", items: [
+  ["Achievements", "Badges for streaks, finds and genres. They live on the You tab."],
+  ["New genres", "Ska, Fado, Anime, French Rap, Vaporwave, Italo Disco and more."],
+  ["A deck you can see", "The next songs wait under the card you're on."],
+  ["Unblock people", "Changed your mind? Your blocked list is at the bottom of Friends."],
 ] };
 function showNews(returning) {
   let seen = null;
@@ -8576,7 +8608,7 @@ async function renderPushRow() {
 const PUSH_WHY = {
   send: "Find out when they swipe it, and which songs they loved.",
   request: "Find out when they accept, and when friends send you songs.",
-  friend: "Find out when your friends send you songs.",
+  friend: "Find out when your friends send you songs."
 };
 let pushAskSoon = "";
 function pushAfterSheet() { if (pushAskSoon) { const w = pushAskSoon; pushAskSoon = ""; setTimeout(() => pushAfter(w), 450); } }
@@ -9669,7 +9701,7 @@ const ACH_IC = {
   sparkle: '<path fill="currentColor" d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/>',
   moon: '<path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
   compass: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6z"/></g>',
-  globe: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g>',
+  globe: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g>'
 };
 function curStreak() {
   if (!state.streak || !state.lastDailyDone) return 0;
