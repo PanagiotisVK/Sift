@@ -219,6 +219,18 @@
   .card { position: absolute; inset: 0; border-radius: var(--r-lg); overflow: hidden; background: var(--card); box-shadow: var(--shadow-2); display: flex; flex-direction: column; user-select: none; touch-action: none; will-change: transform; z-index: 2; }
   /* Peek of the next card behind the current one — gives the deck real depth */
   .card.ghost { z-index: 1; transform: scale(.93) translateY(14px); filter: brightness(.55); pointer-events: none; }
+  /* 1.1.5: the main deck is a real stack. The card leaves 16px at the bottom and the next
+     two cards peek out under it, a little crooked, like cards dealt by hand. On a swipe
+     they slide up a place (flyOut adds .rise) before the next card is drawn over them. */
+  #deck .card { bottom: 16px; }
+  #deck .card.ghost { transform-origin: 50% 100%; transform: translateY(9px) scale(.95) rotate(.8deg); filter: brightness(.62); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 6px 18px rgba(0,0,0,.5); }
+  #deck .card.ghost.g2 { z-index: 0; transform: translateY(18px) scale(.9) rotate(-1.4deg); filter: brightness(.4); animation: ghostIn .3s ease-out both; }
+  /* The card's dark fade would make the strip that peeks out black; it comes back as a peek rises to the top. */
+  #deck .card.ghost .art::after, #deck .card.ghost .art::before { opacity: 0; transition: opacity .26s; }
+  #deck .card.ghost.rise:not(.g2) .art::after, #deck .card.ghost.rise:not(.g2) .art::before { opacity: 1; }
+  #deck .card.ghost.rise { transition: transform .26s cubic-bezier(.2,.8,.3,1), filter .26s; transform: none; filter: none; }
+  #deck .card.ghost.g2.rise { transform: translateY(9px) scale(.95) rotate(.8deg); filter: brightness(.62); }
+  @keyframes ghostIn { from { opacity: 0; } to { opacity: 1; } }
   .undo-btn { position: absolute; top: 14px; right: 14px; z-index: 20; background: rgba(18,18,21,.82); border: 1px solid var(--glass-brd); color: var(--text); font-weight: 600; font-size: 12px; padding: 7px 13px; border-radius: 999px; cursor: pointer; box-shadow: var(--shadow-1); }
   .undo-btn:active { transform: scale(.94); }
   .daily-pill { position: absolute; top: 14px; left: 14px; z-index: 20; background: rgba(18,18,21,.82); border: 1px solid var(--glass-brd); color: var(--muted); font-weight: 600; font-size: 12px; padding: 7px 13px; border-radius: 999px; cursor: pointer; box-shadow: var(--shadow-1); }
@@ -1286,6 +1298,127 @@
   .atrack .at-btn svg { width: 15px; height: 15px; }
   .atrack .at-btn.love { color: var(--love); }
   .card .artist .artist-go { opacity: .55; margin-left: 6px; font-weight: 600; }
+
+  /* ===== 1.1.5 polish: Shef in the corner, achievements, offline catch, friend hug ===== */
+  /* Shef peeks in from the right edge beside the Love button and serves each song with a
+     line. The bubble sits over the end of the player row for two seconds, never taps. */
+  .controls { position: relative; }
+  .speek { position: absolute; right: 0; bottom: 0; width: 0; height: 0; pointer-events: none; z-index: 3; }
+  .speek-fig { position: absolute; right: -62px; bottom: -8px; width: 76px; height: 82px; transform-origin: 50% 100%;
+    transform: translateX(64px) rotate(8deg); transition: transform .45s cubic-bezier(.3,1.45,.5,1); }
+  .speek.out .speek-fig { transform: translateX(0) rotate(-16deg); }
+  .speek-fig svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .speek-bub { position: absolute; right: 8px; bottom: 84px; padding: 7px 12px; border-radius: 14px; background: #f4f4f5; color: #09090b;
+    font-size: 13px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.45); opacity: 0; transform: scale(.6);
+    transform-origin: 90% 100%; transition: opacity .2s, transform .3s cubic-bezier(.3,1.5,.5,1); }
+  .speek-bub::after { content: ""; position: absolute; right: 16px; bottom: -5px; width: 10px; height: 10px; background: #f4f4f5; transform: rotate(45deg); }
+  .speek-bub.on { opacity: 1; transform: scale(1); }
+
+  /* Centred celebration cards: an achievement unlocked, a new friend. */
+  .cele-ov { position: absolute; inset: 0; z-index: 70; background: rgba(9,9,11,.8); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .cele { position: relative; width: 100%; max-width: 342px; box-sizing: border-box; padding: 22px 24px 18px; border-radius: var(--r-lg); background: var(--bg2);
+    box-shadow: var(--shadow-2), inset 0 0 0 1px var(--glass-brd); display: flex; flex-direction: column; align-items: center; text-align: center; animation: celePop .45s cubic-bezier(.2,.8,.3,1.2) both; }
+  @keyframes celePop { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
+  .cele-eyebrow { margin-top: 10px; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; color: #c9976a; }
+  .cele h2 { margin: 6px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: #fff; line-height: 1.15; }
+  .cele p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: #a1a1aa; }
+  .cele .btn-primary { margin-top: 18px; width: 100%; }
+  #celeProg { width: 100%; }
+  .cele-later { margin-top: 6px; width: 100%; height: 44px; border: 0; background: transparent; color: #a1a1aa; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .confetti i { position: absolute; top: -24px; display: block; border-radius: 2px; animation: confFall cubic-bezier(.3,.6,.6,1) both; }
+  @keyframes confFall { from { transform: translateY(0) rotate(0); } to { transform: translateY(110vh) rotate(620deg); } }
+
+  /* Achievements: the row on the You tab, and the sheet. */
+  .ach-row { display: flex; align-items: center; gap: 12px; width: calc(100% - 8px); margin: 12px 4px 0; padding: 12px 14px; border-radius: var(--r-md);
+    background: var(--card); border: 1px solid var(--glass-brd); color: var(--text); cursor: pointer; text-align: left; font: inherit; }
+  .ach-row .ach-ic { width: 36px; height: 36px; border-radius: 50%; background: #f4f4f5; color: #09090b; display: grid; place-items: center; flex: 0 0 auto; }
+  .ach-row .ach-ic svg { width: 18px; height: 18px; }
+  .ach-row b { display: block; font-size: 15px; }
+  .ach-row small { color: var(--muted); font-size: 12.5px; }
+  .ach-row .ach-go { margin-left: auto; color: var(--muted); }
+  .ach-streak { padding: 14px 16px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--glass-brd); }
+  .ach-streak-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .ach-streak-n { font-size: 38px; font-weight: 800; line-height: 1; color: #fff; }
+  .ach-streak-l { font-size: 15px; font-weight: 700; margin-left: 6px; }
+  .ach-streak-tip { font-size: 12px; line-height: 1.4; color: var(--muted); max-width: 160px; text-align: right; }
+  .ach-days { margin-top: 12px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .ach-day { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+  .ach-day span { width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255,255,255,.16); display: grid; place-items: center; color: #09090b; }
+  .ach-day.done span { background: #f4f4f5; border-color: #f4f4f5; }
+  .ach-day.today span { border-color: #c9976a; }
+  .ach-day span svg { width: 13px; height: 13px; }
+  .ach-grp { margin-top: 18px; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .ach-grid { margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .ach-b { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer; font: inherit; }
+  .ach-ring { position: relative; width: 62px; height: 62px; border-radius: 50%; background: var(--card); color: #5c5c64; display: grid; place-items: center; }
+  .ach-ring > svg.ring { position: absolute; inset: 0; width: 62px; height: 62px; }
+  .ach-ring > svg.ic { width: 24px; height: 24px; position: relative; }
+  .ach-b.got .ach-ring { background: #f4f4f5; color: #09090b; }
+  .ach-b b { font-size: 12px; line-height: 1.2; }
+  .ach-b small { font-size: 11px; color: var(--muted); margin-top: -3px; }
+  .ach-bar { width: 100%; height: 8px; border-radius: 4px; background: var(--glass); overflow: hidden; margin-top: 16px; }
+  .ach-bar i { display: block; height: 100%; border-radius: 4px; background: #c9976a; }
+  .ach-bar-l { width: 100%; text-align: right; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* Offline: nobody out there, so Shef plays catch with no one. */
+  .offline-ov { position: absolute; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 30px 40px; text-align: center; }
+  .off-scene { position: relative; width: 300px; height: 190px; flex: 0 0 auto; }
+  .off-shef { position: absolute; left: 30px; top: 40px; width: 130px; height: 141px; }
+  .off-shef > div { position: absolute; inset: 0; }
+  .off-shef svg, .off-disc svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .off-shadow { position: absolute; left: 52px; top: 168px; width: 86px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); }
+  .off-disc { position: absolute; left: 142px; top: 82px; width: 36px; height: 36px; opacity: 0; }
+  .off-disc > div { width: 36px; height: 36px; transform: rotate(-10deg) scaleY(.45); }
+  .off-disc > div > div { width: 100%; height: 100%; animation: offSpin .32s linear infinite; }
+  .off-f { opacity: 0; animation: 4s step-end infinite; }   /* poses cut, never blend */
+  .offline-ov.loop .off-f.a { animation-name: offA; } .offline-ov.loop .off-f.b { animation-name: offB; }
+  .offline-ov.loop .off-f.c { animation-name: offC; } .offline-ov.loop .off-f.d { animation-name: offD; }
+  .offline-ov.loop .off-disc { animation: offAway 4s linear infinite; }
+  .offline-ov.check .off-f.c { opacity: 1; animation: offBob .6s ease-in-out infinite; }
+  .offline-ov.caught .off-f.e { opacity: 1; animation: offHide 0s .7s forwards; }
+  .offline-ov.caught .off-f.f { animation: offShow 0s .7s forwards; }
+  .offline-ov.caught .off-disc { animation: offBack .7s cubic-bezier(.2,.7,.4,1) both, offHide 0s .7s forwards; }
+  .offline-ov.caught .off-disc > div { transform: rotate(10deg) scaleY(.45); }
+  @keyframes offA { 0%, 14.9% { opacity: 1; } 15%, 91.9% { opacity: 0; } 92%, 100% { opacity: 1; } }
+  @keyframes offB { 0%, 14.9% { opacity: 0; } 15%, 23.9% { opacity: 1; } 24%, 100% { opacity: 0; } }
+  @keyframes offC { 0%, 23.9% { opacity: 0; } 24%, 57.9% { opacity: 1; } 58%, 100% { opacity: 0; } }
+  @keyframes offD { 0%, 57.9% { opacity: 0; } 58%, 91.9% { opacity: 1; } 92%, 100% { opacity: 0; } }
+  @keyframes offAway { 0%, 14.9% { opacity: 0; transform: translate(0,0); } 15% { opacity: 1; transform: translate(0,0); }
+    26% { transform: translate(120px,-70px); } 38% { opacity: 1; transform: translate(250px,-60px); } 38.1%, 100% { opacity: 0; transform: translate(250px,-60px); } }
+  @keyframes offBack { from { opacity: 1; transform: translate(250px,-60px); } to { opacity: 1; transform: translate(0,0); } }
+  @keyframes offSpin { to { transform: rotate(360deg); } }
+  @keyframes offHide { to { opacity: 0; } }
+  @keyframes offShow { to { opacity: 1; } }
+  @keyframes offBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .offline-ov h3 { margin: 18px 0 0; font-size: 25px; font-weight: 800; line-height: 1.2; letter-spacing: -0.4px; color: #fff; }
+  .offline-ov p { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #a1a1aa; max-width: 320px; }
+  .offline-ov .btn-primary { margin-top: 24px; max-width: 300px; }
+
+  /* New friend: a note flies in and Shef hugs it. */
+  .hug-scene { position: relative; width: 255px; height: 195px; flex: 0 0 auto; }
+  .hug-scene > div { position: absolute; }
+  .hug-scene svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .hug-open { inset: 0; animation: offHide 0s .8s forwards; }
+  .hug-note { left: 138.6px; top: 38.7px; width: 93.15px; height: 133.65px; transform-origin: 32.4px 105.3px; animation: hugFly .8s cubic-bezier(.3,.7,.4,1) both, offHide 0s .8s forwards; }
+  .hug-hug { inset: 0; opacity: 0; transform-origin: 50% 90%; animation: offShow 0s .8s forwards, hugSqueeze .45s .85s 2 ease-in-out; }
+  .hug-heart { width: 18px; height: 18px; color: #c9976a; opacity: 0; animation: hugHeart 1.5s ease-out both; }
+  @keyframes hugFly { from { transform: translate(130px,-110px) rotate(40deg); } to { transform: translate(0,0) rotate(-16deg); } }
+  @keyframes hugSqueeze { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07,.94); } }
+  @keyframes hugHeart { 0% { transform: translateY(0) scale(.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-58px) scale(1); opacity: 0; } }
+
+  /* Reduce Motion: every scene keeps its punchline as a still. */
+  @media (prefers-reduced-motion: reduce) {
+    .speek-fig, .speek-bub { transition: opacity .2s; }
+    .speek-fig { transform: translateX(64px); } .speek.out .speek-fig { transform: rotate(-16deg); }
+    .cele { animation: none; } .confetti { display: none; }
+    #deck .card.ghost.rise, #deck .card.ghost.g2 { transition: none; animation: none; }
+    .offline-ov.loop .off-f, .offline-ov.loop .off-disc, .offline-ov.check .off-f.c { animation: none; }
+    .offline-ov.loop .off-f.d { opacity: 1; }
+    .offline-ov.caught .off-f.e, .offline-ov.caught .off-disc { animation: none; opacity: 0; }
+    .offline-ov.caught .off-f.f { animation: none; opacity: 1; }
+    .hug-open, .hug-note { animation: none; opacity: 0; } .hug-hug { animation: none; opacity: 1; } .hug-heart { display: none; }
+  }
   /* Small phones (SE etc.): keep the Discover pills on one line so the card keeps its height */
   @media (max-width: 380px) {
   }
@@ -1493,7 +1626,20 @@
                a ✓ read as "approve" and got tapped as a like. -->
           <div class="ctrl-wrap"><button class="ctrl small heard" id="btnHeard" aria-label="Heard it, I already know this song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7.2v4.8l3.4 2.1"/></svg></button><div class="ctrl-label">Heard it</div></div>
           <div class="ctrl-wrap"><button class="ctrl big love" id="btnLove" aria-label="Love, keep this song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button><div class="ctrl-label">Love</div></div>
+          <div class="speek" id="shefPeek" aria-hidden="true"><div class="speek-bub" id="shefBub"></div><div class="speek-fig" id="shefFig"></div></div>
         </div>
+      </div>
+          <!-- 1.1.5: offline. Nobody out there, so Shef plays catch with no one. -->
+      <div class="offline-ov" id="offlineOv" style="display:none;" role="status">
+        <div class="off-scene" aria-hidden="true">
+          <div class="off-shadow"></div>
+          <div class="off-shef" id="offShef"></div>
+          <div class="off-disc" id="offDisc"></div>
+        </div>
+        <h3 id="offTitle">No signal.<br>Nobody to play with.</h3>
+        <p id="offSub">Shef's playing catch on his own until the internet comes back. Your Finds are safe on this phone.</p>
+        <button class="btn-primary" id="offRetry">Try again</button>
+        <button class="cele-later" id="offFinds" style="max-width:300px;">Open my Finds</button>
       </div>
     </section>
 
@@ -1845,6 +1991,11 @@
         <button class="btn-mini ghost" id="btnShareVibe">Share my vibe</button>
         <button class="btn-mini ghost" id="btnTogo">My to-go box</button>
       </div>
+      <button class="ach-row" id="btnAch">
+        <span class="ach-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg></span>
+        <span><b>Achievements</b><small id="achRowSub">Streaks, finds and songs you've sent</small></span>
+        <span class="ach-go" aria-hidden="true">›</span>
+      </button>
 
       <!-- Logged out: create account / log in -->
       <div class="acct" id="acctBox" style="display:none;">
@@ -2111,6 +2262,38 @@
       <p class="gsheet-sub">They won't be able to send you friend requests or songs, and they'll come off your friends list. You can unblock them any time at the bottom of the Friends tab.</p>
       <button class="btn-primary" id="blockYes">Block</button>
       <button class="btn-mini ghost" id="blockNo" style="width:100%;margin-top:10px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- 1.1.5: Achievements. Built from ACH in the script; add a line there to add one. -->
+  <div class="gsheet-ov" id="achSheet" style="display:none;">
+    <div class="gsheet">
+      <div class="gsheet-head"><span>Achievements</span><button class="gsheet-x" id="achSheetX" aria-label="Close">✕</button></div>
+      <p class="gsheet-sub" id="achSub"></p>
+      <div id="achBody"></div>
+    </div>
+  </div>
+
+  <!-- An achievement unlocked (or a look at a locked one), and a new friend. -->
+  <div class="cele-ov" id="celeOv" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="celeTitle">
+    <div class="confetti" id="celeConfetti"></div>
+    <div class="cele" id="celeCard">
+      <div id="celeShef" style="width:110px;height:120px;" aria-hidden="true"></div>
+      <div class="cele-eyebrow" id="celeEyebrow">ACHIEVEMENT UNLOCKED</div>
+      <h2 id="celeTitle"></h2>
+      <p id="celeDesc"></p>
+      <div id="celeProg"></div>
+      <button class="btn-primary" id="celeShare">Share it</button>
+      <button class="cele-later" id="celeDone">Nice</button>
+    </div>
+  </div>
+  <div class="cele-ov" id="hugOv" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="hugTitle">
+    <div class="cele" id="hugCard">
+      <div class="hug-scene" id="hugScene" aria-hidden="true"></div>
+      <h2 id="hugTitle" style="font-size:24px;margin-top:8px;"></h2>
+      <p id="hugDesc"></p>
+      <button class="btn-primary" id="hugSend"></button>
+      <button class="cele-later" id="hugDone">Done</button>
     </div>
   </div>
 
@@ -4215,6 +4398,9 @@ function save() {
       hotNamed: state.hotNamed,
       stripHinted: state.stripHinted,
       findsCoached: state.findsCoached,
+      // 1.1.5: achievements and the counts behind them
+      ach: state.ach, bestStreak: state.bestStreak, sentCount: state.sentCount, sentSync: state.sentSync,
+      friendsMax: state.friendsMax, hugged: state.hugged, nightOwl: state.nightOwl,
     };
     localStorage.setItem(LS_KEY, JSON.stringify(data));
   } catch (e) { /* storage may be blocked; app still works in-session */ }
@@ -4267,6 +4453,13 @@ function load() {
     if (d.hotNamed) state.hotNamed = 1;
     if (d.stripHinted) state.stripHinted = 1;
     if (d.findsCoached) state.findsCoached = 1;
+    if (d.ach && typeof d.ach === "object") state.ach = d.ach;
+    if (typeof d.bestStreak === "number") state.bestStreak = d.bestStreak;
+    if (typeof d.sentCount === "number") state.sentCount = d.sentCount;
+    if (typeof d.sentSync === "string") state.sentSync = d.sentSync;
+    if (typeof d.friendsMax === "number") state.friendsMax = d.friendsMax;
+    if (d.hugged && typeof d.hugged === "object") state.hugged = d.hugged;
+    if (d.nightOwl) state.nightOwl = 1;
     return Object.keys(state.artists).length > 0 || state.liked.length > 0;
   } catch (e) { return false; }
 }
@@ -4878,7 +5071,7 @@ async function quickFirstCard(token) {
   startShown = true;
   state.current = t;
   updateDailyUI();
-  renderCard(t); playTrack(t); maybeCoach();
+  renderCard(t); playTrack(t); maybeCoach(); Peek.serve("smile", !Peek.served);
 }
 startBtn.onclick = async () => {
   startBtn.disabled = true; startBtn.textContent = "Building your radar…";
@@ -4906,6 +5099,8 @@ startBtn.onclick = async () => {
       if (i > 0) state.queue.unshift(state.queue.splice(i, 1)[0]);
       const ghost = peekGhost(state.queue[0]);
       if (ghost) deck.insertBefore(ghost, deck.firstChild);
+      const back = peekGhost(state.queue[1], "g2");
+      if (back) deck.insertBefore(back, deck.firstChild);
     }
   }
 };
@@ -4970,6 +5165,7 @@ function showScreen(name) {
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === name));
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.screen === name));
   if (name === "finds") { updateFinds(); maybeFindsCoach(); updateTogoBanner(); maybeAskReview(); } // refresh buckets + kick off genre lookups
+  if (name === "discover" && navigator.onLine === false && typeof Offline !== "undefined") setTimeout(Offline.show, 0);
   if (name === "friends") { updateActivityBadge(); if (window._refreshSocial) window._refreshSocial(); } // cloud sync + clear unread
   if (name === "profile") { updateFriends(); if (window._refreshSocial) window._refreshSocial(); } // taste fingerprint lives here now
   if (name !== "discover" && name !== "deckmode") {
@@ -5032,7 +5228,10 @@ function next() {
   renderCard(track);
   playTrack(track);
   maybeCoach();
+  Peek.serve(lastFace || "smile", !Peek.served);
+  lastFace = "";
 }
+let lastFace = "";   // Shef's face for the next card: smile after a love, wink after "heard it"
 // One-time guidance: first-ever card gets the three-decisions coach; users from
 // before the Tune consolidation get one toast pointing at the controls' new home.
 function maybeCoach() {
@@ -5059,16 +5258,20 @@ document.getElementById("coachGo").onclick = () => {
   document.getElementById("coachOv").style.display = "none";
   state.coached = 1; state.tuneHinted = 1; save();
 };
-// Peek of the next card behind the current one, for depth
-function peekGhost(nextT) {
+// Peek of the next card behind the current one, for depth. In the main deck (1.1.5) two
+// of them peek out under the top card; cls "g2" is the one at the very back.
+function peekGhost(nextT, cls) {
   if (!nextT || !nextT.cover) return null;
   const ghost = document.createElement("div");
-  ghost.className = "card ghost";
+  ghost.className = "card ghost" + (cls ? " " + cls : "");
+  ghost.dataset.id = nextT.id;
   ghost.innerHTML = '<div class="art" style="background-image:url(\'' + nextT.cover + '\')"></div>';
   return ghost;
 }
 function renderCard(track) {
   deck.innerHTML = "";
+  const back = peekGhost(state.queue[1], "g2");
+  if (back) deck.appendChild(back);
   const ghost = peekGhost(state.queue[0]);
   if (ghost) deck.appendChild(ghost);
   const card = document.createElement("div");
@@ -5488,6 +5691,8 @@ function decide(kind, kin) {
   if (kind === "love") bumpUsage("loves"); else if (kind === "heard") bumpUsage("heards");
   if (kind === "heard") state.heardCount = (state.heardCount || 0) + 1; // the ones you already knew
   bumpDaily(kind);                                       // Today's 20 progress (celebrates at the goal)
+  lastFace = kind === "love" ? "smile" : kind === "heard" ? "wink" : "round";
+  if (new Date().getHours() < 4) state.nightOwl = 1;
   if (kind === "love") {
     ensureArtist(track.artistId, track.artist, 3, { origin: "loved" });
     bumpProfile(tagsOf(track.artistId), 1);   // a love teaches the deck what it's about
@@ -5525,6 +5730,7 @@ function decide(kind, kin) {
   }
   updateUndoBtn();
   save();
+  achCheck();
 }
 function flyOut(dir, kin) {
   const card = deck.querySelector(".card:not(.ghost)");
@@ -5542,10 +5748,29 @@ function flyOut(dir, kin) {
     y = dir === "up" ? -750 : 60;
     rot = dir === "right" ? 25 : dir === "left" ? -25 : 0;
   }
+  if (!kin) {
+    // A button press: stamp the card the way a swipe would have, so it reads the same.
+    const st = card.querySelector(".stamp." + (dir === "right" ? "love" : dir === "left" ? "nope" : "heard"));
+    if (st) { st.style.opacity = 1; st.style.transform = (dir === "up" ? "translateX(-50%) " : "rotate(" + (dir === "right" ? 12 : -12) + "deg) ") + "scale(1.15)"; }
+  }
   card.style.transition = "transform .32s cubic-bezier(.3,.6,.35,1), opacity .32s";
   card.style.transform = "translate(" + x + "px," + y + "px) rotate(" + rot + "deg)";
   card.style.opacity = "0";
+  riseGhosts();
   setTimeout(next, 250);
+}
+// The cards underneath slide up a place while the top one flies. They show what the
+// queue holds now (a "heard" re-ranks it, a second skip purges an artist), so a peek
+// whose song moved is repainted first and the card that lands is the one that rose.
+function riseGhosts() {
+  ["", ".g2"].forEach((sel, i) => {
+    const g = deck.querySelector(".card.ghost" + (sel || ":not(.g2)"));
+    const t = state.queue[i];
+    if (!g) return;
+    if (!t || !t.cover) { g.style.opacity = "0"; return; }
+    if (g.dataset.id !== String(t.id)) { const a = g.querySelector(".art"); if (a) a.style.backgroundImage = "url('" + t.cover + "')"; g.dataset.id = t.id; }
+    g.classList.add("rise");
+  });
 }
 document.getElementById("btnLove").onclick = () => decide("love");
 document.getElementById("btnNope").onclick = () => decide("nope");
@@ -5609,6 +5834,7 @@ function bumpDaily(kind) {
     const y = new Date(); y.setDate(y.getDate() - 1);
     state.streak = (state.lastDailyDone === dateStr(y)) ? (state.streak || 0) + 1 : 1;
     state.lastDailyDone = d.date;
+    state.bestStreak = Math.max(state.bestStreak || 0, state.streak);   // the streak badges never re-lock
     Haptic.win();
     setTimeout(showDailySheet, 750); // let the swipe fly out first
   }
@@ -6130,6 +6356,7 @@ async function openPassSheet() {
         if (error && !/duplicate|23505/i.test((error.message || "") + (error.code || ""))) throw error;
         btn.textContent = "Sent ✓"; btn.classList.add("sent");
         pushAskSoon = "send";
+        bumpSent(1);
       } catch (e) {
         btn.textContent = "Send";
         toast("Couldn't send. Check your connection.");
@@ -7565,6 +7792,7 @@ async function renderFriends() {
     const pendingOut = edges.filter(e => e.status === "pending").map(e => e.friend_id);
     const mine = myTaste();
     if (!acceptedIds.length && !pendingOut.length) {
+      noteFriends([], mine);
       renderFriendStrip([], mine);
       list.innerHTML = '<div class="acct-sub" style="margin-top:12px;">No friends yet — add someone by their username above.</div>';
       return;
@@ -7572,6 +7800,8 @@ async function renderFriends() {
     const { data: allProfs } = await SB.from("profiles").select("*").in("id", acceptedIds.concat(pendingOut));
     const profs = (allProfs || []).filter(p => acceptedIds.includes(p.id));
     const waiting = (allProfs || []).filter(p => pendingOut.includes(p.id));
+    noteFriends(profs, mine);
+    syncSentCount();
     renderFriendStrip(profs, mine);
     list.innerHTML = "";
     (profs || []).forEach(p => {
@@ -7618,7 +7848,7 @@ async function renderFriendRequests() {
           await SB.from("friendships").update({ status: "accepted" }).eq("user_id", r.user_id).eq("friend_id", me_session.user.id);
           const { error: e2 } = await SB.from("friendships").insert({ user_id: me_session.user.id, friend_id: r.user_id, status: "accepted" });
           if (e2 && e2.code !== "23505") throw e2;
-          toast("You're now friends with @" + uname + " 🎉");
+          hugNow = true;
           renderFriendRequests(); renderFriends(); renderActivity();
           pushAfter("friend");
         } catch (e) { toast("Couldn't accept — try again."); }
@@ -8169,6 +8399,7 @@ async function addFriend(name, msgId) {
         if (e2 && e2.code !== "23505") throw e2;
         acctMsg(msgId, "You're now friends with @" + v + " 🎉", "ok");
         if (fromInput) document.getElementById("friendInput").value = "";
+        hugNow = true;
         renderFriendRequests(); renderFriends(); renderActivity();
         return true;
       }
@@ -8613,6 +8844,7 @@ function showDeckSendStep(friends) {
       '<div class="dsend-n">@' + esc(p.username || "?") + '</div><button class="btn-mini">Send</button>';
     const btn = row.querySelector("button");
     btn.onclick = async () => {
+      if (btn.classList.contains("sent")) return;
       btn.textContent = "…";
       try {
         const { error } = await SB.from("deck_sends").insert({ deck_id: _lastDeck.id, sender: me_profile.id, recipient: p.id });
@@ -8620,6 +8852,7 @@ function showDeckSendStep(friends) {
         if (error && !/duplicate|23505/i.test((error.message || "") + (error.code || ""))) throw error;
         btn.textContent = "Sent ✓"; btn.classList.add("sent");
         pushAskSoon = "send";
+        bumpSent(_lastDeck.n || 1);
       } catch (e) {
         // deck_sends not provisioned yet, or offline — the link path always works.
         btn.textContent = "Send";
@@ -9267,9 +9500,405 @@ function toast(msg) {
 }
 
 /* ---------- Boot ---------- */
+/* ---------- 1.1.5: Shef, drawn from code ----------
+   The same shapes as design/social/shef/shef.js (the reels) and the scenes above, but
+   with every part a parameter, so one drawing serves the corner peek, the offline game
+   of catch, the achievement cards and the friend hug. Units are Shef's own: he stands
+   in roughly x 25..95, y 5..100. The mustache is the app-icon waveform (.shef-wave). */
+const ShefArt = (() => {
+  const W = "#f4f4f5", D = "#26262c", BR = "#b8875a";
+  const hat = (rot = -8) => '<g transform="rotate(' + rot + ' 60 22)"><path d="M47 25 q-6 -11 4 -12 q2 -6 9 -6 q7 0 9 6 q10 1 4 12 z" fill="' + W + '"/>' +
+    '<path d="M46 25 h28 v5 q0 2 -2 2 h-24 q-2 0 -2 -2 z" fill="' + W + '" stroke="' + D + '" stroke-width="1.6"/></g>';
+  function stache() {
+    const tops = [1.9, 1.2, .6, .2, 0, 0, .5, 0, 0, .2, .6, 1.2, 1.9], hs = [2.4, 4, 5.4, 6.4, 6.8, 6.2, 3.4, 6.2, 6.8, 6.4, 5.4, 4, 2.4], k = 1.15;
+    let s = '<g class="shef-wave">';
+    for (let i = 0; i < 13; i++) s += '<rect style="--i:' + i + '" x="' + (58 + (i - 6) * 1.9 - .75).toFixed(2) + '" y="' + (56.4 + tops[i] * k).toFixed(2) + '" width="1.5" height="' + (hs[i] * k).toFixed(2) + '" rx=".75" fill="' + BR + '"/>';
+    return s + "</g>";
+  }
+  const limb = d => '<path d="' + d + '" stroke="' + W + '" stroke-width="7" stroke-linecap="round" fill="none"/>';
+  function arm(sx, sy, hx, hy, bend = 6) {   // shoulder to hand, bowed by bend
+    const mx = (sx + hx) / 2, my = (sy + hy) / 2, dx = hx - sx, dy = hy - sy, L = Math.hypot(dx, dy) || 1;
+    return limb("M" + sx + " " + sy + " Q" + (mx - dy / L * bend).toFixed(1) + " " + (my + dx / L * bend).toFixed(1) + " " + hx + " " + hy);
+  }
+  function eyes(kind, look = 0) {
+    const L = 50 + look, R = 68 + look;
+    const arc = x => '<path d="M' + (x - 3.8) + ' 48.4 q3.8 -4.7 7.6 0" stroke="' + W + '" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+    const dot = (x, r) => '<circle cx="' + x + '" cy="47" r="' + r + '" fill="' + W + '"/>';
+    if (kind === "wide") return '<circle cx="' + L + '" cy="46.5" r="4.4" fill="' + W + '"/><circle cx="' + R + '" cy="46.5" r="4.4" fill="' + W + '"/>';
+    if (kind === "smile") return arc(L) + arc(R);
+    if (kind === "wink") return arc(L) + dot(R, 3.2);
+    if (kind === "bored") return [L, R].map(x => '<path d="M' + (x - 3.4) + ' 46.6 a3.4 3.4 0 0 0 6.8 0 z" fill="' + W + '"/><path d="M' + (x - 4) + ' 46.4 h8" stroke="' + W + '" stroke-width="1.6" stroke-linecap="round"/>').join("");
+    return dot(L, 3.2) + dot(R, 3.2);
+  }
+  const BODY = '<path d="M61.5 42 q-7 17 -1.5 34" stroke="' + W + '" stroke-width="34" stroke-linecap="round" fill="none"/>' +
+    '<path d="M61.5 42 q-7 17 -1.5 34" stroke="' + D + '" stroke-width="26" stroke-linecap="round" fill="none"/>';
+  const LEGS = limb("M51 90 q-6 6 -13 7") + limb("M69 90 q6 6 13 7");
+  function record(cx, cy, r, rot = 0) {
+    return '<g transform="rotate(' + rot + ' ' + cx + ' ' + cy + ')"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#121214" stroke="' + W + '" stroke-width="1.2"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * .66).toFixed(2) + '" fill="none" stroke="#3a3a42" stroke-width=".7"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * .3).toFixed(2) + '" fill="' + BR + '"/><circle cx="' + cx + '" cy="' + cy + '" r=".8" fill="#121214"/></g>';
+  }
+  // The whole chef. o: { eyes, look, hatRot, tilt, lArm:[hx,hy,bend], rArm, front }
+  function body(o = {}) {
+    const la = o.lArm || [29, 70, -4], ra = o.rArm || [91, 70, 4];
+    return '<g transform="rotate(' + (o.tilt || 0) + ' 60 80)">' + LEGS + arm(41, 57, ...la) + arm(79, 57, ...ra) + BODY +
+      hat(o.hatRot ?? -8) + eyes(o.eyes || "round", o.look || 0) + stache() + (o.front || "") + "</g>";
+  }
+  const svg = (vb, inner) => '<svg viewBox="' + vb + '" aria-hidden="true" focusable="false">' + inner + "</svg>";
+  const fig = o => svg("12 0 96 104", body(o));
+  const note = (x, y, s = 1, r = 0) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ') scale(' + s + ')">' +
+    '<path d="M9 -2 V-44" stroke="#c9976a" stroke-width="4.5" stroke-linecap="round"/><path d="M9 -46 q15 5 14 22 q-4 -10 -14 -12 z" fill="#c9976a"/>' +
+    '<ellipse cx="0" cy="0" rx="12.5" ry="9.5" transform="rotate(-20)" fill="#c9976a"/>' +
+    '<path d="M-6.5 -1 q2 -2 4 0 M1 -3.4 q2 -2 4 0 M-3.4 3 q3.4 2.6 6.6 -1.2" stroke="#09090b" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>';
+  const wave = { lArm: [36, 8, -6], rArm: [91, 70, 4] };
+  return {
+    fig, record,
+    peek: face => fig(Object.assign({ eyes: face, hatRot: face === "smile" ? -14 : -8 }, wave)),
+    party: () => fig({ eyes: "smile", hatRot: -20, tilt: 5, lArm: [31, 28, -6], rArm: [89, 28, 6] }),
+    wink: () => fig({ eyes: "wink", lArm: [29, 70, -4], rArm: [96, 34, 8] }),
+    // Offline: a backhand throw to nobody, then the catch when the internet comes back.
+    windup: () => fig({ eyes: "round", look: 3, tilt: -8, hatRot: -4, lArm: [22, 64, -7], rArm: [88, 74, 4], front: record(19, 64, 12) }),
+    throw: () => fig({ eyes: "smile", tilt: 8, hatRot: -12, lArm: [18, 52, 6], rArm: [108, 44, 6] }),
+    watch: () => fig({ eyes: "round", look: 4, tilt: 4, lArm: [30, 72, -4], rArm: [74, 37, 10] }),
+    shrug: () => fig({ eyes: "bored", hatRot: -8, lArm: [20, 52, 9], rArm: [100, 52, -9] }),
+    ready: () => fig({ eyes: "wide", lArm: [26, 22, -6], rArm: [94, 22, 6] }),
+    caught: () => fig({ eyes: "smile", hatRot: -14, tilt: 4, lArm: [26, 22, -6], rArm: [102, 48, 4], front: record(106, 46, 12, 30) }),
+    disc: () => svg("-14 -14 28 28", record(0, 0, 13)),
+    // A new friend: arms open, a note flies in, and he hugs it.
+    hugOpen: () => svg("0 0 170 130", '<g transform="translate(14 12)">' + body({ eyes: "wide", lArm: [16, 40, 9], rArm: [104, 40, -9], hatRot: -4 }) + "</g>"),
+    hug: () => svg("0 0 170 130", '<g transform="translate(14 12)"><g transform="rotate(9 60 80)">' +
+      body({ eyes: "smile", hatRot: -10, lArm: [44, 62, 0], rArm: [78, 62, 0] }) + "</g>" + note(100, 84, 1.35, -16) + arm(80, 58, 106, 70, 9) + arm(80, 66, 97, 101, 5) + "</g>"),
+    note: () => svg("-16 -52 46 66", note(0, 0)),
+  };
+})();
+
+/* ---------- 1.1.5: Shef serves each song from the corner ----------
+   He peeks in beside the Love button and says a line as each new card lands; his face
+   follows the swipe you just made. The bubble is gone after two seconds and never
+   takes a tap, so it can sit over the end of the player row for that moment. */
+const Peek = (() => {
+  const LINES = ["Voilà!", "Right out of the oven!", "Order up!", "Bon appétit!", "Hot plate, careful!", "Chef's special.", "Fresh batch, still warm.", "Dig in!"];
+  let n = 0, face = "", t1 = 0, t2 = 0, t3 = 0, served = false;
+  function serve(f, first) {
+    const el = document.getElementById("shefPeek"), fig = document.getElementById("shefFig"), bub = document.getElementById("shefBub");
+    if (!el || !fig || !bub) return;
+    served = true;
+    clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);
+    const line = first ? "Dig in!" : LINES[n++ % LINES.length];
+    el.classList.remove("out"); bub.classList.remove("on");
+    t1 = setTimeout(() => {
+      if (face !== f) { face = f; fig.innerHTML = ShefArt.peek(f); }
+      el.classList.add("out");
+      bub.textContent = line;
+      t3 = setTimeout(() => bub.classList.add("on"), 180);
+    }, first ? 450 : 300);
+    t2 = setTimeout(() => bub.classList.remove("on"), first ? 3000 : 2600);
+  }
+  return { serve, get served() { return served; } };
+})();
+
+/* ---------- 1.1.5: Achievements ----------
+   Each badge is a number to reach. `have` reads what the app already counts, so nothing
+   here is a second source of truth; `ach` remembers when each was unlocked, so a badge
+   never locks again (deleting finds, an undo). To add one, add a line to ACH. */
+const ACH_IC = {
+  flame: '<path fill="currentColor" d="M12 2.5c.6 3.2 3.4 4.9 4.6 7.6 1.3 3 .2 6.9-3.2 8.2-1 .4-2.3.5-3.4.2-3.2-.9-4.8-4.2-3.7-7.3.4-1.2 1.2-2.2 2-3 .1 1.5.6 2.6 1.6 3.2.5-3.1.6-5.9 2.1-8.9z"/>',
+  heart: '<path fill="currentColor" d="M12 20.5s-7.2-4.4-9.1-8.9C1.6 8.5 3.6 5 7 5c2 0 3.5 1.1 5 2.9C13.5 6.1 15 5 17 5c3.4 0 5.4 3.5 4.1 6.6-1.9 4.5-9.1 8.9-9.1 8.9z"/>',
+  plane: '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M21.5 2.5 10.6 13.4M21.5 2.5l-7 19-3.9-8.1-8.1-3.9z"/>',
+  people: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.6 14.5c2.4-.2 4.4 1.2 5 4.5"/></g>',
+  cards: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3" width="12" height="16" rx="2.5"/><path d="M4 7.5v10a3 3 0 0 0 3 3h8"/></g>',
+  sparkle: '<path fill="currentColor" d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/>',
+  moon: '<path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+};
+function curStreak() {
+  if (!state.streak || !state.lastDailyDone) return 0;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return (state.lastDailyDone === dateStr() || state.lastDailyDone === dateStr(y)) ? state.streak : 0;
+}
+function freshFindCount() {
+  const cap = PROVIDER.freshFanCap || 40000;
+  return state.liked.filter(t => t && t.nbFan != null && t.nbFan < cap).length;
+}
+const ACH = [
+  { group: "Streaks", note: "Days in a row finishing Today's 20", icon: "flame", unit: ["day", "days"], have: () => Math.max(state.bestStreak || 0, curStreak()), items: [
+    ["streak3", 3, "On a roll", "Finish Today's 20 three days in a row"],
+    ["streak7", 7, "Full week", "Finish Today's 20 seven days in a row"],
+    ["streak30", 30, "Regular", "Finish Today's 20 thirty days in a row"],
+    ["streak100", 100, "Lifer", "Finish Today's 20 a hundred days in a row"]] },
+  { group: "Finds", icon: "heart", unit: ["find", "finds"], have: () => state.liked.length, items: [
+    ["finds10", 10, "Fresh ears", "Keep 10 songs you'd never heard"],
+    ["finds50", 50, "Tastemaker", "Keep 50 songs you'd never heard"],
+    ["finds100", 100, "Crate digger", "Keep 100 songs you'd never heard"],
+    ["finds250", 250, "Record collector", "Keep 250 songs you'd never heard"]] },
+  { group: "Songs sent to friends", icon: "plane", unit: ["song", "songs"], have: () => state.sentCount || 0, items: [
+    ["sent1", 1, "First pass", "Send a friend a song"],
+    ["sent10", 10, "Mixtape", "Send 10 songs to friends"],
+    ["sent50", 50, "Group DJ", "Send 50 songs to friends"]] },
+  { group: "Friends", icon: "people", unit: ["friend", "friends"], have: () => state.friendsMax || 0, items: [
+    ["friends1", 1, "Plus one", "Add your first friend on Sift"],
+    ["friends5", 5, "The crew", "Have 5 friends on Sift"]] },
+  { group: "Exploring", items: [
+    ["swipes100", 100, "Taste tester", "Swipe 100 songs", { icon: "cards", unit: ["song", "songs"], have: () => state.seenCount || 0 }],
+    ["swipes1000", 1000, "Thousand club", "Swipe 1,000 songs", { icon: "cards", unit: ["song", "songs"], have: () => state.seenCount || 0 }],
+    ["fresh5", 5, "Underground", "Keep 5 Fresh Finds, from artists most people haven't found yet", { icon: "sparkle", unit: ["Fresh Find", "Fresh Finds"], have: freshFindCount }],
+    ["owl", 1, "Night owl", "Swipe a song between midnight and 4 AM", { icon: "moon", unit: ["", ""], have: () => state.nightOwl ? 1 : 0 }]] },
+];
+function achList() {
+  const out = [];
+  ACH.forEach(g => g.items.forEach(([id, need, name, desc, x]) => {
+    const o = x || {};
+    out.push({ id, need, name, desc, group: g.group, icon: o.icon || g.icon, unit: o.unit || g.unit, have: o.have || g.have });
+  }));
+  return out;
+}
+const achQueue = [];
+// quiet: unlock without a celebration (first run, and numbers that arrive from the server).
+function achCheck(quiet) {
+  if (!state.ach) state.ach = {};
+  const fresh = achList().filter(a => !state.ach[a.id] && a.have() >= a.need);
+  fresh.forEach(a => { state.ach[a.id] = Date.now(); });
+  if (fresh.length) { save(); if (!quiet) { achQueue.push(...fresh); setTimeout(achFlush, 900); } }
+  achRowUpdate();
+  return fresh;
+}
+function achRowUpdate() {
+  const el = document.getElementById("achRowSub");
+  if (!el) return;
+  const all = achList(), got = all.filter(a => state.ach && state.ach[a.id]).length;
+  el.textContent = got + " of " + all.length + " unlocked" + (curStreak() > 1 ? " · 🔥 " + curStreak() + " days" : "");
+}
+function anyOverlayUp() {
+  return ["celeOv", "hugOv", "dailySheet", "coachOv"].some(id => { const e = document.getElementById(id); return e && e.style.display && e.style.display !== "none"; });
+}
+function achFlush() {
+  if (!achQueue.length) return;
+  if (anyOverlayUp()) { setTimeout(achFlush, 1500); return; }
+  showAch(achQueue.shift(), true);
+}
+function confettiIn(box) {
+  const C = ["#f08a4b", "#2aa38a", "#b04fd6", "#e3a23b", "#f4f4f5", "#c9976a"];
+  box.innerHTML = Array.from({ length: 28 }, (_, i) =>
+    '<i style="left:' + ((i * 37) % 100) + '%;width:' + (7 + (i % 3) * 2) + 'px;height:' + (11 + (i % 4) * 2) + 'px;background:' + C[i % C.length] +
+    ';animation-duration:' + (2.2 + (i % 5) * .28).toFixed(2) + 's;animation-delay:' + ((i % 7) * .12).toFixed(2) + 's"></i>').join("");
+}
+// unlocked: the moment it happens (confetti). Otherwise a look from the sheet.
+function showAch(a, unlocked) {
+  const got = !!(state.ach && state.ach[a.id]);
+  const have = Math.min(a.have(), a.need), left = a.need - have;
+  document.getElementById("celeShef").innerHTML = got ? ShefArt.party() : ShefArt.wink();
+  document.getElementById("celeEyebrow").textContent = unlocked ? "ACHIEVEMENT UNLOCKED"
+    : got ? "UNLOCKED " + new Date(state.ach[a.id]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }).toUpperCase()
+    : a.need === 1 ? "NOT YET" : left + " MORE TO GO";
+  document.getElementById("celeTitle").textContent = a.name;
+  document.getElementById("celeDesc").textContent = a.desc + ".";
+  document.getElementById("celeProg").innerHTML = got || a.need === 1 ? "" :
+    '<div class="ach-bar"><i style="width:' + Math.round(have / a.need * 100) + '%"></i></div><div class="ach-bar-l">' + have + " of " + a.need + " " + a.unit[1] + "</div>";
+  document.getElementById("celeShare").style.display = got ? "" : "none";
+  document.getElementById("celeDone").textContent = got ? "Nice" : "Got it";
+  document.getElementById("celeShare").onclick = async () => {
+    const text = 'Just unlocked "' + a.name + '" on Sift, the app that finds you songs you\'ve never heard 🎧';
+    const url = "https://" + CARD_SITE;
+    try {
+      if (navigator.share) await navigator.share({ text, url });
+      else { await navigator.clipboard.writeText(text + " " + url); toast("Copied — paste it anywhere"); }
+    } catch (_) { /* share cancelled */ }
+  };
+  const box = document.getElementById("celeConfetti");
+  if (unlocked) confettiIn(box); else box.innerHTML = "";
+  const card = document.getElementById("celeCard");
+  card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+  document.getElementById("celeOv").style.display = "flex";
+  if (unlocked) Haptic.win();
+}
+function closeCele() {
+  document.getElementById("celeOv").style.display = "none";
+  document.getElementById("celeConfetti").innerHTML = "";
+  if (achQueue.length) setTimeout(achFlush, 350);
+}
+document.getElementById("celeDone").onclick = closeCele;
+document.getElementById("celeOv").onclick = e => { if (e.target.id === "celeOv") closeCele(); };
+function renderAchSheet() {
+  const all = achList(), got = all.filter(a => state.ach && state.ach[a.id]).length;
+  document.getElementById("achSub").textContent = got + " of " + all.length + " unlocked. More on the way.";
+  // The streak, and the last seven days: the streak's days are the ones ending on lastDailyDone.
+  const n = curStreak(), today = dateStr(), doneToday = state.lastDailyDone === today;
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const last = new Date(); if (!doneToday) last.setDate(last.getDate() - 1);
+    const back = Math.round((last - d) / 864e5);
+    days.push({ l: d.toLocaleDateString(undefined, { weekday: "narrow" }), done: n > 0 && back >= 0 && back < n, today: i === 0 });
+  }
+  const tip = doneToday ? "Today's 20 done. Come back tomorrow to make it " + (n + 1) + "."
+    : n > 0 ? "Finish Today's 20 today to make it " + (n + 1) + "." : "Finish Today's 20 to start a streak.";
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  let h = '<div class="ach-streak"><div class="ach-streak-top"><div><span class="ach-streak-n">' + n + '</span><span class="ach-streak-l">day streak</span></div>' +
+    '<div class="ach-streak-tip">' + tip + '</div></div><div class="ach-days">' +
+    days.map(d => '<div class="ach-day' + (d.done ? " done" : "") + (d.today ? " today" : "") + '"><span>' + (d.done ? check : "") + "</span>" + esc(d.l) + "</div>").join("") + "</div></div>";
+  const C = 182.2;   // ring circumference, r = 29
+  ACH.forEach(g => {
+    h += '<div class="ach-grp">' + esc(g.group) + '</div><div class="ach-grid">';
+    all.filter(a => a.group === g.group).forEach(a => {
+      const on = !!(state.ach && state.ach[a.id]), k = on ? 1 : Math.min(a.have() / a.need, 1);
+      const sub = on ? "Unlocked" : a.need === 1 ? "Not yet" : Math.min(a.have(), a.need) + " of " + a.need;
+      h += '<button class="ach-b' + (on ? " got" : "") + '" data-ach="' + a.id + '" aria-label="' + esc(a.name + ", " + sub) + '"><div class="ach-ring">' +
+        '<svg class="ring" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/>' +
+        (k > 0 ? '<circle cx="31" cy="31" r="29" fill="none" stroke="#c9976a" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (k * C).toFixed(1) + " " + C + '" transform="rotate(-90 31 31)"/>' : "") + "</svg>" +
+        '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ACH_IC[a.icon] + "</svg></div><b>" + esc(a.name) + "</b><small>" + esc(sub) + "</small></button>";
+    });
+    h += "</div>";
+  });
+  const body = document.getElementById("achBody");
+  body.innerHTML = h;
+  body.querySelectorAll(".ach-b").forEach(b => { b.onclick = () => showAch(all.find(a => a.id === b.dataset.ach), false); });
+}
+function openAchSheet() { achCheck(); renderAchSheet(); document.getElementById("achSheet").style.display = "flex"; }
+function closeAchSheet() { document.getElementById("achSheet").style.display = "none"; }
+document.getElementById("btnAch").onclick = openAchSheet;
+document.getElementById("achSheetX").onclick = closeAchSheet;
+document.getElementById("achSheet").onclick = e => { if (e.target.id === "achSheet") closeAchSheet(); };
+attachSheetDrag("achSheet", closeAchSheet);
+function bumpSent(n) { state.sentCount = (state.sentCount || 0) + (n || 1); save(); achCheck(); }
+// Songs sent before 1.1.5 were never counted on the phone. Once per account, add them up
+// from the server (sends you made, times the songs in each deck) and keep the larger.
+async function syncSentCount() {
+  if (!SB || !me_session || state.sentSync === me_session.user.id) return;
+  try {
+    const { data: sends, error } = await SB.from("deck_sends").select("deck_id").eq("sender", me_session.user.id);
+    if (error) return;
+    let total = 0;
+    const ids = [...new Set((sends || []).map(s => s.deck_id))];
+    if (ids.length) {
+      const { data: decks, error: e2 } = await SB.from("decks").select("id,tracks").in("id", ids);
+      if (e2) return;
+      const size = {}; (decks || []).forEach(d => { size[d.id] = (d.tracks || []).length || 1; });
+      (sends || []).forEach(s => { total += size[s.deck_id] || 1; });
+    }
+    state.sentCount = Math.max(state.sentCount || 0, total);
+    state.sentSync = me_session.user.id;
+    save(); achCheck(true);
+  } catch (_) { /* offline: try again next time Friends loads */ }
+}
+// First run of 1.1.5: everything already earned unlocks quietly, with one toast to say so.
+function achBoot() {
+  state.bestStreak = Math.max(state.bestStreak || 0, state.streak || 0);
+  const first = !state.ach;
+  const got = achCheck(true);
+  if (first && got.length) setTimeout(() => toast("New: achievements. You've already unlocked " + got.length + " — they're on the You tab"), 5000);
+}
+
+/* ---------- 1.1.5: Offline ----------
+   Nobody out there, so Shef plays catch with no one: he throws a record like a frisbee,
+   watches it go, nothing comes back, he shrugs. Try again checks for real; when the
+   connection is back the record comes flying home and he catches it. */
+const Offline = (() => {
+  let drawn = false, timer = 0;
+  const $ = id => document.getElementById(id);
+  function draw() {
+    if (drawn) return; drawn = true;
+    $("offShef").innerHTML = ["a:windup", "b:throw", "c:watch", "d:shrug", "e:ready", "f:caught"]
+      .map(x => { const [c, pose] = x.split(":"); return '<div class="off-f ' + c + '">' + ShefArt[pose]() + "</div>"; }).join("");
+    $("offDisc").innerHTML = "<div><div>" + ShefArt.disc() + "</div></div>";
+  }
+  function mode(m) {
+    const ov = $("offlineOv");
+    ov.classList.remove("loop", "check", "caught"); void ov.offsetWidth; ov.classList.add(m);
+    const btn = $("offRetry");
+    if (m === "loop") {
+      $("offTitle").innerHTML = "No signal.<br>Nobody to play with.";
+      $("offSub").textContent = "Shef's playing catch on his own until the internet comes back. Your Finds are safe on this phone.";
+      btn.textContent = "Try again"; btn.disabled = false; $("offFinds").style.display = "";
+    } else if (m === "check") {
+      $("offTitle").innerHTML = "Hello?<br>Anyone out there?";
+      $("offSub").textContent = "Checking the connection…";
+      btn.textContent = "Trying…"; btn.disabled = true;
+    } else {
+      $("offTitle").innerHTML = "Got it!<br>You're back online.";
+      $("offSub").textContent = "Your deck is warming up.";
+      btn.textContent = "Start swiping"; btn.disabled = false; $("offFinds").style.display = "none";
+    }
+  }
+  const visible = () => $("offlineOv").style.display === "flex";
+  function show() {
+    const d = $("discover");
+    if (!d || !d.classList.contains("active") || visible()) return;
+    draw(); $("offlineOv").style.display = "flex"; mode("loop");
+    audio.pause();
+  }
+  function hide() {
+    clearTimeout(timer);
+    if (!visible()) return;
+    $("offlineOv").style.display = "none";
+    if (!state.current || deck.querySelector(".empty")) next(); else safePlay();
+  }
+  function caught() { clearTimeout(timer); mode("caught"); timer = setTimeout(hide, 2600); }
+  // Something answering from the network, not a cached file: in the app every local
+  // file loads offline, so the check has to leave the phone.
+  async function reachable() {
+    if (navigator.onLine === false) return false;
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+      await fetch("https://itunes.apple.com/search?term=sift&limit=1&media=music", { mode: "no-cors", cache: "no-store", signal: ctl.signal });
+      clearTimeout(t); return true;
+    } catch (_) { return false; }
+  }
+  async function retry() {
+    if ($("offlineOv").classList.contains("caught")) { hide(); return; }
+    mode("check");
+    const [ok] = await Promise.all([reachable(), new Promise(r => setTimeout(r, 1600))]);
+    if (!visible()) return;
+    if (ok) caught(); else { mode("loop"); toast("Still no signal"); }
+  }
+  $("offRetry").onclick = retry;
+  $("offFinds").onclick = () => showScreen("finds");
+  window.addEventListener("offline", show);
+  window.addEventListener("online", () => { if (visible()) caught(); });
+  return { show, hide, caught, retry, get visible() { return visible(); } };
+})();
+
+/* ---------- 1.1.5: A new friend ----------
+   Plays when a friendship becomes mutual: straight away for whoever accepts, and for
+   the other person the next time their Friends list loads. Remembered per account, and
+   on the first run everyone who is already a friend counts as seen. */
+function showFriendHug(p, pct) {
+  if (!p) return;
+  const heart = (l, t, d) => '<div class="hug-heart" style="left:' + l + 'px;top:' + t + 'px;animation-delay:' + d + 's"><svg viewBox="0 0 24 24">' + ACH_IC.heart + "</svg></div>";
+  document.getElementById("hugScene").innerHTML =
+    '<div class="hug-open">' + ShefArt.hugOpen() + '</div><div class="hug-note">' + ShefArt.note() + '</div><div class="hug-hug">' + ShefArt.hug() + "</div>" +
+    heart(160, 30, .95) + heart(128, 18, 1.2) + heart(190, 50, 1.45);
+  const u = "@" + (p.username || "them");
+  document.getElementById("hugTitle").textContent = "You and " + u + " are friends!";
+  document.getElementById("hugDesc").textContent = (pct != null ? pct + "% taste match. " : "") + "Send a song and see if it lands.";
+  document.getElementById("hugSend").textContent = "Send " + u + " a song";
+  document.getElementById("hugOv").style.display = "flex";
+  Haptic.win();
+}
+function closeFriendHug() { document.getElementById("hugOv").style.display = "none"; if (achQueue.length) setTimeout(achFlush, 350); }
+document.getElementById("hugDone").onclick = closeFriendHug;
+document.getElementById("hugOv").onclick = e => { if (e.target.id === "hugOv") closeFriendHug(); };
+document.getElementById("hugSend").onclick = () => { closeFriendHug(); const b = document.getElementById("btnCreateDeck"); if (b) b.click(); };
+let hugNow = false;   // set by Accept, which celebrates wherever you are
+function noteFriends(profs, mine) {
+  if (!me_session) return;
+  const uid = me_session.user.id, ids = profs.map(p => p.id);
+  // The most friends you've had, for the Friends badges.
+  if (state.friendsMax == null) { state.friendsMax = ids.length; achCheck(true); }
+  else if (ids.length > state.friendsMax) { state.friendsMax = ids.length; achCheck(); }
+  if (!state.hugged) state.hugged = {};
+  if (!state.hugged[uid]) { state.hugged[uid] = ids; save(); return; }
+  const nu = profs.filter(p => !state.hugged[uid].includes(p.id));
+  const here = hugNow || document.getElementById("friends").classList.contains("active");
+  hugNow = false;
+  if (!nu.length || !here) return;   // not on Friends: it waits for the next visit
+  state.hugged[uid] = state.hugged[uid].concat(nu.map(p => p.id));
+  save();
+  showFriendHug(nu[0], tasteMatch(mine, nu[0]));
+}
+
 (function boot() {
   try {
     const returning = load();
+    achBoot();
     cbLoad();
     cbBootRepair();
     bumpUsage("opens");

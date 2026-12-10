@@ -270,6 +270,59 @@ async function landing(userAgent, url, touch) {
   })()`);
   check("blocking asks first, and Cancel leaves them alone", st === "flex|Block @sam?|false|true|none", st);
   check("the Friends tab has a place for the blocked list", await t.ev(`!!document.getElementById("blockedList")`) === true);
+
+  // ---------- 1.1.5: Shef, the deck, achievements, offline, a new friend ----------
+  st = await t.ev(`["peek","party","wink","windup","throw","watch","shrug","ready","caught","disc","hugOpen","hug","note"]
+    .filter(k => !/^<svg[\\s\\S]*<\\/svg>$/.test(ShefArt[k]("smile"))).join(",") || "all"`);
+  check("every Shef drawing is a whole SVG", st === "all", st);
+  // Two cards peek out under the top one, and a button swipe stamps the card it throws.
+  st = await t.ev(`(async () => {
+    const keepQ = state.queue, keepC = state.current, html = deck.innerHTML;
+    const fake = i => ({ id: "x" + i, title: "T" + i, artist: "A" + i, artistId: "a" + i, cover: "og-image.png" });
+    state.queue = [fake(2), fake(3)];
+    renderCard(fake(1));
+    const peeks = [...deck.querySelectorAll(".card.ghost")].map(g => g.dataset.id).join(",");
+    state.queue = [fake(9), fake(3)];   // a "heard" re-ranked the queue under the peek
+    flyOut("right");
+    const st = deck.querySelector(".card:not(.ghost) .stamp.love").style.opacity;
+    const top = deck.querySelector(".card.ghost:not(.g2)");
+    const out = peeks + "|" + st + "|" + top.classList.contains("rise") + "|" + top.dataset.id;
+    await new Promise(r => setTimeout(r, 30));
+    state.queue = keepQ; state.current = keepC; deck.innerHTML = html;
+    return out; })()`);
+  check("the deck is a stack that moves up a place, stamped on a button swipe", st === "x3,x2|1|true|x9", st);
+  // Achievements unlock at their number, never lock again, and the first one celebrates.
+  st = await t.ev(`(async () => {
+    const keep = { ach: state.ach, seen: state.seenCount, sent: state.sentCount };
+    state.ach = {}; state.seenCount = 120;
+    const quiet = achCheck(true).map(a => a.id).includes("swipes100");
+    state.seenCount = 5; achCheck(true);
+    const kept = !!state.ach.swipes100;
+    state.sentCount = 0; bumpSent(1);
+    await new Promise(r => setTimeout(r, 1300));
+    const cele = document.getElementById("celeOv").style.display + "|" + document.getElementById("celeTitle").textContent;
+    closeCele();
+    openAchSheet();
+    const badges = document.querySelectorAll("#achBody .ach-b").length === achList().length && document.getElementById("achSheet").style.display === "flex";
+    closeAchSheet();
+    state.ach = keep.ach; state.seenCount = keep.seen; state.sentCount = keep.sent; save();
+    return quiet + "|" + kept + "|" + cele + "|" + badges; })()`);
+  check("achievements unlock, stay unlocked, and the first one celebrates", st === "true|true|flex|First pass|true", st);
+  // A new friend: the first look seeds silently; after that a new one gets the hug,
+  // on the Friends tab or right after Accept, and waits otherwise.
+  st = await t.ev(`(() => {
+    const keepS = me_session, keepH = state.hugged, keepM = state.friendsMax, scr = document.querySelector(".screen.active").id;
+    me_session = { user: { id: "smoke" } }; state.hugged = {}; showScreen("finds");
+    noteFriends([{ id: "a", username: "amy" }], {});
+    const seeded = document.getElementById("hugOv").style.display;
+    noteFriends([{ id: "a" }, { id: "b", username: "maya" }], {});
+    const waited = document.getElementById("hugOv").style.display;
+    hugNow = true; noteFriends([{ id: "a" }, { id: "b", username: "maya" }], {});
+    const out = seeded + "|" + waited + "|" + document.getElementById("hugOv").style.display + "|" + document.getElementById("hugTitle").textContent;
+    closeFriendHug();
+    me_session = keepS; state.hugged = keepH; state.friendsMax = keepM; showScreen(scr); save();
+    return out; })()`);
+  check("a new friend gets the hug once, and only where you'll see it", st === "none|none|flex|You and @maya are friends!", st);
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();
