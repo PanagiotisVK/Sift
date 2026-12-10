@@ -4,8 +4,17 @@ DONE ON THE MAC, 9 Dec 2026, 10:40 PM (Claude):
   Step 2: version 1.1.5, build 45 (four lines); iPhone only (TARGETED_DEVICE_FAMILY 1);
           Sign in with Apple + Push still in App.entitlements. Archived and uploaded to
           App Store Connect: "Upload succeeded". feature/sift-pro not touched.
-  Left: step 3 (Peter: SQL script), step 4 (Peter: TestFlight checks), step 5 (after
-          1.1.4 clears review; 1.1.4 (44) WAITING_FOR_REVIEW since 9 Dec ~10:40 AM).
+  Step 3: DONE 9 Dec ~10:55 PM. Peter was signed in to Supabase and told Claude to run it:
+          supabase/2026-12-profile-stats-1.1.5.sql -> stats_column_ok = true. The REST API
+          serves profiles.stats (200; no profile has numbers yet).
+  Extra checks on main (the code in build 45) against the REAL services, headless:
+          Kaytranada + Peggy Gou: deck in 55 s end to end, 10 songs on-genre.
+          Yacht Rock + Fado (two of the new genres): 10 songs, on-genre.
+          Frames show the stacked deck, the best-part marker, Finds counting, no pop-up
+          over Nope / Heard it.
+  Left: step 4 (Peter, TestFlight: the Friends checks need two signed-in phones/accounts),
+          step 5 (after 1.1.4 clears review; it was WAITING_FOR_REVIEW at 10:40 AM 9 Dec).
+          App Store Connect was signed out in Safari on the Mac at 11 PM: Peter signs in.
 
 BUILD 45 = Sift 1.1.5. Written 9 Dec 2026 on the Windows PC, for the Mac.
 ======================================================================
