@@ -81,6 +81,10 @@
   #app.imm .topbtn { pointer-events: auto; color: var(--text); background: rgba(18,18,21,.62); border: 1px solid var(--glass-brd); border-radius: 50%; padding: 8px; box-shadow: var(--shadow-1); }
   .badge { display: inline-block; min-width: 18px; text-align: center; background: var(--accent); color: #0b0b0d; border-radius: 10px; font-size: 11px; padding: 1px 6px; margin-left: 5px; }
   .badge.alert { background: var(--danger); color: #fff; font-weight: 600; box-shadow: 0 0 0 3px rgba(239,91,107,.18); }
+  /* A song was just kept: the count it went into gives one bounce (see Peek.nod). */
+  .badge.bump { animation: badgeBump .5s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes badgeBump { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .badge.bump { animation: none; } }
   .follow-shelf { margin: 4px 0 16px; }
   .follow-shelf .fs-head { font-size: 13px; color: var(--muted); margin: 0 0 9px; font-weight: 600; letter-spacing: .02em; }
   .fs-row { display: flex; gap: 15px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -5777,7 +5781,10 @@ function decide(kind, kin) {
     bumpEra(track.year, 1);                   // …including which decade feels like home
     state.liked.push(track); updateFinds();
     state.familiarity = Math.max(0, (state.familiarity || 0) - 0.1); // found you a keeper at this depth — ease off
-    toast("♥ Added to your Finds");
+    // No toast. It used to land "Added to your Finds" on top of the Nope and Heard it
+    // buttons after every love, to say what three other things already say: the burst
+    // on the card, the buzz, and the Finds count going up. Shef nods and the count bounces.
+    Peek.nod();
     flyOut("right", kin);
     respondToLove(track); // background: make the deck answer this love within a card or two
   } else if (kind === "nope") {
@@ -9693,19 +9700,20 @@ const ShefArt = (() => {
    row every few seconds and made him wallpaper. He has two moments, both of them his
    work: a deck that has just been made (Start, a recipe, the first card of a visit),
    and new songs after the crates ran dry. Whoever makes the moment calls cue(); the
-   next card to land spends it.
+   next card to land spends it. A song you keep gets a nod(): the same lean-in, no words.
    Lines are two short words at most: the bubble may only be as wide as the room past
    the end of the wave (see .speek-bub). It never takes a tap. */
 const Peek = (() => {
   const LINES = { deck: ["Dig in!", "Order up!", "Bon appétit!", "Voilà!"], dig: ["Found more!", "Fresh batch!", "Still warm!"] };
   const at = { deck: 0, dig: 0 };
-  let cue = "deck", face = "", timers = [];   // "deck" from launch: the first card of a visit is a deck being served
+  let cue = "deck", face = "", timers = [], busyUntil = 0;   // "deck" from launch: the first card of a visit is a deck being served
   function serve() {
     const el = document.getElementById("shefPeek"), fig = document.getElementById("shefFig"), bub = document.getElementById("shefBub");
     if (!el || !fig || !bub || !cue) return;
     const kind = cue, f = kind === "dig" ? "wink" : "smile";
     cue = "";
     const line = LINES[kind][at[kind]++ % LINES[kind].length];
+    busyUntil = Date.now() + 3500;
     timers.forEach(clearTimeout);
     el.classList.remove("out"); bub.classList.remove("on");
     timers = [
@@ -9719,7 +9727,19 @@ const Peek = (() => {
       setTimeout(() => el.classList.remove("out"), 3500),   // and back out of the way
     ];
   }
-  return { serve, cue(kind) { if (LINES[kind]) cue = kind; } };
+  // A love: he leans in with a smile, says nothing, and goes. Never over a line he is
+  // in the middle of, and never instead of one (a waiting cue still gets its card).
+  function nod() {
+    const count = document.getElementById("findsCount");
+    if (count) { count.classList.remove("bump"); void count.offsetWidth; count.classList.add("bump"); }
+    const el = document.getElementById("shefPeek"), fig = document.getElementById("shefFig");
+    if (!el || !fig || Date.now() < busyUntil) return;
+    timers.forEach(clearTimeout);
+    if (face !== "smile") { face = "smile"; fig.innerHTML = ShefArt.peek("smile"); }
+    el.classList.add("out");
+    timers = [setTimeout(() => el.classList.remove("out"), 1500)];
+  }
+  return { serve, nod, cue(kind) { if (LINES[kind]) cue = kind; } };
 })();
 
 /* ---------- 1.1.5: Achievements ----------
