@@ -1,0 +1,137 @@
+BUILD 45 = Sift 1.1.5. Written 9 Dec 2026 on the Windows PC, for the Mac.
+======================================================================
+
+FOR CLAUDE ON THE MAC
+Peter asked for this file so you can carry the release from here. He will
+tell you to follow it. The code is finished and tested (69 smoke checks
+pass on main). What is left is the Mac's part: sync, version, archive,
+upload.
+
+  DO
+  - Work on the branch `main` only.
+  - Steps 1 and 2 below, then tell Peter what is left for him.
+
+  DO NOT
+  - Do not merge, build or sync the branch `feature/sift-pro`. Sift Pro is
+    not part of 1.1.5. Nothing from it may reach this build.
+  - Do not press Submit for Review, and do not change the App Store page,
+    until Peter says so in chat for that step.
+  - Sign-ins, passwords and verification codes are Peter's to enter.
+  - Do not change app code. If something in the build looks wrong, stop
+    and tell Peter; the fix is made on the PC and pulled.
+
+
+WHAT IS IN 1.1.5 (everything on main since build 44)
+  - Achievements: badges for streaks, finds, genres, friends; a picture
+    to share when one is earned; streak shown on Today's 20.
+  - 26 new genres (184 in all).
+  - The deck is a real stack: the next songs show under the card.
+  - Friends: a new friend gets a small dance; opening a friend shows
+    their numbers (swiped, kept, keep rate); Remove, Block and Report sit
+    behind one "..." button and each asks first; Report is filled in
+    inside the app; a blocked person can be unblocked at the bottom of
+    Friends.
+  - Shef speaks only when a new deck lands or after a dig, and nods
+    silently when a song is kept (the "Added to your Finds" pop-up over
+    the buttons is gone).
+  - Unseen: the app starts counting listening by month and remembers the
+    first day it ran on the phone. Nothing shows these yet.
+
+
+[ ] STEP 1. Get the code and sync it
+======================================================================
+    cd ~/Desktop/Sift && ./mac.sh
+
+    (If that folder has moved:  find ~ -maxdepth 4 -name mac.sh )
+    mac.sh pulls, installs, syncs and opens Xcode. Its last two printed
+    lines ("press the play button", "Sign in with Apple") are old; ignore
+    them.
+
+    Then check the right code is in the iOS project. All three must hold:
+
+    [ ] git branch --show-current
+            prints: main
+    [ ] git merge-base --is-ancestor 0ee3519 HEAD && echo has-1.1.5
+            prints: has-1.1.5
+    [ ] grep -c "Friends, by the numbers" ios/App/App/public/index.html
+            prints: 1     (the 1.1.5 What's New note is in the app)
+    [ ] grep -c "proRestore" ios/App/App/public/index.html
+            prints: 0     (no Sift Pro in the app)
+
+    If any of these is off, stop and tell Peter.
+
+
+[ ] STEP 2. Version, archive, upload
+======================================================================
+    Xcode, blue App icon -> General:
+    [ ] Version: 1.1.4 -> 1.1.5
+    [ ] Build:   44 -> 45
+        (In ios/App/App.xcodeproj/project.pbxproj these are
+        MARKETING_VERSION and CURRENT_PROJECT_VERSION, twice each: four
+        lines, the same four the "1.1.4 (44)" commit changed.)
+    [ ] Supported Destinations: iPhone only.
+    [ ] Signing & Capabilities: "Sign in with Apple" and "Push
+        Notifications" are both still listed.
+    [ ] Any iOS Device (arm64) -> Product -> Archive -> Distribute App
+        -> App Store Connect -> Upload.
+    [ ] Commit the version change and push, the way 1.1.4 was done:
+            git commit -am "1.1.5 (45): achievements, 26 genres, friends' numbers, safer remove/block/report"
+            git push
+
+    Uploading the build is fine at any time, even while 1.1.4 is still in
+    review. Submitting is step 5.
+
+
+[ ] STEP 3. PETER, in a browser (any computer): one database script
+======================================================================
+    Supabase -> SQL Editor -> paste the whole of
+
+        supabase/2026-12-profile-stats-1.1.5.sql
+
+    -> Run. The result should show  stats_column_ok = true.
+    Safe to run twice. Until it is run, a friend's numbers stay blank;
+    nothing else is affected. The web app already has 1.1.5, so this can
+    be done right away.
+
+
+[ ] STEP 4. PETER, on the phone from TestFlight (build 45)
+======================================================================
+    These were tested on the PC against a stand-in server, never the real
+    one, so try each once. A second account is needed for the Friends
+    ones.
+    [ ] Friends -> open a friend -> the "..." button -> Remove friend.
+        It asks first. Cancel leaves them; Remove removes them.
+    [ ] Same button -> Report. Pick a reason, Send report. The report
+        email arrives with the reason in it. No mail app opens.
+    [ ] Open a friend who has also opened build 45 (and after step 3):
+        three numbers show at the top of their panel.
+    [ ] Keep a song: Shef leans in, no pop-up covers Nope / Heard it.
+        (Your phone has Reduce Motion on, so he appears without sliding.)
+    [ ] Start a new deck: Shef says two words, off to the right of the
+        sound wave, then leaves.
+
+
+[ ] STEP 5. App Store Connect -> Sift -> version 1.1.5
+======================================================================
+    1.1.4 (build 44) went into review on 9 Dec. If it is still waiting,
+    1.1.5 can't be submitted until it clears (or is pulled from review).
+    Once it has:
+    [ ] "+ Version" -> 1.1.5
+    [ ] Build: 45
+    [ ] What's New in This Version, paste:
+
+- Achievements: badges for streaks, finds and genres, with a picture to share when you earn one.
+- 26 new genres, from Ska and Fado to New Wave and Yacht Rock.
+- A deck you can see: the next songs wait under the card you're on.
+- Friends: see how many songs a friend has swiped and kept. Removing, blocking and reporting now ask first, and you can unblock someone at the bottom of Friends.
+- Shef pops in when a new deck lands.
+- Fixes and polish.
+
+    [ ] Nothing else on the page needs to change: no new permission, no
+        new sign-in, no purchases.
+    [ ] Submit for Review: only when Peter says so.
+
+
+WHEN IT IS DONE
+    Put the date and what happened at the top of this file (as BUILD-26.txt
+    does), commit and push, so the PC side knows where things stand.
