@@ -12,9 +12,12 @@ DONE ON THE MAC, 9 Dec 2026, 10:40 PM (Claude):
           Yacht Rock + Fado (two of the new genres): 10 songs, on-genre.
           Frames show the stacked deck, the best-part marker, Finds counting, no pop-up
           over Nope / Heard it.
-  Left: step 4 (Peter, TestFlight: the Friends checks need two signed-in phones/accounts),
-          step 5 (after 1.1.4 clears review; it was WAITING_FOR_REVIEW at 10:40 AM 9 Dec).
-          App Store Connect was signed out in Safari on the Mac at 11 PM: Peter signs in.
+  Step 5: DONE 9 Dec ~11:10 PM. 1.1.4 (44) was approved and is READY_FOR_SALE. Peter said in
+          chat to submit right away, without waiting for his step-4 checks. Version 1.1.5
+          created, build 45 attached, What's New pasted from this file, review notes updated,
+          release after approval. SUBMITTED: WAITING_FOR_REVIEW.
+  Left: step 4 (Peter, TestFlight: the Friends checks with two accounts) is still worth
+          doing while it waits; if one fails, the fix is made on the PC.
 
 BUILD 45 = Sift 1.1.5. Written 9 Dec 2026 on the Windows PC, for the Mac.
 ======================================================================
