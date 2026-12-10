@@ -413,6 +413,24 @@ async function landing(userAgent, url, touch) {
   check("remove, block and report sit behind one button and each asks first",
     st === "nosb" || st === '1|false|flex|@sam||none|flex|Remove @sam?|Remove friend|0|2|flex|Report @sam|true|0|flex|Send report|1|none|insert reports {"reporter":"me","reported":"f1","reason":"offensive: bad name"}|none|insert reports,insert blocks|true', st);
 
+  // A friend's numbers: shown only when their profile carries them, nothing but numbers
+  // gets through (the row is theirs to write), and no keep rate without enough swipes.
+  st = await t.ev(`(() => {
+    const keepL = state.liked, keepN = state.seenCount, out = [];
+    state.liked = Array.from({ length: 10 }, (_, i) => ({ id: i, title: "t", artist: "a" + i, genre: "Rock" })); state.seenCount = 140;
+    const txt = p => { const d = friendDetail(Object.assign({ id: "f", username: "sam", top_genres: [], top_artists: [] }, p), myTaste(), false); const s = d.querySelector(".fstats");
+      return s ? [...s.querySelectorAll("b")].map(b => b.textContent).join(",") + ";" + ((d.querySelector(".fstats-line") || {}).textContent || "") : "none"; };
+    out.push(txt({ finds_count: 48, stats: { sw: 1240, st: 12, bd: 7 } }));
+    out.push(txt({ finds_count: 48 }));
+    out.push(txt({ finds_count: 200, stats: { sw: 30, st: 1, bd: 0 } }));
+    out.push(txt({ finds_count: 4, stats: { sw: "<img src=x onerror=alert(1)>", st: "9", bd: -3 } }));
+    out.push(txt({ finds_count: "<b>9</b>", stats: { sw: "50.9", st: {}, bd: "1" } }));
+    out.push(JSON.stringify(Object.keys(myStats())) + (typeof myStats().sw));
+    state.liked = keepL; state.seenCount = keepN;
+    return out.join(" | "); })()`);
+  check("a friend's numbers show only when they exist, and only as numbers",
+    st === '1,240,48,1 in 26;Pickier than you · 🔥 12 days in a row · 7 badges | none | 30,200; | none | 50,0;1 badge | ["sw","st","bd"]number', st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();

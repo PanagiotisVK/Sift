@@ -853,6 +853,13 @@
   .fdet-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
   .fdet-chips span { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: 999px; padding: 5px 11px; font-size: 12px; }
   .fdet-note { color: var(--muted); font-size: 12.5px; margin-bottom: 4px; }
+  /* 1.1.5: a friend's numbers, at the top of their panel (see statsHtml). */
+  .fstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 8px; }
+  .fstats.two { grid-template-columns: repeat(2, 1fr); }
+  .fstats div { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: 12px; padding: 9px 6px 8px; text-align: center; }
+  .fstats b { display: block; font-size: 16px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .fstats span { display: block; margin-top: 2px; font-size: 9.5px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .fstats-line { color: var(--muted); font-size: 12.5px; margin-bottom: 13px; }
   .fdet-swipe { margin-top: 2px; }
   /* Send-a-deck */
   .dm-title { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 20px; }
@@ -7597,6 +7604,36 @@ function tasteMatch(me, them) {
   return Math.min(99, Math.max(pct, (gShared || aShared) ? 15 : 5));
 }
 
+// ---------- Numbers on a profile (1.1.5) ----------
+// What a friend sees beside your finds: songs swiped, your streak, badges earned.
+// Counts only, on purpose. A written bio would be the first free text one person could
+// put in front of another, which needs a filter and someone to answer for it; the
+// avatar is built from a fixed set for the same reason.
+let statsColumn = true;
+function myStats() {
+  return { sw: state.seenCount || 0, st: curStreak(), bd: achList().filter(a => state.ach && state.ach[a.id]).length };
+}
+// A profile row is its owner's to write, so nothing in it is trusted to be a number.
+const statNum = v => Math.max(0, Math.min(9999999, Math.floor(Number(v) || 0)));
+// One song kept in every N swiped, or 0 when there is too little to say. A new phone
+// brings the finds back but starts the swipe count again, so kept can outrun swiped.
+function keepEvery(swiped, kept) { return (kept >= 1 && swiped >= 20 && swiped >= kept) ? Math.max(1, Math.round(swiped / kept)) : 0; }
+function statsHtml(p) {
+  const st = p && p.stats;
+  if (!st || typeof st !== "object") return "";
+  const swiped = statNum(st.sw), kept = statNum(p.finds_count), streak = statNum(st.st), badges = statNum(st.bd);
+  if (!swiped) return "";
+  const every = keepEvery(swiped, kept), mine = keepEvery(state.seenCount || 0, state.liked.length);
+  const tiles = [[swiped.toLocaleString("en-US"), "Swiped"], [kept.toLocaleString("en-US"), "Kept"]];
+  if (every) tiles.push(["1 in " + every.toLocaleString("en-US"), "Keep rate"]);
+  const line = [];
+  if (every && mine) line.push(every > mine * 1.25 ? "Pickier than you" : every < mine / 1.25 ? "Easier to please than you" : "About as picky as you");
+  if (streak > 1) line.push("🔥 " + streak + " days in a row");
+  if (badges) line.push(badges + (badges === 1 ? " badge" : " badges"));
+  return '<div class="fstats' + (tiles.length === 2 ? " two" : "") + '">' + tiles.map(t => "<div><b>" + t[0] + "</b><span>" + t[1] + "</span></div>").join("") + "</div>" +
+    (line.length ? '<div class="fstats-line">' + line.join(" · ") + "</div>" : "");
+}
+
 async function syncProfile() {
   if (!SB || !me_profile) return;
   const t = myTaste();
@@ -7611,6 +7648,14 @@ async function syncProfile() {
         : [];
       await SB.from("profiles").update({ recent_finds: recent }).eq("id", me_profile.id);
     } catch (_) { /* recent_finds column not created yet — taste swiping simply inactive */ }
+    // The numbers friends see (1.1.5). Apart again, and it stops asking for the rest of
+    // the visit if the column isn't there (supabase/2026-12-profile-stats-1.1.5.sql adds it).
+    if (statsColumn) {
+      try {
+        const { error } = await SB.from("profiles").update({ stats: myStats() }).eq("id", me_profile.id);
+        if (error) { statsColumn = false; console.warn("profile stats not saved:", error.message); }
+      } catch (_) { /* offline: the next sync carries them */ }
+    }
     const us = document.getElementById("userSync"); if (us) us.textContent = "Backed up ✓ · " + t.finds_count + (t.finds_count === 1 ? " find" : " finds");
   } catch (e) { /* offline → keep local */ }
 }
@@ -7962,7 +8007,7 @@ function friendDetail(p, mine, withActions) {
     .concat((p.top_artists || []).filter(a => meA.has(String(a).toLowerCase())));
   const fresh = friendFresh(p);
   const det = document.createElement("div"); det.className = "fdet";
-  det.innerHTML =
+  det.innerHTML = statsHtml(p) +
     (chips.length
       ? '<div class="fdet-lbl">You both love</div><div class="fdet-chips">' + chips.slice(0, 8).map(c => '<span>' + esc(c) + '</span>').join("") + '</div>'
       : '<div class="fdet-note">No shared favorites yet — one of you is about to influence the other.</div>') +
