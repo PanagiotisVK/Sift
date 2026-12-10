@@ -364,6 +364,34 @@ async function landing(userAgent, url, touch) {
     me_session = keepS; state.friendsMet = keepH; state.friendsMax = keepM; showScreen(scr); save();
     return out; })()`);
   check("a new friend gets the dance once, and only where you'll see it", st === "none|none|flex|You and @maya are friends!", st);
+  // ---------- Sift Pro (built, not launched) ----------
+  // Shipped state: Pro is off. No row, no sheet, nothing locked or unlocked, and the
+  // things that are free by rule (reading an Apple Music library) stay free.
+  st = await t.ev(`JSON.stringify([Pro.live(), Pro.has(), Pro.can("cookbook"), Pro.can("importLib"), Pro.need("cookbook"),
+    document.getElementById("proSheet").style.display, document.getElementById("btnPro").style.display, cbMax()])`);
+  check("Pro is switched off: no row, no sheet, nothing to buy, free things stay free", st === '[false,false,false,true,false,"none","none",8]', st);
+  // The lab (this machine only): the sheet sells, a cancelled purchase changes nothing,
+  // a real one unlocks, and switching the lab off puts everything back.
+  st = await t.ev(`(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), out = [];
+    Pro.lab({ live: true, decline: true });
+    out.push($("btnPro").style.display === "" && !Pro.has() && Pro.need("cookbook") === false);
+    await wait(150);
+    out.push($("proSheet").style.display, $("proGo").textContent, document.querySelector(".pro-feats li.hl b").textContent);
+    $("proGo").click(); await wait(150);
+    out.push(Pro.has(), $("proSheet").style.display);            // cancelled: still on the sheet, still not Pro
+    Pro.close(); Pro.lab({ live: true });
+    Pro.open("cookbook"); await wait(150);
+    document.querySelectorAll(".pro-plan")[1].click();
+    out.push($("proGo").textContent);
+    $("proGo").click(); await wait(150);
+    out.push(Pro.has(), $("proSheet").style.display, cbMax(), /^You're in/.test($("proRowSub").textContent));
+    Pro.lab(null);
+    out.push(Pro.live(), Pro.has(), $("btnPro").style.display, cbMax(), localStorage.getItem("sift_pro"));
+    return JSON.stringify(out); })()`);
+  check("Pro in the lab: sells, survives a cancel, unlocks on purchase, and switches back off clean",
+    st === '[true,"flex","Subscribe for $19.99 a year","A bigger Cookbook",false,"flex","Subscribe for $2.99 a month",true,"none",40,true,false,false,"none",8,null]', st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();

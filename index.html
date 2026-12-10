@@ -661,6 +661,8 @@
   .find .svc a.sp { background: #1db954; }
   .find .svc a.ap { background: #fa2d48; }
   .find .svc a.yt { background: #ff0000; }
+  .find .svc button.ml { background: #c9976a; color: #0b0b0d; border-color: rgba(0,0,0,.2); }
+  .find .svc button.ml.busy { opacity: .55; }
   .find .svc button.sh, .find .svc button.cp { background: #333a48; }   /* share / copy — neutral ink, not a brand */
   .find .svc a:active, .find .svc button:active { filter: brightness(.85); }
   /* Deck picker — Finds rows shrunk to selection size; the tick carries the state */
@@ -968,6 +970,30 @@
   .pass-empty { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 4px 0 12px; }
   .pass-link { width: 100%; margin-top: 4px; }
   /* Shef's Cookbook — saved tastes ("recipes") at the top of the Tune sheet */
+  /* ---- Sift Pro (built, not launched): the sheet, and the small PRO mark on a locked row ---- */
+  .pro-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #c9976a; color: #0b0b0d; font-size: 10px; font-weight: 800; letter-spacing: .06em; vertical-align: 1px; }
+  #proSheet { z-index: 66; }
+  #proSheet .gsheet { max-height: 90%; }
+  .pro-hero { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; }
+  .pro-hero .pro-shef { width: 84px; height: 92px; flex: 0 0 auto; }
+  .pro-hero h3 { font-size: 19px; line-height: 1.2; margin: 0 0 4px; color: #fff; }
+  .pro-hero p { color: var(--muted); font-size: 13px; line-height: 1.4; margin: 0; }
+  .pro-feats { list-style: none; margin: 0 0 14px; padding: 0; }
+  .pro-feats li { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--glass-brd); line-height: 1.35; }
+  .pro-feats li i { font-style: normal; flex: 0 0 22px; text-align: center; }
+  .pro-feats li b { display: block; font-size: 14px; color: var(--text); }
+  .pro-feats li small { color: var(--muted); font-size: 12.5px; }
+  .pro-feats li.hl b { color: #c9976a; }
+  .pro-plans { display: flex; gap: 10px; margin: 0 0 12px; }
+  .pro-plan { flex: 1; text-align: left; padding: 12px; border-radius: var(--r-md); border: 1.5px solid var(--glass-brd); background: transparent; color: var(--text); cursor: pointer; position: relative; font: inherit; }
+  .pro-plan.on { border-color: #c9976a; background: rgba(201,151,106,.10); }
+  .pro-plan b { display: block; font-size: 13px; font-weight: 600; }
+  .pro-plan span { display: block; font-size: 17px; font-weight: 700; margin-top: 4px; }
+  .pro-plan small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .pro-plan em { position: absolute; top: -9px; right: 10px; font-style: normal; background: #c9976a; color: #0b0b0d; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: .04em; }
+  .pro-fine { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 10px 0 0; text-align: center; }
+  .pro-fine a, .pro-fine button { color: var(--muted); text-decoration: underline; background: none; border: 0; font: inherit; padding: 0; cursor: pointer; }
+  .pro-note { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0 0 6px; text-align: center; }
   .cb { margin: 14px 0 16px; padding: 14px; border: 1px solid var(--glass-brd); border-radius: var(--r-md); background: var(--card); }
   .cb-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 15px; color: #fff; }
   .cb-head small { color: var(--muted); font-weight: 500; font-size: 12px; }
@@ -2015,6 +2041,12 @@
         <span><b>Achievements</b><small id="achRowSub">Streaks, finds and songs you've sent</small></span>
         <span class="ach-go" aria-hidden="true">›</span>
       </button>
+      <!-- Sift Pro (built, not launched): stays hidden while Pro.live() is false. -->
+      <button class="ach-row" id="btnPro" style="display:none;">
+        <span class="ach-ic" aria-hidden="true" style="background:#c9976a;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/></svg></span>
+        <span><b>Sift Pro</b><small id="proRowSub"></small></span>
+        <span class="ach-go" aria-hidden="true">›</span>
+      </button>
 
       <!-- Logged out: create account / log in -->
       <div class="acct" id="acctBox" style="display:none;">
@@ -2290,6 +2322,24 @@
       <div class="gsheet-head"><span>Achievements</span><button class="gsheet-x" id="achSheetX" aria-label="Close">✕</button></div>
       <p class="gsheet-sub" id="achSub"></p>
       <div id="achBody"></div>
+    </div>
+  </div>
+
+  <!-- Sift Pro (built, not launched). Nothing opens this while Pro.live() is false. -->
+  <div class="gsheet-ov" id="proSheet" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="proTitle">
+    <div class="gsheet">
+      <div class="gsheet-head"><span>Sift Pro</span><button class="gsheet-x" id="proSheetX" aria-label="Close">✕</button></div>
+      <div class="pro-hero"><div class="pro-shef" id="proShef" aria-hidden="true"></div><div><h3 id="proTitle"></h3><p id="proLead"></p></div></div>
+      <ul class="pro-feats" id="proFeats"></ul>
+      <div id="proBuy">
+        <div class="pro-plans" id="proPlans"></div>
+        <button class="btn-primary" id="proGo"></button>
+        <p class="pro-fine" id="proFine"></p>
+      </div>
+      <div id="proOwned" style="display:none;">
+        <p class="pro-note" id="proOwnedNote"></p>
+        <p class="pro-fine"><a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Manage or cancel in your App Store settings</a></p>
+      </div>
     </div>
   </div>
 
@@ -4371,6 +4421,61 @@ async function resolveSimilarToTracks(rows, lovedArtist, wantN) {
   }
   return out;
 }
+/* ---------- More like this one (Sift Pro) ----------
+   From any find: a run of songs around THAT song, dealt next. The same two doors
+   respondToLove() uses (the song's own neighbours first, the artist's scene if the song
+   has none), but asked for on purpose and for a whole run, not one bonus card. The run
+   goes in right behind the card that is already peeking, so it starts within a swipe. */
+const MORE_LIKE_N = 6;
+let moreLikeBusy = false;
+async function moreLikeThis(t, btn) {
+  if (!t || moreLikeBusy) return 0;
+  if (!Pro.need("moreLike")) return 0;
+  moreLikeBusy = true;
+  if (btn) btn.classList.add("busy");
+  toast("Shef's finding more like “" + t.title + "”…");
+  let n = 0;
+  try {
+    let picks = [];
+    try {
+      const sim = await similarSongsFor(t);
+      if (sim.length) picks = await resolveSimilarToTracks(sim, t.artist, MORE_LIKE_N);
+    } catch (_) { /* the artist's scene below still answers */ }
+    if (picks.length < MORE_LIKE_N) {
+      // Top up from the artist's own neighbours: quieter names first, two songs each.
+      const a = state.artists[t.artistId] || ensureArtist(t.artistId, t.artist, 1);
+      if (a) {
+        await fetchRelatedInto(a);
+        const have = new Set(picks.map(x => nameKey(x.artist.name)));
+        const cand = fameLast((a.related || []).map(id => state.artists[id])
+          .filter(x => x && !state.disliked.has(x.name) && !have.has(nameKey(x.name))));
+        for (const T of cand.slice(0, 4)) {
+          if (picks.length >= MORE_LIKE_N) break;
+          const pool = await artistTop(T.id, 25, T.name);
+          if (!pool) continue;
+          pickArtistTracks(pool, T.name).forEach(x => { if (picks.length < MORE_LIKE_N) picks.push(x); });
+        }
+      }
+    }
+    const seen = new Set(state.queue.map(x => x.id));
+    n = queueTracks(picks, "More like “" + t.title + "”");
+    if (n) {
+      const fresh = state.queue.filter(x => !seen.has(x.id)), rest = state.queue.filter(x => seen.has(x.id));
+      // queue[0] is already drawn as the peek behind the card on screen: leave it be.
+      state.queue = rest.slice(0, 1).concat(fresh, rest.slice(1));
+      save();
+    }
+  } catch (e) {
+    noteError("morelike", "Couldn't build that run: " + String((e && e.message) || e), "more like");
+  }
+  moreLikeBusy = false;
+  if (btn) btn.classList.remove("busy");
+  if (!n) { toast("Shef couldn't find anything new around that one."); return 0; }
+  toast(n + (n === 1 ? " song" : " songs") + " like “" + t.title + "” " + (n === 1 ? "is" : "are") + " up next");
+  showScreen("discover");
+  if (!state.current && !startPending) next();
+  return n;
+}
 async function respondToLove(track) {
   const a = state.artists[track.artistId];
   orderQueue();                       // their score just jumped to 3 — let that bite now
@@ -6121,6 +6226,217 @@ function openGenreSheet() { renderCookbook(); renderGenreSheet(); applyAdventure
 function closeGenreSheet() { document.getElementById("genreSheet").style.display = "none"; }
 document.getElementById("genreSheetX").onclick = closeGenreSheet;
 document.getElementById("genreSheet").onclick = (e) => { if (e.target.id === "genreSheet") closeGenreSheet(); };
+/* ---------- Sift Pro (built, not launched) ----------
+   Everything paid hangs off this one module, so launching Pro is a decision and not a
+   rewrite:
+     Pro.live()    is Pro on sale in this build? While false there is no Pro anywhere:
+                   no row, no lock, no sheet, and every "pro" feature is simply absent.
+     Pro.shown(f)  should feature f have any screen at all (free ones always; pro ones
+                   only once Pro is live)
+     Pro.can(f)    may this person use f right now
+     Pro.need(f)   the gate: true if they may; if not, opens the sheet on f and says false
+   TIER puts each feature on one side of the line. Moving one across is a one-word
+   change here and nowhere else, so what to charge for can be decided at launch.
+
+   Two rules this is built to, from Apple's review guidelines (read 9 Dec 2026; read
+   them again before submitting):
+     4.5.2  an app may not charge for access to Apple Music. Reading someone's library
+            is "free" below for that reason and has to stay free.
+     3.1.2  a subscription is sold with Apple's in-app purchase only, and the sheet has
+            to show the price, the period, that it renews, and a way to restore.
+
+   What does NOT exist yet, and why LIVE is false: the native StoreKit plugin
+   ("SiftStore", added on the Mac) and a server record of who has paid. On a
+   developer's own machine (localhost) Pro.lab() turns Pro on with a pretend till so
+   every screen can be seen and tested; it does not exist anywhere else. */
+const Pro = (() => {
+  const LIVE = false;   // THE LAUNCH SWITCH
+  const COOKBOOK_FREE = 8, COOKBOOK_PRO = 40;
+  const TIER = {
+    importLib: "free",   // must stay free: guideline 4.5.2
+    blend: "free",
+    songs: "pro", moreLike: "pro", tuner: "pro", radar: "pro", recap: "pro", cookbook: "pro", looks: "pro",
+  };
+  // What the sheet promises, in the order it lists them. A line goes in here only when
+  // the feature behind it is built: the sheet must never sell something that isn't there.
+  const FEATS = [
+    ["moreLike", "✨", "More like this one", "A run of new songs around any find, dealt next."],
+    ["cookbook", "📖", "A bigger Cookbook", COOKBOOK_PRO + " recipes instead of " + COOKBOOK_FREE + "."],
+  ];
+  // Product ids as they must be created in App Store Connect.
+  const PLANS = [
+    { id: "com.pvk.sift.pro.yearly", name: "Yearly", per: "year", best: true },
+    { id: "com.pvk.sift.pro.monthly", name: "Monthly", per: "month" },
+  ];
+  const KEY = "sift_pro", LAB_KEY = "sift_lab";
+  const GRACE = 86400000;   // a day past the paid-up date: a phone that was offline when it renewed keeps working
+  const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const $ = id => document.getElementById(id);
+
+  let lab = null;
+  if (DEV_HOST) { try { lab = JSON.parse(localStorage.getItem(LAB_KEY) || "null"); } catch (_) {} }
+  let ent = null;       // { until, plan, checked }: what the till last told us
+  try { ent = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (_) {}
+
+  const live = () => LIVE || !!(lab && lab.live);
+  const has = () => live() && !!ent && ent.until + GRACE > Date.now();
+  const tier = f => TIER[f] || "pro";
+  const shown = f => tier(f) === "free" || live();
+  const can = f => tier(f) === "free" || has();
+  function need(f) {
+    if (can(f)) return true;
+    if (live()) open(f);
+    return false;
+  }
+  const pill = () => (live() && !has()) ? '<span class="pro-pill">PRO</span>' : "";
+
+  /* ----- the till: Apple's inside the iPhone app, a pretend one in the lab, none on the website ----- */
+  function nativeStore() {
+    const C = window.Capacitor;
+    if (!C || !isNativeIOS()) return null;
+    try { return C.registerPlugin ? C.registerPlugin("SiftStore") : (C.Plugins && C.Plugins.SiftStore) || null; } catch (_) { return null; }
+  }
+  const labStore = {
+    async products() { return { products: PLANS.map(p => ({ id: p.id, price: p.per === "year" ? "$19.99" : "$2.99" })) }; },
+    async purchase(o) {
+      if (lab && lab.decline) return { cancelled: true };
+      return { active: true, until: Date.now() + (/yearly/.test(o.id) ? 365 : 30) * 86400000, plan: o.id };
+    },
+    async restore() { return lab && lab.owned ? { active: true, until: Date.now() + 30 * 86400000, plan: PLANS[1].id } : { active: false }; },
+    async status() { return has() ? { active: true, until: ent.until, plan: ent.plan } : { active: false }; },
+  };
+  const store = () => nativeStore() || (DEV_HOST && lab ? labStore : null);
+
+  function setEnt(r) {
+    const was = has();
+    ent = (r && r.active && r.until > Date.now()) ? { until: +r.until, plan: r.plan || "", checked: Date.now() } : null;
+    try { ent ? localStorage.setItem(KEY, JSON.stringify(ent)) : localStorage.removeItem(KEY); } catch (_) {}
+    if (was !== has()) announce();
+  }
+  // Everything that draws differently for a subscriber listens for this one event.
+  function announce() {
+    paintRow();
+    try { document.dispatchEvent(new CustomEvent("sift:pro", { detail: { has: has() } })); } catch (_) {}
+  }
+  // Ask the till what is true. A till that can't be reached changes nothing: what it
+  // said last time stands until the paid-up date passes.
+  async function refresh() {
+    const st = store();
+    if (!live() || !st) return has();
+    try { setEnt(await st.status()); } catch (_) {}
+    return has();
+  }
+
+  /* ----- the sheet ----- */
+  let pick = PLANS[0].id, prices = null, busy = false, focus = null;
+  const untilText = () => ent ? new Date(ent.until).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "";
+  function paintRow() {
+    const row = $("btnPro");
+    if (!row) return;
+    row.style.display = live() ? "" : "none";
+    $("proRowSub").textContent = has() ? "You're in. Paid up to " + untilText() : "More ways to find your next favourite song";
+  }
+  function paint() {
+    const mine = has(), st = store();
+    $("proShef").innerHTML = ShefArt[mine ? "party" : "ready"]("smile");
+    $("proTitle").textContent = mine ? "You have Sift Pro" : "More Shef, for the price of a coffee";
+    $("proLead").textContent = mine ? "Thanks for keeping the kitchen open." : "Discovering songs stays free. Pro adds these on top.";
+    $("proFeats").innerHTML = FEATS.filter(f => tier(f[0]) === "pro").map(f =>
+      '<li' + (f[0] === focus ? ' class="hl"' : "") + '><i>' + f[1] + "</i><span><b>" + esc(f[2]) + "</b><small>" + esc(f[3]) + "</small></span></li>").join("");
+    $("proBuy").style.display = mine ? "none" : "";
+    $("proOwned").style.display = mine ? "" : "none";
+    if (mine) { $("proOwnedNote").textContent = "Paid up to " + untilText() + ". It renews by itself until you cancel."; return; }
+    if (!st) {
+      // The website has no till. Say where the till is instead of showing a dead button.
+      $("proPlans").innerHTML = "";
+      $("proGo").style.display = "none";
+      $("proFine").textContent = "Sift Pro is bought inside the Sift app on iPhone.";
+      return;
+    }
+    $("proGo").style.display = "";
+    const priceOf = id => (prices && prices[id]) || "";
+    $("proPlans").innerHTML = PLANS.map(p =>
+      '<button class="pro-plan' + (p.id === pick ? " on" : "") + '" data-plan="' + p.id + '" aria-pressed="' + (p.id === pick) + '">' +
+      (p.best ? "<em>BEST VALUE</em>" : "") + "<b>" + p.name + "</b><span>" + (esc(priceOf(p.id)) || "…") + "</span><small>a " + p.per + "</small></button>").join("");
+    $("proPlans").querySelectorAll(".pro-plan").forEach(b => { b.onclick = () => { pick = b.dataset.plan; paint(); }; });
+    const pl = PLANS.find(p => p.id === pick), price = priceOf(pick);
+    const go = $("proGo");
+    go.disabled = busy || !price;
+    go.textContent = busy ? "One moment…" : !prices ? "Loading prices…" : !price ? "Not available right now" : "Subscribe for " + price + " a " + pl.per;
+    $("proFine").innerHTML = "Renews automatically until you cancel in your App Store settings. " +
+      '<a href="https://panagiotisvk.github.io/Sift/terms.html" target="_blank" rel="noopener">Terms</a> · ' +
+      '<a href="https://panagiotisvk.github.io/Sift/privacy.html" target="_blank" rel="noopener">Privacy</a> · ' +
+      '<button id="proRestore">Restore purchases</button>';
+    $("proRestore").onclick = restore;
+  }
+  async function open(feature) {
+    if (!live()) return false;
+    focus = feature || null;
+    paint();
+    $("proSheet").style.display = "flex";
+    const st = store();
+    if (st && !prices && !has()) {
+      try {
+        const r = await st.products({ ids: PLANS.map(p => p.id) });
+        prices = {};
+        ((r && r.products) || []).forEach(p => { if (p && p.id && p.price) prices[p.id] = String(p.price); });
+      } catch (_) { prices = {}; }
+      paint();
+    }
+    return true;
+  }
+  function close() { $("proSheet").style.display = "none"; focus = null; }
+  async function buy() {
+    const st = store();
+    if (!st || busy || !prices || !prices[pick]) return;
+    busy = true; paint();
+    try {
+      const r = await st.purchase({ id: pick });
+      if (r && r.active) { setEnt(r); busy = false; close(); toast("Welcome to Sift Pro"); return; }
+      if (!(r && r.cancelled)) toast("That didn't go through. Nothing was charged.");
+    } catch (e) {
+      noteError("pro", "The purchase couldn't be finished: " + String((e && e.message) || e), "buy");
+    }
+    busy = false; paint();
+  }
+  async function restore() {
+    const st = store();
+    if (!st || busy) return;
+    busy = true; paint();
+    try {
+      const r = await st.restore();
+      setEnt(r);
+      toast(has() ? "Sift Pro is back on this phone" : "No Sift Pro purchase was found for this Apple ID.");
+    } catch (e) {
+      noteError("pro", "Couldn't check your purchases: " + String((e && e.message) || e), "restore");
+    }
+    busy = false;
+    if (has()) close(); else paint();
+  }
+  function boot() {
+    $("proSheetX").onclick = close;
+    $("proSheet").onclick = e => { if (e.target.id === "proSheet") close(); };
+    $("proGo").onclick = buy;
+    $("btnPro").onclick = () => open(null);
+    paintRow();
+    refresh();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  }
+
+  const api = { live, has, tier, shown, can, need, pill, open, close, refresh, boot, COOKBOOK_FREE, COOKBOOK_PRO };
+  // The lab: a developer's own machine only. Pro.lab({ live: true }) puts Pro on sale
+  // with a pretend till; { owned: true } makes Restore find a purchase; { decline: true }
+  // makes the purchase sheet get cancelled; Pro.lab(null) puts everything back.
+  if (DEV_HOST) api.lab = (o) => {
+    lab = o || null; prices = null; busy = false;
+    try { o ? localStorage.setItem(LAB_KEY, JSON.stringify(o)) : localStorage.removeItem(LAB_KEY); } catch (_) {}
+    if (!o) { ent = null; try { localStorage.removeItem(KEY); } catch (_) {} }
+    announce();
+    return api;
+  };
+  return api;
+})();
+
 /* ---------- Shef's Cookbook — saved tastes you can switch between (1.1) ----------
    A recipe is everything that decides what the deck plays: the picks, the artist graph
    learned from them, the sound and era profiles, skips and bans, and the three dials.
@@ -6130,7 +6446,9 @@ document.getElementById("genreSheet").onclick = (e) => { if (e.target.id === "ge
    the app goes to the background, and when the sheet opens. Stored apart from LS_KEY
    so a full cookbook can never stop the main save. */
 const CB_KEY = "sift_cookbook";
-const CB_MAX = 8;
+const cbMax = () => Pro.can("cookbook") ? Pro.COOKBOOK_PRO : Pro.COOKBOOK_FREE;
+// Full, but a bigger cookbook is on sale: the buttons stay alive and open the Pro sheet.
+const cbUpsell = () => Pro.live() && !Pro.can("cookbook");
 let cookbook = { active: null, pendingReturn: null, recipes: [] };
 var cbPendingNew = false;      // a new recipe is being picked on the onboarding screen (var: updateStart reads it at boot)
 let cbRenaming = null;         // id of the recipe whose name is being edited
@@ -6186,7 +6504,7 @@ function cbSyncActive() {
   cbSave();
 }
 function cbAddFromLive(name) {
-  if (cookbook.recipes.length >= CB_MAX || tasteIsEmpty()) return null;
+  if (cookbook.recipes.length >= cbMax() || tasteIsEmpty()) return null;
   const r = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || cbDefaultName(),
               made: Date.now(), updated: Date.now(), cooked: Date.now(), taste: tasteSnapshot() };
   cookbook.recipes.push(r);
@@ -6213,11 +6531,12 @@ function cbAgo(ms) {
 function renderCookbook() {
   cbSyncActive();
   const list = document.getElementById("cbList");
-  const n = cookbook.recipes.length, full = n >= CB_MAX;
+  const max = cbMax(), n = cookbook.recipes.length, full = n >= max;
   const active = cookbook.active && cbFind(cookbook.active);
-  document.getElementById("cbCount").textContent = n ? n + " / " + CB_MAX : "";
+  // More recipes than the limit can happen (Pro ended): they all stay, and it reads as a plain count.
+  document.getElementById("cbCount").textContent = !n ? "" : n > max ? n + " recipes" : n + " / " + max;
   document.getElementById("cbSub").textContent = full
-    ? "Your cookbook is full. Delete a recipe to add another."
+    ? (cbUpsell() ? "Your cookbook is full. Delete a recipe, or make room for " + Pro.COOKBOOK_PRO + " with Sift Pro." : "Your cookbook is full. Delete a recipe to add another.")
     : !n ? "Save this mix as a recipe. Switch moods any time, then come back to it without starting from scratch."
     : active ? "Shef keeps the recipe you're cooking up to date as you swipe."
     : "Tap a recipe to cook it, or save this mix as a new one.";
@@ -6272,10 +6591,12 @@ function renderCookbook() {
   });
   const saveBtn = document.getElementById("cbSave");
   saveBtn.style.display = active ? "none" : "";
-  saveBtn.disabled = full || tasteIsEmpty();
-  document.getElementById("cbNew").disabled = full;
+  saveBtn.disabled = (full && !cbUpsell()) || tasteIsEmpty();
+  document.getElementById("cbNew").disabled = full && !cbUpsell();
 }
+document.addEventListener("sift:pro", () => { if (document.getElementById("genreSheet").style.display !== "none") renderCookbook(); });
 document.getElementById("cbSave").onclick = () => {
+  if (cookbook.recipes.length >= cbMax()) { if (cbUpsell()) Pro.open("cookbook"); return; }
   const r = cbAddFromLive();
   if (!r) return;
   cbRenaming = r.id;   // straight into naming it; the default is already filled in
@@ -6283,7 +6604,7 @@ document.getElementById("cbSave").onclick = () => {
   toast("Saved to Shef's Cookbook");
 };
 document.getElementById("cbNew").onclick = () => {
-  if (cookbook.recipes.length >= CB_MAX) return;
+  if (cookbook.recipes.length >= cbMax()) { if (cbUpsell()) Pro.open("cookbook"); return; }
   // Nothing gets lost: the mix you're leaving is saved (or brought up to date) first.
   if (!cookbook.active && !tasteIsEmpty()) {
     if (!cbAddFromLive()) return;
@@ -6669,6 +6990,8 @@ let fetchingGenres = false;
 
 // Official brand logos (from simple-icons) — filled with each service's trademark colour via CSS.
 const SVC_ICONS = {
+  // "More like this one" (Sift Pro): a spark, since it starts a run of new songs.
+  ml: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6a3 3 0 0 0 1.9 1.9L21.4 11.4a.6.6 0 0 1 0 1.2l-5.6 1.9a3 3 0 0 0-1.9 1.9L12 22l-1.9-5.6a3 3 0 0 0-1.9-1.9L2.6 12.6a.6.6 0 0 1 0-1.2l5.6-1.9a3 3 0 0 0 1.9-1.9z"/></svg>',
   sp: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>',
   ap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"/></svg>',
   // Unused since 2026-09-10. App Review cited 5.2.3 (Intellectual Property -
@@ -7267,7 +7590,10 @@ function updateFinds() {
         '<a class="ap" href="' + ap + '" target="_blank" rel="noopener" title="Open in Apple Music" aria-label="Apple Music">' + SVC_ICONS.ap + '</a>' +
         '<button class="cp" title="Copy song name" aria-label="Copy song name">' + SVC_ICONS.cp + '</button>' +
         '<button class="sh" title="Share this song" aria-label="Share">' + SVC_ICONS.sh + '</button>' +
+        (Pro.shown("moreLike") ? '<button class="ml" title="More like this one" aria-label="More like this one">' + SVC_ICONS.ml + '</button>' : "") +
       '</div>';
+    const ml = row.querySelector(".ml");
+    if (ml) ml.onclick = () => moreLikeThis(t, ml);
     row.querySelector(".cp").onclick = () => copyFindName(t);
     row.querySelector(".sh").onclick = () => shareFind(t);
     row.querySelector(".mini").onclick = async () => {
@@ -10065,6 +10391,7 @@ function noteFriends(profs, mine) {
   try {
     const returning = load();
     achBoot();
+    Pro.boot();
     cbLoad();
     cbBootRepair();
     bumpUsage("opens");
