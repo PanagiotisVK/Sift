@@ -59,7 +59,7 @@ def block(label, text, key):
             f'<pre id="{key}">{html.escape(text)}</pre></div>')
 
 
-cards = []
+cards = {}
 for slug in ORDER:
     d = os.path.join(POSTS, slug)
     if not os.path.exists(os.path.join(d, "video.mp4")):
@@ -68,8 +68,8 @@ for slug in ORDER:
     ig = s.get("ig") or s.get("tiktok", "")
     src = f"posts/{slug}/video.mp4"
     sound = SOUND.get(slug, "Silent: add a sound that fits the genre in Instagram (low volume).")
-    cards.append(
-        f'<section><h2>{html.escape(title)}</h2><p class="note">{html.escape(sound)}</p>'
+    cards['r:' + slug] = (
+        f'<section id="r-{slug}"><h2>{html.escape(title)}</h2><p class="note">{html.escape(sound)}</p>'
         f'<video src="{src}#t=0.1" controls playsinline preload="metadata"></video>'
         f'<button class="save" data-src="{src}" data-name="sift-{slug}.mp4">Save to Photos</button>'
         + block("Instagram caption", ig, slug + "-ig")
@@ -81,7 +81,6 @@ for slug in ORDER:
 # Carousels: the ig-1..5 slides of each "If you like" post (and Wrapped), a day or two after its Reel.
 CAROUSELS = ["01-wrapped", "03-khruangbin", "05-bon-iver", "06-mitski", "04-kaytranada", "07-afro-house",
              "08-tame-impala", "09-frank-ocean", "02-if-you-like"]
-carousels = []
 for slug in CAROUSELS:
     d = os.path.join(POSTS, slug)
     imgs = sorted(f for f in os.listdir(d) if re.match(r"ig-\d+\.png$", f))
@@ -89,15 +88,64 @@ for slug in CAROUSELS:
         continue
     title, s = sections(os.path.join(d, "caption.txt"))
     srcs = [f"posts/{slug}/{f}" for f in imgs]
-    note = ("Post this week, while Wrapped is everywhere." if slug == "01-wrapped"
-            else "Post it a day or two after this pair's Reel.")
-    carousels.append(
-        f'<section><h2>{html.escape(title)}</h2><p class="note">{note} + → Post → select all {len(imgs)} in order → add music → Next.</p>'
+    note = ("Regular post, not a Reel. Wrapped is only worth posting until about 15 Dec." if slug == "01-wrapped"
+            else "Regular post, not a Reel: the swipeable slides for this pair's Reel.")
+    cards['c:' + slug] = (
+        f'<section id="c-{slug}"><h2>Carousel · {html.escape(title)}</h2><p class="note">{note} + → Post → select all {len(imgs)} in order → add music → Next.</p>'
         f'<div class="strip">' + "".join(f'<img src="{x}" loading="lazy" alt="">' for x in srcs) + '</div>'
         f'<button class="save" data-srcs="{",".join(srcs)}" data-name="sift-{slug}">Save all {len(imgs)} to Photos</button>'
         + block("Instagram caption", s.get("ig", ""), slug + "-cig")
         + (block("First comment (pin it)", s["comment"], slug + "-cc") if s.get("comment") else "")
         + "</section>")
+
+
+# The Instagram calendar, 2026. One Reel a day; a carousel (regular post) on some days too.
+# DONE = already posted. Change dates here and re-run.
+PLAN = [
+    ("2026-12-09", ["r:11-swipe-right", "r:10-shef-hello"]),
+    ("2026-12-10", ["r:03-khruangbin", "c:01-wrapped"]),
+    ("2026-12-11", ["r:12-shef-no-intros"]),
+    ("2026-12-12", ["r:05-bon-iver", "c:03-khruangbin"]),
+    ("2026-12-13", ["r:06-mitski"]),
+    ("2026-12-14", ["r:13-shef-heard-it", "c:05-bon-iver"]),
+    ("2026-12-15", ["r:04-kaytranada", "c:06-mitski"]),
+    ("2026-12-16", ["r:07-afro-house"]),
+    ("2026-12-17", ["r:14-shef-order-up", "c:04-kaytranada"]),
+    ("2026-12-18", ["r:08-tame-impala", "c:07-afro-house"]),
+    ("2026-12-19", ["r:09-frank-ocean"]),
+    ("2026-12-20", ["r:15-shef-beat-drops", "c:08-tame-impala"]),
+    ("2026-12-21", ["r:02-if-you-like", "c:09-frank-ocean"]),
+    ("2026-12-22", ["r:16-spinning-record"]),
+    ("2026-12-23", ["r:17-mustache-tingle", "c:02-if-you-like"]),
+]
+DONE = {"r:11-swipe-right", "r:10-shef-hello"}
+import datetime
+missing = [k for k in cards if k not in {i for _, ids in PLAN for i in ids}]
+assert not missing, f"not on the calendar: {missing}"
+
+
+def short(key):
+    t = re.sub(r"<[^>]+>", "|", cards[key].split("<h2>")[1].split("</h2>")[0]).split("|")[0]
+    kind = "Story" if key in ("r:16-spinning-record", "r:17-mustache-tingle") else ("Carousel" if key[0] == "c" else "Reel")
+    return kind, html.unescape(t.replace("Carousel · ", ""))
+
+
+def label(day):
+    d = datetime.date.fromisoformat(day)
+    return d.strftime("%a %-d %b")
+
+
+rows, days, done = [], [], []
+for day, ids in PLAN:
+    todo = [i for i in ids if i not in DONE]
+    items = "".join(
+        f'<li class="{"done" if i in DONE else ""}"><a href="#{i.replace(":", "-")}"><span class="k">{short(i)[0]}</span> {html.escape(short(i)[1])}</a></li>'
+        for i in ids)
+    rows.append(f'<div class="row" data-day="{day}"><div class="d">{label(day)}</div><ul>{items}</ul></div>')
+    if todo:
+        days.append(f'<div class="day" data-day="{day}"><h1 class="date">{label(day)}<span class="today">Today</span></h1>'
+                    + "".join(cards[i] for i in todo) + "</div>")
+    done += [cards[i] for i in ids if i in DONE]
 
 page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -114,15 +162,34 @@ button{{font:inherit;border:0;border-radius:999px;cursor:pointer}}
 pre{{white-space:pre-wrap;font:15px/1.4 -apple-system,system-ui,sans-serif;background:#0b0b0d;border-radius:12px;padding:12px;margin:6px 0 0}}
 summary{{color:#a1a1aa;margin-top:12px}}
 .part{{margin-top:30px}} .strip{{display:grid;grid-auto-flow:column;grid-auto-columns:62%;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%}} .strip img{{width:100%;display:block;border-radius:12px;scroll-snap-align:start}} section{{min-width:0;overflow:hidden}}
+.sched{{background:#18181b;border:1px solid #27272a;border-radius:20px;padding:6px 14px;margin:0 0 18px}}
+.row{{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #27272a}} .row:last-child{{border:0}}
+.row .d{{flex:0 0 92px;color:#a1a1aa;font-size:14px;padding-top:1px}} .row ul{{list-style:none;margin:0;padding:0}}
+.row a{{color:#f4f4f5;text-decoration:none}} .row li.done a{{color:#52525b;text-decoration:line-through}}
+.k{{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#c9976a;margin-right:4px}}
+.row.is-today{{background:#2a2118;margin:0 -14px;padding:9px 14px}} .row.is-today .d{{color:#c9976a;font-weight:700}}
+.date{{margin-top:30px;font-size:22px}} .today{{display:none;margin-left:10px;font-size:13px;vertical-align:middle;background:#c9976a;color:#0b0b0d;border-radius:999px;padding:3px 10px}}
+.day.is-today .today{{display:inline-block}} .day.is-past .date{{color:#71717a}}
+.donebox{{margin-top:30px}} .donebox summary{{font-size:18px;color:#a1a1aa;margin-bottom:12px}}
 </style></head><body>
 <h1>Sift <b>posts</b></h1>
-<p class="intro">Post <b>one a day, top to bottom</b>. Tap <b>Save to Photos</b>, then <b>Save Video</b> in the share sheet. Tap <b>Copy</b> on a caption and paste it in Instagram.
+<p class="intro">Post <b>by date</b>: the schedule is below and again at the bottom, and <b>Today</b> is marked. Carousels are regular posts (+ → Post), not Reels. Tap <b>Save to Photos</b>, then <b>Save Video</b> in the share sheet. Tap <b>Copy</b> on a caption and paste it in Instagram.
 Post Reels from the Instagram app: + → Reel → the video → add a sound (Music) → Next → paste the caption → More options → Schedule. Once it's live, paste the first comment and pin it.</p>
-<h1 class="part">Reels</h1>
-{''.join(cards)}
-<h1 class="part">Carousels <b>(regular posts)</b></h1>
-<p class="intro">Swipeable image posts. Tap <b>Save all</b>, then <b>Save Images</b> in the share sheet.</p>
-{''.join(carousels)}
+<h1 class="part">Schedule</h1>
+<button class="save" id="jump">Jump to today</button>
+<div class="sched">{''.join(rows)}</div>
+{''.join(days)}
+<details class="donebox"><summary>Already posted ({len(done)})</summary>{''.join(done)}</details>
+<h1 class="part">Schedule</h1>
+<div class="sched">{''.join(rows)}</div>
+<script>
+const now = new Date(), today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+document.querySelectorAll("[data-day]").forEach(el => el.classList.add(el.dataset.day === today ? "is-today" : el.dataset.day < today ? "is-past" : "is-future"));
+document.getElementById("jump").onclick = () => {{
+  const el = document.querySelector(".day.is-today") || document.querySelector(".day.is-future") || document.querySelector(".day:last-of-type");
+  if (el) el.scrollIntoView({{ behavior: "smooth" }});
+}};
+</script>
 <script>
 // Save to Photos: fetch the video, then hand it to the iPhone share sheet ("Save Video").
 // Safari only opens the share sheet straight from a tap, so a slow download needs a second tap.
@@ -161,4 +228,4 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
 """
 out = os.path.join(SOCIAL, "phone.html")
 open(out, "w", encoding="utf-8", newline="\n").write(page)
-print("wrote", out, len(cards), "reels,", len(carousels), "carousels")
+print("wrote", out, len(cards), "posts over", len(PLAN), "days")
