@@ -523,6 +523,38 @@ async function landing(userAgent, url, touch) {
   check("Shef's menu counts by month, leaves out what it can't know, and stays shut without Pro",
     (new Date().getMonth() === 0 ? /^month\|3\|10\|90\|Soul\/A\/S3 · B\/1990s\|1\|\|[34]\|1\|5\|80\|75\|none\|classic\|\|PRO\|classic\|image\/png\|true$/ : /^month\|3\|10\|90\|Soul\/A\/S3 · B\/1990s\|1\|\|5\|1\|5\|80\|75\|none\|classic\|\|PRO\|classic\|image\/png\|true$/).test(st), st);
 
+  // The radar's filter, held to the cases it was measured on: a real new single passes;
+  // a DJ-mix inclusion, a compilation re-dating an old song, a feature on someone else's
+  // record, a remix, an old release and a second copy of the same song do not.
+  st = await t.ev(`(() => {
+    const now = Date.parse("2026-12-09T12:00:00Z");
+    const r = (trackName, o) => Object.assign({ wrapperType: "track", trackId: Math.random(), previewUrl: "x", trackName, artistName: "Bonobo", collectionName: trackName + " - Single", releaseDate: "2026-11-12T08:00:00Z" }, o || {});
+    const got = Radar.pick([
+      r("Drift (Mixed)", { collectionName: "Sunday Mix #31 (DJ Mix)", collectionArtistName: "Alle Farben" }),
+      r("Kerala", { collectionName: "R&B Contemporáneo", collectionArtistName: "Various Artists" }),
+      r("Vogue (feat. Bonobo)", { artistName: "Don Toliver" }),
+      r("Cirrus (Someone Remix)"),
+      r("Kong", { releaseDate: "2010-03-29T08:00:00Z" }),
+      r("Live Forever"),
+      r("Live Forever (Radio Edit)"),
+      r("Vakata", { artistName: "Bonobo & Jacques Greene" }),
+      r("Third One"),
+    ], "Bonobo", now).map(x => x.trackName);
+    return JSON.stringify([got, Radar.pick([r("Kiara - Live at Alexandra Palace")], "Bonobo", now).length, Radar.pick([r("Next Month", { releaseDate: "2027-02-01T08:00:00Z" })], "Bonobo", now).length]); })()`);
+  check("radar keeps an artist's own new songs and nothing else", st === '[["Live Forever","Vakata"],0,0]', st);
+  st = await t.ev(`(async () => {
+    const keep = { l: state.liked, f: state.following }, out = [];
+    try {
+      state.liked = ["A", "A", "B", "A & C", "D", "D"].map((a, i) => ({ id: 6000 + i, title: "K" + i, artist: a, artistId: "x" + i }));
+      state.following = { f1: { id: "f1", name: "Zed" } };
+      out.push(Radar.watch().map(a => a.name + ":" + a.n).join(","));
+      Radar.paint(); out.push(document.getElementById("radarBanner").style.display, await Radar.check(true));
+      Pro.lab({ live: true }); Radar.paint();
+      out.push(document.getElementById("radarBanner").style.display, document.getElementById("radarBannerB").textContent, await Radar.check(true));
+    } finally { Pro.lab(null); state.liked = keep.l; state.following = keep.f; Radar.paint(); }
+    return out.join("|"); })()`);
+  check("radar watches followed and most-kept artists, and does nothing without Pro", st === "Zed:999,A:3,D:2,B:1|none|0||PRO|0", st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();

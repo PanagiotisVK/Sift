@@ -970,6 +970,14 @@
   .pass-empty { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 4px 0 12px; }
   .pass-link { width: 100%; margin-top: 4px; }
   /* Shef's Cookbook — saved tastes ("recipes") at the top of the Tune sheet */
+  /* ---- New-release radar (Sift Pro) ---- */
+  .radar-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .radar-row:first-child { border-top: 0; }
+  .radar-row img { width: 48px; height: 48px; border-radius: 8px; flex: 0 0 auto; background: var(--bg2); object-fit: cover; }
+  .radar-row div { flex: 1; min-width: 0; }
+  .radar-row b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .radar-row small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .radar-row time { flex: 0 0 auto; color: #c9976a; font-size: 12px; font-weight: 600; }
   /* ---- Shef's menu (Sift Pro): a recap for any month ---- */
   .recap-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin: 4px 0 6px; scrollbar-width: none; }
   .recap-tabs::-webkit-scrollbar { display: none; }
@@ -2025,6 +2033,8 @@
       <p class="sub">Songs you loved — preview them here, or open them in your streaming app.</p>
       <!-- December only, until it has been opened once that year (updateTogoBanner). -->
       <button class="togo-banner" id="togoBanner" style="display:none;"><span id="togoBannerT"></span><b>Open</b></button>
+      <!-- New-release radar (Sift Pro): hidden unless Pro is on sale. -->
+      <button class="togo-banner" id="radarBanner" style="display:none;"><span id="radarBannerT"></span><b id="radarBannerB">Open</b></button>
       <div class="follow-shelf" id="followShelf" style="display:none;">
         <div class="fs-head">Following</div>
         <div class="fs-row" id="followRow"></div>
@@ -2340,6 +2350,16 @@
       <input id="gsGenreSearch" class="genre-search" placeholder="Search genres…" autocomplete="off" style="margin-bottom:10px;" />
       <div class="famrow" id="gsFamRow"></div>
       <div class="gsheet-chips" id="genreSheetChips"></div>
+    </div>
+  </div>
+
+  <!-- New-release radar (Sift Pro): new songs from artists you kept or follow. -->
+  <div class="gsheet-ov" id="radarSheet" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="radarHead">
+    <div class="gsheet" style="max-height:86%;">
+      <div class="gsheet-head"><span id="radarHead">New from your artists</span><button class="gsheet-x" id="radarX" aria-label="Close">✕</button></div>
+      <div id="radarList"></div>
+      <button class="btn-primary" id="radarDeal" style="margin-top:14px;">Deal them next</button>
+      <p class="lib-note" id="radarNote"></p>
     </div>
   </div>
 
@@ -4182,7 +4202,7 @@ function normalize(t, reason) {
   if (t.explicit) nt.explicit = true;
   return nt;
 }
-function queueTracks(list, reason, srcFan) {
+function queueTracks(list, reason, srcFan, anyTune) {   // anyTune: asked for by name (the radar), so the filters stand aside
   let n = 0;
   for (const t of list) {
     if (!t || !t.preview || !t.artist) continue;
@@ -4193,7 +4213,7 @@ function queueTracks(list, reason, srcFan) {
     if (state.knownKeys.has(key)) continue;
     if (state.disliked.has(t.artist.name)) continue;
     if (Owned.has(t.title, t.artist.name)) continue;   // already theirs: Sift deals what they don't have
-    if (!Tune.pass(t)) continue;                       // before it is marked seen: it can be dealt once the filter changes
+    if (!anyTune && !Tune.pass(t)) continue;           // before it is marked seen: it can be dealt once the filter changes
     state.knownIds.add(t.id); state.knownKeys.add(key);
     const nt = normalize(t, reason);
     if (srcFan != null) nt.nbFan = srcFan; // fan-count of the artist this came from (for Fresh Finds)
@@ -5795,7 +5815,7 @@ function showScreen(name) {
   document.getElementById("app").classList.toggle("imm", name === "discover");
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === name));
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.screen === name));
-  if (name === "finds") { updateFinds(); maybeFindsCoach(); updateTogoBanner(); maybeAskReview(); } // refresh buckets + kick off genre lookups
+  if (name === "finds") { updateFinds(); maybeFindsCoach(); updateTogoBanner(); Radar.paint(); Radar.check(false); maybeAskReview(); } // refresh buckets + kick off genre lookups
   if (name === "discover" && navigator.onLine === false && typeof Offline !== "undefined") setTimeout(Offline.show, 0);
   if (name === "friends") { updateActivityBadge(); if (window._refreshSocial) window._refreshSocial(); } // cloud sync + clear unread
   if (name === "profile") { updateFriends(); if (window._refreshSocial) window._refreshSocial(); } // taste fingerprint lives here now
@@ -6820,6 +6840,7 @@ const Pro = (() => {
     ["moreLike", "✨", "More like this one", "A run of new songs around any find, dealt next."],
     ["cookbook", "📖", "A bigger Cookbook", COOKBOOK_PRO + " recipes instead of " + COOKBOOK_FREE + "."],
     ["tuner", "🎚️", "Fine tuning", "Pick the decades, dig for deep cuts only, or keep it clean."],
+    ["radar", "🛰️", "New-release radar", "New songs from the artists you kept, dealt to your deck."],
     ["recap", "🧾", "Shef's menu", "Your month, your year and your numbers, any time."],
     ["looks", "🎨", "Your colours", "Six looks for the pictures you share."],
   ];
@@ -8548,6 +8569,162 @@ const Recap = (() => {
     paintRow();
   }
   return { bump, periods, data, open, close, boot };
+})();
+
+/* ---------- New-release radar (Sift Pro) ----------
+   New songs from the artists you follow and the ones you have kept the most songs from,
+   found quietly and dealt to the deck when you ask. The free "Following" shelf flags
+   that something is new; this goes and gets it.
+
+   Apple's "newest songs by this artist" is mostly not new songs. Measured on ten
+   artists, 9 Dec 2026: of 25 results each, the recent ones were DJ-mix inclusions
+   ("One More Time (BRLLNT Remix) [Mixed]"), old songs re-dated by a compilation ("R&B
+   Contemporáneo", credited to Various Artists), and features on other people's records.
+   pick() keeps a song only when the artist leads it, the release is their own, and
+   neither title nor release names a mix, remix, live cut or reissue. With that, Bonobo
+   gave his two new singles, Fontaines D.C. and Jungle their new albums, and seven
+   artists with nothing new gave nothing.
+
+   Paced to stay out of the deck's way: a few artists a day, one request each, never
+   while a deck is being built or refilled. */
+const Radar = (() => {
+  const $ = id => document.getElementById(id);
+  const KEY = "sift_radar", DAY = 86400000;
+  const FRESH_DAYS = 90, EVERY = 20 * 3600000, RECHECK = 3 * DAY, PER_RUN = 8, PER_ARTIST = 2, GAP = 2500, MAX_ITEMS = 24, MAX_ARTISTS = 60;
+  const tagPart = s => ((String(s || "").match(/[\(\[][^\)\]]*[\)\]]/g) || []).join(" ") + " " + ((/ - (.+)$/.exec(String(s || "")) || ["", ""])[1]));
+  const T_NOISE = /\b(mixed|mix|remix(es|ed)?|remaster(ed)?|live|anniversary|deluxe|instrumental|karaoke|sped up|slowed|acoustic|demo|re-?record(ed|ing)?|version|edit|commentary|mono|stereo)\b/i;
+  const C_NOISE = /\b(dj mix|mixed|remixes|remixed|anniversary|deluxe|remaster(ed)?|karaoke|live (at|from|in)|greatest hits|best of|essentials)\b/i;
+  let st = { at: 0, checked: {}, items: [] }, running = false;
+  try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.items) st = { at: d.at || 0, checked: d.checked || {}, items: d.items }; } catch (_) {}
+  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // Who to watch: everyone you follow, then the artists you have kept the most from.
+  function watch() {
+    const out = new Map();
+    Object.values(state.following || {}).forEach(a => { if (a && a.name) out.set(nameKey(a.name), { id: String(a.id), name: a.name, n: 999 }); });
+    const c = new Map();
+    state.liked.forEach(t => {
+      const name = primaryArtist(t.artist), k = nameKey(name);
+      if (!k) return;
+      const e = c.get(k) || { id: splitArtists(t.artist).length === 1 ? t.artistId : null, name, n: 0 };
+      e.n++; c.set(k, e);
+    });
+    [...c.entries()].sort((a, b) => b[1].n - a[1].n).forEach(([k, e]) => { if (!out.has(k)) out.set(k, e); });
+    return [...out.entries()].slice(0, MAX_ARTISTS).map(([k, e]) => Object.assign({ key: k }, e));
+  }
+  const isFresh = (iso, now) => { const d = Date.parse(iso || ""); return !!d && d <= now + DAY && now - d < FRESH_DAYS * DAY; };
+  // The filter. Pure, so the smoke test can hold it to the cases it was measured on.
+  function pick(results, name, now) {
+    now = now || Date.now();
+    const seen = new Set(), out = [];
+    for (const r of results || []) {
+      if (!r || r.wrapperType !== "track" || !r.trackId || !r.previewUrl || !isFresh(r.releaseDate, now)) continue;
+      if (!leadsCredit(r.artistName, name)) continue;                                        // theirs, not a feature on someone else's record
+      if (r.collectionArtistName && !leadsCredit(r.collectionArtistName, name)) continue;    // a compilation or a DJ mix re-dates an old song
+      if (T_NOISE.test(tagPart(r.trackName)) || C_NOISE.test(r.collectionName || "")) continue;
+      const k = songCore(r.trackName);
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(r);
+      if (out.length >= PER_ARTIST) break;
+    }
+    return out;
+  }
+  const had = t => state.knownIds.has(t.id) || state.knownKeys.has((t.title + "|" + t.artist.name).toLowerCase()) ||
+    Owned.has(t.title, t.artist.name) || state.liked.some(x => x.id === t.id) || state.disliked.has(t.artist.name);
+  const pending = () => st.items.filter(t => !had(t) && isFresh(t.date, Date.now()));
+
+  async function check(force) {
+    if (running || !Pro.can("radar")) return 0;
+    if (!force && Date.now() - st.at < EVERY) return 0;
+    const now = Date.now();
+    const list = watch().filter(a => !(st.checked[a.key] > now - (force ? 3600000 : RECHECK)))
+      .sort((a, b) => (st.checked[a.key] || 0) - (st.checked[b.key] || 0)).slice(0, PER_RUN);
+    running = true;
+    let found = 0;
+    try {
+      for (const a of list) {
+        for (let i = 0; i < 60 && (state.refilling || startPending); i++) await sleep(1000);   // the deck comes first
+        let ids = null;
+        try { ids = await PROVIDER._artistIds(a.id, a.name); } catch (_) {}
+        if (!ids || !ids.appleId) { st.checked[a.key] = Date.now(); continue; }
+        const d = await itunesApi("lookup", { id: ids.appleId, entity: "song", limit: 50, sort: "recent" });
+        if (!d) break;   // Apple is busy: leave the rest for next time
+        st.checked[a.key] = Date.now();
+        pick(d.results, a.name).forEach((r, i) => {
+          const t = PROVIDER._track(r, ids.mbid || null, 400000, i);
+          t.date = String(r.releaseDate).slice(0, 10);
+          if (!st.items.some(x => x.id === t.id) && !had(t)) { st.items.unshift(t); found++; }
+        });
+        await sleep(GAP);
+      }
+      st.at = Date.now();
+      st.items = st.items.filter(t => isFresh(t.date, Date.now())).slice(0, MAX_ITEMS);
+      store();
+    } catch (e) { try { console.warn("[sift] radar", e); } catch (_) {} }   // a background check: never a toast
+    running = false;
+    paint();
+    return found;
+  }
+
+  const niceDate = iso => { const d = new Date(iso + "T12:00:00"); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
+  function paint() {
+    const el = $("radarBanner");
+    if (!el) return;
+    const n = Pro.can("radar") ? pending().length : 0;
+    // On sale but not bought: one quiet line, for someone with finds to watch.
+    const tease = Pro.live() && !Pro.has() && state.liked.length >= 5;
+    el.style.display = Pro.shown("radar") && (n || tease) ? "" : "none";
+    $("radarBannerT").textContent = n ? "🛰️ " + n + (n === 1 ? " new song" : " new songs") + " from artists you kept" : "🛰️ New songs from the artists you kept";
+    $("radarBannerB").textContent = n ? "Open" : "PRO";
+  }
+  function paintSheet() {
+    const items = pending();
+    $("radarList").innerHTML = items.length ? items.map(t =>
+      '<div class="radar-row"><img src="' + esc(t.album.cover_medium || "") + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"/>' +
+      '<div><b>' + esc(t.title) + '</b><small>' + esc(t.artist.name) + '</small></div><time>' + esc(niceDate(t.date)) + '</time></div>').join("")
+      : '<div class="recap-none">Nothing new right now.<br>Shef keeps an ear out.</div>';
+    $("radarDeal").style.display = items.length ? "" : "none";
+    $("radarDeal").textContent = items.length === 1 ? "Deal it next" : "Deal them next";
+    const w = watch().length;
+    $("radarNote").innerHTML = (running ? "Shef is checking now…" : "Shef checks a few of your " + w + (w === 1 ? " artist" : " artists") + " each day: the ones you follow and the ones you keep the most. " +
+      '<button id="radarNow">Check now</button>');
+    const b = $("radarNow");
+    if (b) b.onclick = async () => { const p = check(true); paintSheet(); const n = await p; paintSheet(); toast(n ? n + (n === 1 ? " new song found" : " new songs found") : "Nothing new from the artists Shef checked"); };
+  }
+  function open() {
+    if (!Pro.need("radar")) return;
+    paintSheet();
+    $("radarSheet").style.display = "flex";
+  }
+  function close() { $("radarSheet").style.display = "none"; }
+  // Onto the deck, straight after the card that is already peeking out.
+  function deal() {
+    const items = pending();
+    if (!items.length) return 0;
+    const at = state.queue.length;
+    let n = 0;
+    items.forEach(t => { n += queueTracks([t], "New from " + t.artist.name + ", out " + niceDate(t.date), null, true); });
+    if (n) { const fresh = state.queue.splice(at, n), rest = state.queue; state.queue = rest.slice(0, 1).concat(fresh, rest.slice(1)); }
+    st.items = st.items.filter(t => !items.includes(t)); store();
+    save(); paint(); close();
+    toast(n ? (n === 1 ? "1 new song is" : n + " new songs are") + " up next" : "Those were already in your deck");
+    showScreen("discover");
+    redrawPeeks();
+    if (!state.current && !startPending) next();
+    return n;
+  }
+  function boot() {
+    $("radarBanner").onclick = open;
+    $("radarX").onclick = close;
+    $("radarSheet").onclick = e => { if (e.target.id === "radarSheet") close(); };
+    attachSheetDrag("radarSheet", close);
+    $("radarDeal").onclick = deal;
+    document.addEventListener("sift:pro", paint);
+    paint();
+    setTimeout(() => check(false), 25000);   // well after the deck has what it needs
+  }
+  return { boot, check, pick, watch, pending, paint, open, close, deal, state: () => st };
 })();
 
 /* ---------- Asking for a rating ----------
@@ -11519,6 +11696,7 @@ function noteFriends(profs, mine) {
     paintSongDoors();
     Lib.boot();
     Recap.boot();
+    Radar.boot();
     cbLoad();
     cbBootRepair();
     bumpUsage("opens");
