@@ -392,6 +392,75 @@ async function landing(userAgent, url, touch) {
   check("Pro in the lab: sells, survives a cancel, unlocks on purchase, and switches back off clean",
     st === '[true,"flex","Subscribe for $19.99 a year","A bigger Cookbook",false,"flex","Subscribe for $2.99 a month",true,"none",40,true,false,false,"none",8,null]', st);
 
+  // "Hand Shef your songs": no songs box for someone who can't use it, a locked row
+  // under Tune once Pro is on sale, and the box at setup for someone who has Pro.
+  st = await t.ev(`(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), out = [];
+    paintSongDoors();
+    out.push($("obSongs").style.display, $("tuneSongs").style.display);
+    Pro.lab({ live: true });
+    out.push($("obSongs").style.display, $("tuneSongs").style.display, $("tuneSongsPill").textContent);
+    openSongsSheet(); await wait(120);
+    out.push($("songsSheet").style.display, $("proSheet").style.display);
+    $("proGo").click(); await wait(150);
+    out.push(Pro.has(), $("obSongs").style.display, $("tuneSongsPill").textContent);
+    const n0 = seedGenres.size + seedArtists.size;
+    obSongs.add({ title: "Teardrop", artist: { name: "Massive Attack" }, album: {} });
+    obSongs.add({ title: "Teardrop", artist: { name: "Massive Attack" }, album: {} });   // the same song twice is one chip
+    obSongs.add({ title: "Hyperballad", artist: { name: "Björk" }, album: {} });
+    out.push($("songChips").children.length, n0 === 0 ? $("startBtn").disabled : "skip");
+    $("songChips").querySelector(".chip-x").click();
+    out.push($("songChips").children.length, JSON.stringify(obSongs.list()));
+    obSongs.clear(); updateStart(); Pro.lab(null);
+    out.push($("obSongs").style.display, $("tuneSongs").style.display);
+    return out.join("|"); })()`);
+  check("songs box: hidden without Pro, locked under Tune when on sale, usable with Pro, one chip per song",
+    st === 'none|none|none||PRO|none|flex|true|||2|false|1|[{"title":"Hyperballad","artist":"Björk"}]|none|none', st);
+  // One record under its store titles is one song; a bracket that is part of the name stays.
+  st = await t.ev(`JSON.stringify(["Teardrop (2006 Remastered)", "Teardrop (feat. Elizabeth Fraser) [Edit]", "Heroes - 2017 Remaster", "(Don't Fear) The Reaper", "Up - Down", "1999"].map(songCore))`);
+  check("a remaster, an edit and a feature credit are the same song", st === '["teardrop","teardrop","heroes","dontfearthereaper","updown","1999"]', st);
+  // Reading a library: Apple's pages are followed to the end at 100 a page, a failure
+  // part of the way through keeps what was read, and nothing owned is ever queued.
+  st = await t.ev(`(async () => {
+    const real = window.fetch, keep = localStorage.getItem("sift_owned"), calls = [];
+    const songs = Array.from({ length: 230 }, (_, i) => ({ id: "i." + i, attributes: { name: "Song " + i, artistName: i % 3 ? "Band A" : "Band B & Guest", dateAdded: "2026-01-" + String(10 + (i % 18)) } }));
+    let failAt = 0;
+    window.fetch = (url, o) => {
+      const u = String(url);
+      if (u.indexOf("https://api.music.apple.com/") !== 0) return real(url, o);
+      calls.push(u.replace("https://api.music.apple.com", ""));
+      if (failAt && calls.length >= failAt) return Promise.resolve(new Response("{}", { status: 403 }));
+      const q = new URL(u).searchParams, off = +(q.get("offset") || 0), lim = +(q.get("limit") || 25);
+      return Promise.resolve(new Response(JSON.stringify({ data: songs.slice(off, off + lim), meta: { total: songs.length }, next: off + lim < songs.length ? "/v1/me/library/songs?offset=" + (off + lim) : undefined })));
+    };
+    const out = [];
+    try {
+      const all = await Lib.SOURCES.appleLibrary({}).read(() => false);
+      out.push(all.songs.length, all.partial, calls.length, calls[1]);
+      calls.length = 0; failAt = 2;
+      const part = await Lib.SOURCES.appleLibrary({}).read(() => false);
+      out.push(part.songs.length, part.partial);
+      const an = Lib.analyse(all.songs);
+      out.push(an.ranked.map(x => x.name + ":" + x.n).join(","), an.recent.length);
+      Owned.setLibrary([{ title: "Teardrop", artist: "Massive Attack" }], "test", true);
+      const keepQ = state.queue, kI = state.knownIds, kK = state.knownKeys, kA = state.artists;
+      state.queue = []; state.knownIds = new Set(); state.knownKeys = new Set(); state.artists = {};
+      const mk = (id, title) => ({ id, title, preview: "x", artist: { id: "a1", name: "Massive Attack" }, album: { cover_medium: "c" } });
+      const n = queueTracks([mk(1, "Teardrop (2006 Remastered)"), mk(2, "Angel")], "t");
+      out.push(n, state.queue.map(x => x.title).join(","), pickArtistTracks([mk(1, "Teardrop"), mk(2, "Angel")], "Massive Attack").map(x => x.title).join(","));
+      Owned.setOn(false); out.push(Owned.has("Teardrop", "Massive Attack"));
+      Owned.setOn(true); Owned.give("Angel", "Massive Attack"); Owned.forget(); out.push(Owned.has("Teardrop", "Massive Attack"), Owned.has("Angel", "Massive Attack"));
+      state.queue = keepQ; state.knownIds = kI; state.knownKeys = kK; state.artists = kA;
+    } finally {
+      window.fetch = real;
+      keep === null ? localStorage.removeItem("sift_owned") : localStorage.setItem("sift_owned", keep);
+    }
+    return out.join("|"); })()`);
+  check("library read: every page at 100, a partial read is kept, owned songs are never dealt",
+    st === "230|false|3|/v1/me/library/songs?offset=100&limit=100|100|true|Band A:153,Band B:77|2|1|Angel|Angel|false|false|true", st);
+  st = await t.ev(`JSON.stringify([Pro.can("importLib"), document.getElementById("tuneLib").style.display, document.getElementById("obLib").style.display])`);
+  check("reading a library is free and on offer with Pro switched off", st === '[true,"",""]', st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();

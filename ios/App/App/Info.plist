@@ -37,7 +37,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Sift saves a share picture to your photos when you choose Save Image.</string>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>Sift needs Apple Music so it can save the songs you love into a playlist in your library.</string>
+	<string>Sift saves the songs you love into a playlist in your library. If you ask it to, it also reads the songs and playlists in your library so it can find you music you don't have yet.</string>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
 	<key>UISupportedInterfaceOrientations</key>
