@@ -496,6 +496,33 @@ async function landing(userAgent, url, touch) {
   check("fine tuning: off without Pro, sells when on sale, filters by decade and clean, puts back what no longer fits",
     st === "none|false|true|true||PRO|false|flex|true|true|true|On|1|the 80s, clean songs|1|Eighties|false|Old|1983|0|0|false|1|none", st);
 
+  // Shef's menu: a find is counted in the month it was kept, an undated one only in the
+  // year and in "all time", and a month with no count of songs heard says nothing about it.
+  st = await t.ev(`(async () => {
+    const keep = { l: state.liked, m: state.months, b: state.box, s: state.seenCount, h: state.heardCount, th: localStorage.getItem("sift_card_theme") }, out = [];
+    try {
+      const now = new Date(), last = new Date(now.getFullYear(), now.getMonth() - 1, 15).getTime();
+      const mk = (i, at, artist) => ({ id: 7000 + i, title: "S" + i, artist, genre: i % 2 ? "Soul" : "Indie", year: 1994, rank: 500 - i, at });
+      state.liked = [mk(1, now.getTime(), "A"), mk(2, now.getTime(), "A"), mk(3, now.getTime(), "B"), mk(4, last, "C"), mk(5, undefined, "D")];
+      state.months = {}; state.box = { year: now.getFullYear(), seen: 50, heard: 10 }; state.seenCount = 80; state.heardCount = 20;
+      Recap.bump("seen", 9); Recap.bump("heard", 1);
+      const ps = Recap.periods(), d0 = Recap.data(ps[0]), d1 = Recap.data(ps[1]), all = Recap.data(ps[ps.length - 1]), yr = Recap.data(ps.find(p => p.kind === "year" && +p.key === now.getFullYear()));
+      out.push(ps[0].kind, d0.kept, d0.seen, d0.newPct, d0.rows.map(r => r[1]).join("/"), d1.kept, d1.seen, yr.kept, yr.undated, all.kept, all.seen, all.newPct);
+      out.push(document.getElementById("btnRecap").style.display);
+      localStorage.setItem("sift_card_theme", "midnight");
+      out.push(cardTheme());
+      Pro.lab({ live: true }); out.push(document.getElementById("btnRecap").style.display, document.getElementById("recapPill").textContent, cardTheme());
+      const blob = await renderShareCard("menu", d0, "midnight");
+      out.push(blob.type, blob.size > 20000);
+    } finally {
+      Pro.lab(null);
+      state.liked = keep.l; state.months = keep.m; state.box = keep.b; state.seenCount = keep.s; state.heardCount = keep.h;
+      keep.th === null ? localStorage.removeItem("sift_card_theme") : localStorage.setItem("sift_card_theme", keep.th);
+    }
+    return out.join("|"); })()`);
+  check("Shef's menu counts by month, leaves out what it can't know, and stays shut without Pro",
+    (new Date().getMonth() === 0 ? /^month\|3\|10\|90\|Soul\/A\/S3 · B\/1990s\|1\|\|[34]\|1\|5\|80\|75\|none\|classic\|\|PRO\|classic\|image\/png\|true$/ : /^month\|3\|10\|90\|Soul\/A\/S3 · B\/1990s\|1\|\|5\|1\|5\|80\|75\|none\|classic\|\|PRO\|classic\|image\/png\|true$/).test(st), st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();

@@ -970,6 +970,28 @@
   .pass-empty { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 4px 0 12px; }
   .pass-link { width: 100%; margin-top: 4px; }
   /* Shef's Cookbook — saved tastes ("recipes") at the top of the Tune sheet */
+  /* ---- Shef's menu (Sift Pro): a recap for any month ---- */
+  .recap-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin: 4px 0 6px; scrollbar-width: none; }
+  .recap-tabs::-webkit-scrollbar { display: none; }
+  .recap-tabs button { flex: 0 0 auto; background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text); font: inherit; font-weight: 600; font-size: 12.5px; padding: 8px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .recap-tabs button.on { background: var(--accent); color: #0b0b0d; border-color: transparent; }
+  .recap-big { font-size: 34px; font-weight: 800; letter-spacing: -.02em; color: #fff; margin-top: 6px; }
+  .recap-big small { font-size: 16px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+  .recap-sub { color: var(--muted); font-size: 13px; margin: 2px 0 4px; }
+  .recap-sec { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+  .recap-bar { display: grid; grid-template-columns: minmax(0, 38%) 1fr 26px; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 13.5px; }
+  .recap-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .recap-bar em { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .recap-bar em i { display: block; height: 100%; border-radius: 4px; background: #c9976a; }
+  .recap-bar b { font-size: 12.5px; color: var(--muted); font-weight: 600; text-align: right; }
+  .recap-row { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .recap-row span { color: var(--muted); flex: 0 0 auto; }
+  .recap-row b { color: var(--text); font-weight: 600; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recap-none { color: var(--muted); font-size: 14px; text-align: center; padding: 28px 10px; line-height: 1.5; }
+  /* ---- Your colours (Sift Pro): the share picture in six looks ---- */
+  .card-themes { display: flex; justify-content: center; gap: 10px; margin: -4px 0 14px; }
+  .card-themes button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.16); padding: 0; cursor: pointer; }
+  .card-themes button.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
   /* ---- Fine tuning (Sift Pro): decade chips ---- */
   .tune-dec { display: flex; flex-wrap: wrap; gap: 6px; }
   .tune-dec button { background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text); font: inherit; font-weight: 600; font-size: 12.5px; padding: 8px 12px; border-radius: 999px; cursor: pointer; }
@@ -2086,6 +2108,11 @@
         <span><b>Achievements</b><small id="achRowSub">Streaks, finds and songs you've sent</small></span>
         <span class="ach-go" aria-hidden="true">›</span>
       </button>
+      <button class="ach-row" id="btnRecap" style="display:none;">
+        <span class="ach-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+        <span><b>Shef's menu<span id="recapPill"></span></b><small>Your month, your year, your numbers</small></span>
+        <span class="ach-go" aria-hidden="true">›</span>
+      </button>
       <!-- Sift Pro (built, not launched): stays hidden while Pro.live() is false. -->
       <button class="ach-row" id="btnPro" style="display:none;">
         <span class="ach-ic" aria-hidden="true" style="background:#c9976a;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z"/></svg></span>
@@ -2313,6 +2340,16 @@
       <input id="gsGenreSearch" class="genre-search" placeholder="Search genres…" autocomplete="off" style="margin-bottom:10px;" />
       <div class="famrow" id="gsFamRow"></div>
       <div class="gsheet-chips" id="genreSheetChips"></div>
+    </div>
+  </div>
+
+  <!-- Shef's menu (Sift Pro): what was kept in any month, any year, or ever. -->
+  <div class="gsheet-ov" id="recapSheet" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="recapHead">
+    <div class="gsheet" style="max-height:90%;">
+      <div class="gsheet-head"><span id="recapHead">Shef's menu</span><button class="gsheet-x" id="recapX" aria-label="Close">✕</button></div>
+      <div class="recap-tabs" id="recapTabs" role="tablist"></div>
+      <div id="recapBody"></div>
+      <button class="btn-primary" id="recapShare" style="margin-top:18px;">Share this menu</button>
     </div>
   </div>
 
@@ -2684,6 +2721,7 @@
     <div class="gsheet card-sheet">
       <div class="gsheet-head"><span id="cardTitle">Share</span><button class="gsheet-x" id="cardX" aria-label="Close">✕</button></div>
       <img class="card-prev" id="cardImg" alt="" />
+      <div class="card-themes" id="cardThemes" style="display:none;" role="group" aria-label="Colours"></div>
       <p class="gsheet-sub" id="cardHint" style="display:none;">Take a screenshot to share it.</p>
       <button class="btn-primary" id="cardShare">Share picture</button>
       <button class="btn-mini ghost" id="cardSave" style="width:100%;margin-top:10px;display:none;">Save picture</button>
@@ -4807,6 +4845,7 @@ function save() {
       seenCount: state.seenCount,
       heardCount: state.heardCount,
       box: state.box,
+      months: state.months,
       boxSeen: state.boxSeen,
       daily: state.daily,
       streak: state.streak,
@@ -4864,6 +4903,7 @@ function load() {
     if (typeof d.seenCount === "number") state.seenCount = d.seenCount;
     if (typeof d.heardCount === "number") state.heardCount = d.heardCount;
     if (d.box && typeof d.box.year === "number") state.box = d.box;
+    if (d.months && typeof d.months === "object") state.months = d.months;
     if (typeof d.boxSeen === "number") state.boxSeen = d.boxSeen;
     if (d.daily && d.daily.date) state.daily = d.daily;
     if (typeof d.streak === "number") state.streak = d.streak;
@@ -6780,6 +6820,8 @@ const Pro = (() => {
     ["moreLike", "✨", "More like this one", "A run of new songs around any find, dealt next."],
     ["cookbook", "📖", "A bigger Cookbook", COOKBOOK_PRO + " recipes instead of " + COOKBOOK_FREE + "."],
     ["tuner", "🎚️", "Fine tuning", "Pick the decades, dig for deep cuts only, or keep it clean."],
+    ["recap", "🧾", "Shef's menu", "Your month, your year and your numbers, any time."],
+    ["looks", "🎨", "Your colours", "Six looks for the pictures you share."],
   ];
   // Product ids as they must be created in App Store Connect.
   const PLANS = [
@@ -8107,7 +8149,19 @@ function cardBubble(ctx) {
   ctx.fillText("Guess I", x + w / 2, y + 66); ctx.fillText("didn't cook.", x + w / 2, y + 114);
 }
 
-async function renderShareCard(kind, d) {
+// Your colours (Sift Pro). All dark on purpose: every card body draws in white.
+const CARD_THEMES = [
+  ["classic", "Classic", "#202024", "#0c0c0e"], ["espresso", "Espresso", "#3d2b1e", "#120c08"],
+  ["midnight", "Midnight", "#1b2643", "#070a14"], ["plum", "Plum", "#372241", "#0e0812"],
+  ["forest", "Forest", "#1d3529", "#070e0a"], ["ember", "Ember", "#46221c", "#130807"],
+];
+const CARD_THEME_KEY = "sift_card_theme";
+function cardTheme() {
+  let id = "classic";
+  try { id = localStorage.getItem(CARD_THEME_KEY) || "classic"; } catch (_) {}
+  return Pro.can("looks") && CARD_THEMES.some(t => t[0] === id) ? id : "classic";   // without Pro the picture is the classic one
+}
+async function renderShareCard(kind, d, theme) {
   const body = CARD_BODIES[kind];
   if (!body) throw new Error("no such card: " + kind);
   const shef = kind === "badge" ? await shefPartyImage() : await shefMarkImage();
@@ -8118,11 +8172,12 @@ async function renderShareCard(kind, d) {
   const scratch = document.createElement("canvas"); scratch.width = CARD_W; scratch.height = CARD_H;
   const sctx = scratch.getContext("2d"); sctx.textAlign = "center";
   // The taste card carries the most text, so Shef gives up some room there.
-  const shefSize = kind === "taste" || kind === "togo" ? 320 : 430;
+  const shefSize = kind === "taste" || kind === "togo" || kind === "menu" ? 320 : 430;
   const TOP = 262 + shefSize + 8, BOTTOM = 1470, bodyH = body(sctx, d, 0);
 
+  const look = CARD_THEMES.find(t => t[0] === theme) || CARD_THEMES[0];
   const g = ctx.createLinearGradient(0, 0, CARD_W * 0.6, CARD_H);   // the taste card's own gradient
-  g.addColorStop(0, "#202024"); g.addColorStop(1, "#0c0c0e");
+  g.addColorStop(0, look[2]); g.addColorStop(1, look[3]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, CARD_W, CARD_H);
   // On the to-go box card the box stands next to him; everywhere else he is alone.
   // The badge card has the whole chef, arms up, under confetti; the others have his mark.
@@ -8167,7 +8222,8 @@ const CARD_TITLES = { taste: "Share your vibe", daily: "Share today", find: "Sha
 async function openShareCard(kind, data, opts) {
   opts = opts || {};
   let blob;
-  try { blob = await renderShareCard(kind, data); }
+  const theme = cardTheme();
+  try { blob = await renderShareCard(kind, data, theme); }
   catch (e) {
     if (opts.link) return opts.link();
     noteError("card", e, kind);
@@ -8175,7 +8231,8 @@ async function openShareCard(kind, data, opts) {
   }
   closeShareCard();
   const file = new File([blob], "sift-" + kind + ".png", { type: "image/png" });
-  _card = { file, url: URL.createObjectURL(blob), link: opts.link || null };
+  _card = { file, url: URL.createObjectURL(blob), link: opts.link || null, kind, data, theme };
+  paintCardThemes();
   let canFiles = false;
   try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (_) {}
   const native = isNativeIOS();
@@ -8193,6 +8250,37 @@ function closeShareCard() {
   document.getElementById("cardSheet").style.display = "none";
   if (_card) { try { URL.revokeObjectURL(_card.url); } catch (_) {} _card = null; }
   document.getElementById("cardImg").removeAttribute("src");
+}
+// The colour dots under the picture. Shown once Pro is on sale; a dot that needs Pro
+// opens the Pro sheet instead of changing anything.
+function paintCardThemes() {
+  const box = document.getElementById("cardThemes");
+  box.style.display = Pro.shown("looks") && _card ? "flex" : "none";
+  box.innerHTML = "";
+  if (!_card) return;
+  CARD_THEMES.forEach(([id, name, a, b]) => {
+    const btn = document.createElement("button");
+    btn.style.background = "linear-gradient(140deg, " + a + ", " + b + ")";
+    btn.className = id === _card.theme ? "on" : "";
+    btn.setAttribute("aria-label", name); btn.setAttribute("aria-pressed", String(id === _card.theme));
+    btn.onclick = () => setCardTheme(id);
+    box.appendChild(btn);
+  });
+}
+async function setCardTheme(id) {
+  if (!_card || id === _card.theme) return;
+  if (id !== "classic" && !Pro.need("looks")) return;
+  const card = _card;
+  let blob;
+  try { blob = await renderShareCard(card.kind, card.data, id); }
+  catch (e) { noteError("card", e, card.kind); return; }
+  if (_card !== card) return;   // the sheet was closed, or another picture opened, while this one was drawn
+  try { URL.revokeObjectURL(card.url); } catch (_) {}
+  card.file = new File([blob], "sift-" + card.kind + ".png", { type: "image/png" });
+  card.url = URL.createObjectURL(blob); card.theme = id;
+  document.getElementById("cardImg").src = card.url;
+  try { localStorage.setItem(CARD_THEME_KEY, id); } catch (_) {}
+  paintCardThemes();
 }
 document.getElementById("cardShare").onclick = async () => {
   if (!_card) return;
@@ -8252,6 +8340,7 @@ function bumpBox(kind, n) {
   const b = ensureBox();
   b.seen = Math.max(0, b.seen + n);
   if (kind === "heard") b.heard = Math.max(0, b.heard + n);
+  Recap.bump(kind, n);   // the same count by month, for Shef's menu
 }
 function togoBoxData() {
   const b = ensureBox();
@@ -8271,12 +8360,13 @@ function togoBoxData() {
            newPct: b.seen >= 5 ? Math.round((b.seen - b.heard) / b.seen * 100) : null, rows };
 }
 function cardBodyTogo(ctx, d, y) {
-  cardKicker(ctx, "MY " + d.year + " TO-GO BOX", y + 30);
+  cardKicker(ctx, d.kicker || "MY " + d.year + " TO-GO BOX", y + 30);
   y += 30 + 44 + 124;
   ctx.fillStyle = "#fff"; cardFont(ctx, 700, 124);
   ctx.fillText(d.kept + (d.kept === 1 ? " song kept" : " songs kept"), CARD_W / 2, y);
   y += 84; ctx.fillStyle = "rgba(255,255,255,.82)"; cardFont(ctx, 500, 42);
-  ctx.fillText(d.seen + " heard" + (d.newPct != null ? " · " + d.newPct + "% new to me" : ""), CARD_W / 2, y);
+  // (A month from before Sift counted by month has no "heard" figure: the line is left out.)
+  if (d.seen != null) ctx.fillText(d.seen + " heard" + (d.newPct != null ? " · " + d.newPct + "% new to me" : ""), CARD_W / 2, y);
   // The order ticket: label on the left, what went in the box on the right.
   const L = 120, R = CARD_W - 120;
   const rule = () => { ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(L, y, R - L, 2); };
@@ -8308,6 +8398,8 @@ function cardTogoBox(ctx, x, y, s) {
 }
 CARD_BODIES.togo = cardBodyTogo;
 CARD_TITLES.togo = "Your to-go box";
+CARD_BODIES.menu = cardBodyTogo;     // the same order ticket, for any stretch of time
+CARD_TITLES.menu = "Share this menu";
 
 function openTogoBox() {
   const d = togoBoxData();
@@ -8331,6 +8423,132 @@ function updateTogoBanner() {
 }
 document.getElementById("btnTogo").onclick = openTogoBox;
 document.getElementById("togoBanner").onclick = openTogoBox;
+
+/* ---------- Shef's menu (Sift Pro) ----------
+   The to-go box is one card, once a year, and stays free. This is the same idea for any
+   stretch of time: a month, a year, or everything, with the numbers behind it on a
+   sheet and a card to share.
+
+   What it can and can't know:
+   - a find is dated by `at`, which save() has stamped since December 2026. Finds kept
+     before that have no date: they appear under "All time" and, like the to-go box,
+     under the year the stamp arrived, but in no month.
+   - songs heard are counted by month in state.months from the day this shipped. A
+     month before that shows what was kept and leaves "heard" out, instead of guessing. */
+const Recap = (() => {
+  const $ = id => document.getElementById(id);
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const mKey = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const KEEP_MONTHS = 36;
+  let cur = null;   // the period on show: { kind: "month"|"year"|"all", key, label, kicker }
+
+  function bump(kind, n) {
+    const all = state.months = state.months || {}, k = mKey(new Date());
+    const m = all[k] = all[k] || { seen: 0, heard: 0 };
+    m.seen = Math.max(0, m.seen + n);
+    if (kind === "heard") m.heard = Math.max(0, m.heard + n);
+    const keys = Object.keys(all).sort();
+    while (keys.length > KEEP_MONTHS) delete all[keys.shift()];
+  }
+  // Newest first: every month with something in it (this month always), then the
+  // years, then everything.
+  function periods() {
+    const now = new Date(), months = new Set([mKey(now)]), years = new Set([now.getFullYear()]);
+    state.liked.forEach(t => { if (t.at) { const d = new Date(t.at); months.add(mKey(d)); years.add(d.getFullYear()); } });
+    Object.keys(state.months || {}).forEach(k => { if ((state.months[k].seen || 0) > 0) months.add(k); });
+    const out = [...months].sort().reverse().slice(0, 12).map(k => {
+      const y = +k.slice(0, 4), m = +k.slice(5) - 1;
+      return { kind: "month", key: k, label: MONTHS[m].slice(0, 3) + (y === now.getFullYear() ? "" : " " + String(y).slice(2)), name: MONTHS[m] + (y === now.getFullYear() ? "" : " " + y), kicker: "MY " + MONTHS[m].toUpperCase() + " MENU" };
+    });
+    [...years].sort().reverse().forEach(y => out.push({ kind: "year", key: String(y), label: String(y), name: String(y), kicker: "MY " + y + " MENU" }));
+    out.push({ kind: "all", key: "all", label: "All time", name: "all time", kicker: "MY SIFT MENU" });
+    return out;
+  }
+  function data(p) {
+    const thisYear = new Date().getFullYear();
+    const finds = state.liked.filter(t =>
+      p.kind === "all" ? true
+      : p.kind === "year" ? (t.at ? new Date(t.at).getFullYear() === +p.key : +p.key === (state.box && state.box.year || thisYear))   // undated: the to-go box's rule
+      : !!t.at && mKey(new Date(t.at)) === p.key);
+    const tally = list => { const c = new Map(); list.forEach(k => c.set(k, (c.get(k) || 0) + 1)); return [...c.entries()].sort((x, z) => z[1] - x[1]); };
+    const genres = tally(finds.map(t => t.genre).filter(Boolean));
+    const artists = tally(finds.map(t => t.artist).filter(Boolean));
+    const decades = tally(finds.filter(t => t.year > 1900).map(t => decadeOf(t.year))).sort((x, z) => x[0] - z[0]);
+    const deep = finds.filter(t => t.rank > 0).sort((x, z) => x.rank - z.rank)[0] || null;
+    const days = tally(finds.filter(t => t.at).map(t => new Date(t.at).toDateString()));
+    const tallyOf = p.kind === "month" ? (state.months || {})[p.key]
+      : p.kind === "year" ? (state.box && state.box.year === +p.key ? state.box : null)
+      : { seen: state.seenCount || 0, heard: state.heardCount || 0 };
+    const seen = tallyOf && tallyOf.seen > 0 ? tallyOf.seen : null;
+    const topDecade = decades.slice().sort((x, z) => z[1] - x[1])[0];
+    const rows = [];
+    if (genres.length) rows.push(["TOP GENRE", genres[0][0]]);
+    if (artists.length && artists[0][1] > 1) rows.push(["MOST KEPT", artists[0][0]]);
+    if (deep) rows.push(["DEEPEST CUT", deep.title + " · " + deep.artist]);
+    if (topDecade) rows.push(["TOP DECADE", topDecade[0] === 1960 ? "60s & before" : topDecade[0] + "s"]);
+    return { period: p, kicker: p.kicker, year: +String(p.key).slice(0, 4) || thisYear, kept: finds.length, seen,
+      newPct: seen >= 5 ? Math.round((seen - Math.min(seen, tallyOf.heard || 0)) / seen * 100) : null,
+      genres: genres.slice(0, 5), artists: artists.filter(a => a[1] > 1).slice(0, 5), nArtists: artists.length, decades, deep,
+      bestDay: days.length && days[0][1] > 1 ? days[0] : null,
+      undated: p.kind === "month" ? 0 : finds.filter(t => !t.at).length, rows };
+  }
+  const bars = list => { const top = Math.max(1, ...list.map(x => x[1])); return list.map(([name, n]) =>
+    '<div class="recap-bar"><span>' + esc(String(name)) + '</span><em><i style="width:' + Math.round(n / top * 100) + '%"></i></em><b>' + n + '</b></div>').join(""); };
+  function paint() {
+    const ps = periods();
+    if (!cur || !ps.some(p => p.key === cur.key)) cur = ps[0];
+    cur = ps.find(p => p.key === cur.key);
+    const tabs = $("recapTabs");
+    tabs.innerHTML = "";
+    ps.forEach(p => {
+      const b = document.createElement("button");
+      b.textContent = p.label; b.className = p.key === cur.key ? "on" : "";
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(p.key === cur.key));
+      b.onclick = () => { cur = p; paint(); };
+      tabs.appendChild(b);
+    });
+    const d = data(cur);
+    let h = "";
+    if (!d.kept) {
+      h = '<div class="recap-none">Nothing kept in ' + esc(cur.name) + (d.seen ? ", out of " + d.seen + " songs heard" : "") + ".<br>Shef's still looking for the one.</div>";
+    } else {
+      h += '<div class="recap-big">' + d.kept + ' <small>' + (d.kept === 1 ? "song kept" : "songs kept") + '</small></div>';
+      if (d.seen != null) h += '<p class="recap-sub">' + d.seen + " heard" + (d.newPct != null ? " · " + d.newPct + "% new to you" : "") + " · 1 kept in every " + Math.max(1, Math.round(d.seen / d.kept)) + "</p>";
+      if (d.genres.length) h += '<div class="recap-sec">Top genres</div>' + bars(d.genres);
+      if (d.artists.length) h += '<div class="recap-sec">Most kept</div>' + bars(d.artists);
+      if (d.decades.length > 1) h += '<div class="recap-sec">Decades</div>' + bars(d.decades.map(([dec, n]) => [dec === 1960 ? "60s & before" : dec + "s", n]));
+      h += '<div class="recap-sec">On the ticket</div>';
+      if (d.deep) h += '<div class="recap-row"><span>Deepest cut</span><b>' + esc(d.deep.title + " · " + d.deep.artist) + '</b></div>';
+      if (d.bestDay) h += '<div class="recap-row"><span>Biggest day</span><b>' + esc(new Date(d.bestDay[0]).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })) + " · " + d.bestDay[1] + ' kept</b></div>';
+      h += '<div class="recap-row"><span>Different artists</span><b>' + d.nArtists + '</b></div>';
+      if (d.undated) h += '<p class="recap-sub" style="margin-top:10px;">' + d.undated + (d.undated === 1 ? " of these was" : " of these were") + " kept before Sift started dating finds, so " + (d.undated === 1 ? "it shows" : "they show") + " in no single month.</p>";
+    }
+    $("recapBody").innerHTML = h;
+    $("recapShare").style.display = d.kept ? "" : "none";
+    $("recapShare").onclick = () => openShareCard("menu", d, { alt: "My Sift menu for " + cur.name + ": " + d.kept + " songs kept." +
+      d.rows.map(r => " " + r[0].charAt(0) + r[0].slice(1).toLowerCase() + ": " + r[1] + ".").join("") });
+  }
+  function open() {
+    if (!Pro.need("recap")) return;
+    cur = null;
+    paint();
+    $("recapSheet").style.display = "flex";
+  }
+  function close() { $("recapSheet").style.display = "none"; }
+  function paintRow() {
+    $("btnRecap").style.display = Pro.shown("recap") ? "" : "none";
+    $("recapPill").innerHTML = Pro.pill();
+  }
+  function boot() {
+    $("btnRecap").onclick = open;
+    $("recapX").onclick = close;
+    $("recapSheet").onclick = e => { if (e.target.id === "recapSheet") close(); };
+    attachSheetDrag("recapSheet", close);
+    document.addEventListener("sift:pro", paintRow);
+    paintRow();
+  }
+  return { bump, periods, data, open, close, boot };
+})();
 
 /* ---------- Asking for a rating ----------
    The sheet is Apple's own (SiftSocial.swift, requestReview): Guideline 5.6.1 disallows
@@ -11300,6 +11518,7 @@ function noteFriends(profs, mine) {
     Pro.boot();
     paintSongDoors();
     Lib.boot();
+    Recap.boot();
     cbLoad();
     cbBootRepair();
     bumpUsage("opens");
