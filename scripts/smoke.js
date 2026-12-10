@@ -555,6 +555,21 @@ async function landing(userAgent, url, touch) {
     return out.join("|"); })()`);
   check("radar watches followed and most-kept artists, and does nothing without Pro", st === "Zed:999,A:3,D:2,B:1|none|0||PRO|0", st);
 
+  // A blend takes artists from both sides in turn, counts anyone on both lists double,
+  // and is not offered for a friend who has shown nothing to blend with.
+  st = await t.ev(`(() => {
+    const keep = { l: state.liked, a: state.artists };
+    try {
+      state.artists = {};
+      state.liked = ["Mine One", "Mine One", "Shared Act", "Mine Two"].map((a, i) => ({ id: 6100 + i, title: "K" + i, artist: a }));
+      const p = { id: "f", username: "dana", top_artists: ["Shared Act", "Theirs One"], recent_finds: [{ title: "x", artist: "Theirs Two & Guest" }, { title: "y", artist: "Theirs Two" }] };
+      const pl = Blend.plan(p);
+      const det = friendDetail(p, myTaste(), false), none = friendDetail({ id: "g", username: "new", top_artists: [], recent_finds: [] }, myTaste(), false);
+      return JSON.stringify([pl.artists.map(a => a.name + ":" + a.w + ":" + (a.blend || "me")), pl.both, !!det.querySelector(".fdet-blend"), !!none.querySelector(".fdet-blend"), Pro.can("blend")]);
+    } finally { state.liked = keep.l; state.artists = keep.a; } })()`);
+  check("blend plan: both sides in turn, shared artists double, free, and only when there is something to blend",
+    st === '[["Mine One:2:me","Shared Act:3:You and @dana both","Theirs One:2.2:@dana","Mine Two:2:me","Theirs Two:2.2:@dana"],1,true,false,true]', st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();

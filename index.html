@@ -4549,6 +4549,7 @@ async function refill() {
         if (!reason) {
           if (S.genreName && S.origin === "seed") reason = "Exploring " + S.genreName;
           else if (S.origin === "loved") reason = "Because you love " + S.name;
+          else if (S.origin === "seed" && S.blend) reason = (T === S) ? S.blend + " keeps " + S.name : "Near " + S.name + ", from " + S.blend + "’s side";
           else if (S.origin === "seed") reason = (T === S) ? "More from " + S.name : "Fans of " + S.name + " also like this";   // the seed's OWN songs aren't "fans also like"
           else reason = "Related to " + S.name;
         }
@@ -5552,7 +5553,7 @@ async function cookFromSongs(songs, o) {
     if (o.say) o.say("Listening to “" + sg.title + "”…", i, songs.length);
     try {
       let artistId = null;
-      Owned.give(sg.title, sg.artist);   // they have this one: it must never be dealt back to them
+      if (o.own !== false) Owned.give(sg.title, sg.artist);   // they have this one: it must never be dealt back to them
       const a = await searchArtist(sg.artist);
       if (a) {
         ensureArtist(a.id, a.name, 2.0, { origin: "seed", nbFan: a.nb_fan }); artistId = a.id;
@@ -7018,6 +7019,134 @@ const Pro = (() => {
   return api;
 })();
 
+/* ---------- A recipe cooked from a list of artists ----------
+   Shared by everything that makes a taste without the picking screen: a library read
+   and a blend with a friend. The mix that is playing is saved first (a switch must
+   never lose a taste), then the deck is rebuilt the way Start builds one. */
+// A new recipe needs a free page in the Cookbook, and one more if the mix that is
+// playing has never been saved.
+function roomForRecipe() {
+  const need = 1 + ((!cookbook.active && !tasteIsEmpty()) ? 1 : 0);
+  const free = cbMax() - cookbook.recipes.length;
+  return free >= need ? { ok: true } : { ok: false, why: "Your cookbook is full, so this can only be stirred into your current mix. Delete a recipe to make it one of its own." };
+}
+function cbUniqueName(label) {
+  const name = String(label || "New recipe").slice(0, 30);
+  let n = name, i = 2;
+  while (cookbook.recipes.some(x => x.name === n)) n = name.slice(0, 27) + " " + i++;
+  return n;
+}
+// artists: [{ id, name, w, fans, blend }]. A seed only gets a turn while its name is
+// among the picks (pickSource), so each one is added there too.
+function seedArtistsIn(artists) {
+  state.seedLabels = state.seedLabels || [];
+  artists.forEach(a => {
+    const A = ensureArtist(a.id, a.name, a.w || 2, { origin: "seed", nbFan: a.fans });
+    if (A && a.blend) A.blend = a.blend;   // whose taste this seed came from, for the card's reason line
+    if (!state.seedLabels.includes(a.name)) state.seedLabels.push(a.name);
+  });
+}
+// o: { name, status, finding, artists, songs: [{ title, artist }], why, own }
+async function cookFreshRecipe(o) {
+  if (!o.artists.length) throw new Error("nothing to cook from");
+  if (!roomForRecipe().ok) throw new Error("cookbook full");
+  if (!tasteIsEmpty()) { if (!cookbook.active) { if (!cbAddFromLive()) throw new Error("cookbook full"); } else cbSyncActive(); }
+  cbPendingNew = false; cookbook.pendingReturn = null;
+  if (radioOn) radioStop();
+  audio.pause(); findsPlayingId = null;
+  document.getElementById("obBack").style.display = "none";
+  document.getElementById("tabbar").style.display = "flex";
+  deck.innerHTML = DECK_COOKING_HTML;
+  showScreen("discover");
+  setDeckStatus(o.status || "Shef's cooking…");
+  while (state.refilling) await new Promise(res => setTimeout(res, 150));   // a refill from the old taste: let it land, then drop it
+  applyTaste(null);
+  cookbook.active = null;
+  state.queue = []; state.current = null;
+  seedArtistsIn(o.artists);
+  applyAdventureUI(); applyFreshUI();
+  setDeckStatus("Learning what that sounds like…");
+  await warmProfile();
+  setDeckStatus(o.finding || "Finding songs you haven't heard…");
+  if (o.songs && o.songs.length) await cookFromSongs(o.songs, { per: 2, quiet: true, why: o.why, own: o.own });
+  await refill();
+  if (state.queue.length < 6) await refill();
+  orderQueue();
+  save();
+  const made = cbAddFromLive(cbUniqueName(o.name));
+  if (made) toast("New recipe in Shef's Cookbook: " + made.name);
+  next();
+  return made;
+}
+
+/* ---------- Blend with a friend (free) ----------
+   One recipe out of two tastes. What Sift knows about a friend is what they chose to
+   show friends: their top artists, their top genres and the finds they shared. Their
+   side of the blend is those artists; yours is the artists you have kept the most and
+   the ones you started from. Anyone on both lists counts double. The recipe is yours
+   alone: nothing is written to the friend's account, and they are not told. */
+const Blend = (() => {
+  const SIDE = 6;   // artists from each side
+  let busy = false;
+  const rank = names => { const c = new Map(); names.forEach(n => { const k = nameKey(n); if (k) c.set(k, { name: n, n: ((c.get(k) || {}).n || 0) + 1 }); }); return [...c.values()].sort((a, b) => b.n - a.n).map(x => x.name); };
+  // Their side: the artists they named as their top ones, then whoever recurs in the finds they shared.
+  function theirs(p) {
+    const fromFinds = rank((p.recent_finds || []).map(t => primaryArtist(t && t.artist || "")));
+    return rank((p.top_artists || []).map(String).concat((p.top_artists || []).map(String), fromFinds)).slice(0, SIDE);
+  }
+  // Your side: most-kept first, then what the running mix was started from.
+  function mine() {
+    const kept = rank(state.liked.map(t => primaryArtist(t.artist)));
+    const seeds = Object.values(state.artists || {}).filter(a => a.origin === "seed" && !a.genreName || a.origin === "loved").sort((a, b) => b.score - a.score).map(a => a.name);
+    return rank(kept.slice(0, SIDE).concat(kept.slice(0, SIDE), seeds)).slice(0, SIDE);
+  }
+  function plan(p) {
+    const T = theirs(p), M = mine(), tag = "@" + p.username;
+    const both = new Set(T.map(nameKey).filter(k => M.some(m => nameKey(m) === k)));
+    const out = [];
+    // Interleaved, so the strict rotation between seeds starts you-them-you-them.
+    for (let i = 0; i < Math.max(T.length, M.length); i++) {
+      if (M[i] && !both.has(nameKey(M[i]))) out.push({ name: M[i], w: 2.0 });
+      if (T[i]) out.push(both.has(nameKey(T[i])) ? { name: T[i], w: 3.0, blend: "You and " + tag + " both" } : { name: T[i], w: 2.2, blend: tag });
+    }
+    return { artists: out, theirs: T.length, mine: M.length, both: both.size };
+  }
+  const can = p => theirs(p).length > 0;
+  async function start(p, btn) {
+    if (busy || !Pro.need("blend")) return null;
+    if (startPending) { toast("Let the first deck finish cooking first."); return null; }
+    const pl = plan(p);
+    if (!pl.theirs) { toast("@" + p.username + " hasn't kept enough songs for a blend yet."); return null; }
+    if (!roomForRecipe().ok) { toast("Your cookbook is full. Delete a recipe to make room for a blend."); return null; }
+    busy = true;
+    const label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Blending…"; }
+    let made = null;
+    try {
+      // Names to the engine's ids. Exact matches only (searchArtist's rule), so a
+      // friend's artist is never swapped for a stranger with a similar name.
+      const artists = [];
+      for (const a of pl.artists) {
+        let hit = null;
+        try { hit = await searchArtist(a.name); } catch (_) {}
+        if (hit && !artists.some(x => x.id === hit.id)) artists.push({ id: hit.id, name: hit.name, fans: hit.nb_fan, w: a.w, blend: a.blend });
+      }
+      if (!artists.some(a => a.blend)) { toast("Shef couldn't place @" + p.username + "'s artists. Try again later."); }
+      else {
+        const songs = (p.recent_finds || []).filter(t => t && t.title && t.artist).slice(0, 3).map(t => ({ title: t.title, artist: primaryArtist(t.artist) }));
+        made = await cookFreshRecipe({ name: "You × @" + p.username, status: "Shef's blending you and @" + p.username + "…",
+          artists, songs, own: false, why: t => "Because @" + p.username + " kept “" + t + "”" });
+      }
+    } catch (e) {
+      noteError("blend", "Couldn't blend: " + String((e && e.message) || e), "blend");
+    }
+    busy = false;
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+    return made;
+  }
+  return { start, plan, can };
+})();
+
 /* ---------- Shef reads your library ----------
    The long way round to a taste: read the songs someone already has, work out which
    artists they have the most of, and cook from that. Three stages, each with its own
@@ -7229,13 +7358,7 @@ const Lib = (() => {
       $("libDoneNote").textContent = (r.partial ? "Apple stopped answering part of the way through, so this is not the whole list. " : "") + (room.ok ? "" : room.why);
     }
   }
-  // A new recipe needs a free page in the Cookbook, and one more if the mix that is
-  // playing has never been saved (it is saved first: a switch must never lose a taste).
-  function roomFor() {
-    const need = 1 + ((!cookbook.active && !tasteIsEmpty()) ? 1 : 0);
-    const free = cbMax() - cookbook.recipes.length;
-    return free >= need ? { ok: true } : { ok: false, why: "Your cookbook is full, so this can only be stirred into your current mix. Delete a recipe to make it one of its own." };
-  }
+  const roomFor = roomForRecipe;
   function paintDoors() {
     const on = Pro.shown("importLib");
     $("tuneLib").style.display = on ? "" : "none";
@@ -7307,62 +7430,25 @@ const Lib = (() => {
   }
 
   /* ----- stage 3: cook ----- */
-  const seedAll = r => {
-    state.seedLabels = state.seedLabels || [];
-    r.artists.forEach(a => {
-      ensureArtist(a.id, a.name, a.w, { origin: "seed", nbFan: a.fans });
-      // A seed only gets a turn while its name is among the picks (pickSource).
-      if (!state.seedLabels.includes(a.name)) state.seedLabels.push(a.name);
-    });
-  };
+  const seedAll = r => seedArtistsIn(r.artists);
   const why = t => "Because you have “" + t + "”";
   let cooking = false;
-  // A recipe of its own: the mix that is playing is saved first, then the deck is
-  // rebuilt from the library the same way Start builds one from picks.
+  // A recipe of its own, cooked the way Start cooks one (cookFreshRecipe).
   async function cookNew() {
     const r = job && job.res;
     if (!r || cooking || !r.artists.length || !roomFor().ok) return;
     cooking = true;
     Owned.setOn($("libSkip").checked);
+    close();
     try {
-      if (!tasteIsEmpty()) { if (!cookbook.active) { if (!cbAddFromLive()) throw new Error("cookbook full"); } else cbSyncActive(); }
-      cbPendingNew = false; cookbook.pendingReturn = null;
-      if (radioOn) radioStop();
-      audio.pause(); findsPlayingId = null;
-      close();
-      $("obBack").style.display = "none";
-      $("tabbar").style.display = "flex";
-      deck.innerHTML = DECK_COOKING_HTML;
-      showScreen("discover");
-      setDeckStatus("Shef's cooking from " + (r.whole ? "your library" : r.label) + "…");
-      while (state.refilling) await new Promise(res => setTimeout(res, 150));   // a refill from the old taste: let it land, then drop it
-      applyTaste(null);
-      cookbook.active = null;
-      state.queue = []; state.current = null;
-      seedAll(r);
-      applyAdventureUI(); applyFreshUI();
-      setDeckStatus("Learning what that sounds like…");
-      await warmProfile();
-      setDeckStatus("Finding songs you don't have…");
-      if (r.recent.length) await cookFromSongs(r.recent, { per: 2, quiet: true, why });
-      await refill();
-      if (state.queue.length < 6) await refill();
-      orderQueue();
-      save();
-      const made = cbAddFromLive(recipeName(r.label));
-      if (made) toast("New recipe in Shef's Cookbook: " + made.name);
+      await cookFreshRecipe({ name: r.label, status: "Shef's cooking from " + (r.whole ? "your library" : r.label) + "…",
+        artists: r.artists, songs: r.recent, why, finding: "Finding songs you don't have…" });
       job = null;
-      next();
     } catch (e) {
       noteError("library", "Couldn't cook from your library: " + String((e && e.message) || e), "library cook");
     }
     cooking = false;
     paintDoors();
-  }
-  function recipeName(label) {
-    let name = String(label || "My library").slice(0, 30), n = name, i = 2;
-    while (cookbook.recipes.some(x => x.name === n)) n = name.slice(0, 27) + " " + i++;
-    return n;
   }
   // Into the mix that is playing: the artists join as seeds, and the neighbours of the
   // newest additions are dealt next.
@@ -9437,9 +9523,12 @@ function friendDetail(p, mine, withActions) {
       : ((p.recent_finds || []).length
         ? '<div class="fdet-note">You’ve already heard everything they shared ✓</div>'
         : '<div class="fdet-note">Their recent Finds will show up here once they share some.</div>'));
+  if (Pro.shown("blend") && Blend.can(p)) det.innerHTML += '<button class="btn-mini ghost fdet-blend" style="margin-top:8px;">🥣 Blend our tastes into a recipe</button>';
   if (withActions) det.innerHTML += '<div class="fdet-actions"><button class="btn-mini ghost fdet-rm">Remove friend</button><button class="btn-mini ghost fdet-block">Block</button><button class="btn-mini ghost fdet-report">Report</button></div>';
   const sw = det.querySelector(".fdet-swipe");
   if (sw) sw.onclick = (e) => { e.stopPropagation(); startTasteSwipe(p, fresh); };
+  const bl = det.querySelector(".fdet-blend");
+  if (bl) bl.onclick = (e) => { e.stopPropagation(); Blend.start(p, bl); };
   if (withActions) {
     det.querySelector(".fdet-rm").onclick = (e) => { e.stopPropagation(); removeFriend(p.id); toast("Removed @" + p.username); };
     det.querySelector(".fdet-block").onclick = (e) => { e.stopPropagation(); blockUser(p.id, p.username); };
