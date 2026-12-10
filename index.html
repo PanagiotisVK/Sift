@@ -6826,7 +6826,9 @@ document.getElementById("genreSheet").onclick = (e) => { if (e.target.id === "ge
             to show the price, the period, that it renews, and a way to restore.
 
    What does NOT exist yet, and why LIVE is false: the native StoreKit plugin
-   ("SiftStore", added on the Mac) and a server record of who has paid. On a
+   ("SiftStore": an uncompiled draft with the steps to switch it on is in
+   ios/drafts/SiftStore.swift, to be added on the Mac) and a server record of who has
+   paid, which the device's own check with Apple stands in for until there is one. On a
    developer's own machine (localhost) Pro.lab() turns Pro on with a pretend till so
    every screen can be seen and tested; it does not exist anywhere else. */
 const Pro = (() => {
@@ -6978,7 +6980,8 @@ const Pro = (() => {
     try {
       const r = await st.purchase({ id: pick });
       if (r && r.active) { setEnt(r); busy = false; close(); toast("Welcome to Sift Pro"); return; }
-      if (!(r && r.cancelled)) toast("That didn't go through. Nothing was charged.");
+      if (r && r.pending) toast("Waiting for approval. Sift Pro turns on as soon as it's approved.");   // Ask to Buy
+      else if (!(r && r.cancelled)) toast("That didn't go through. Nothing was charged.");
     } catch (e) {
       noteError("pro", "The purchase couldn't be finished: " + String((e && e.message) || e), "buy");
     }
