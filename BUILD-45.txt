@@ -1,3 +1,12 @@
+DONE ON THE MAC, 9 Dec 2026, 10:40 PM (Claude):
+  Step 1: mac.sh ran clean on main; all four checks hold (main, has-1.1.5, What's New 1,
+          proRestore 0). Smoke: 69 checks, ALL PASS.
+  Step 2: version 1.1.5, build 45 (four lines); iPhone only (TARGETED_DEVICE_FAMILY 1);
+          Sign in with Apple + Push still in App.entitlements. Archived and uploaded to
+          App Store Connect: "Upload succeeded". feature/sift-pro not touched.
+  Left: step 3 (Peter: SQL script), step 4 (Peter: TestFlight checks), step 5 (after
+          1.1.4 clears review; 1.1.4 (44) WAITING_FOR_REVIEW since 9 Dec ~10:40 AM).
+
 BUILD 45 = Sift 1.1.5. Written 9 Dec 2026 on the Windows PC, for the Mac.
 ======================================================================
 
