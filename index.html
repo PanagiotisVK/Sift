@@ -970,6 +970,10 @@
   .pass-empty { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 4px 0 12px; }
   .pass-link { width: 100%; margin-top: 4px; }
   /* Shef's Cookbook — saved tastes ("recipes") at the top of the Tune sheet */
+  /* ---- Fine tuning (Sift Pro): decade chips ---- */
+  .tune-dec { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tune-dec button { background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text); font: inherit; font-weight: 600; font-size: 12.5px; padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+  .tune-dec button.on { background: var(--accent); color: #0b0b0d; border-color: transparent; }
   /* ---- Reading an Apple Music library (free: guideline 4.5.2) ---- */
   .lib-hero { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
   .lib-hero .lib-shef { width: 76px; height: 84px; flex: 0 0 auto; }
@@ -2286,6 +2290,20 @@
         <span class="tf-txt"><b>Fresh Finds</b><small>champion smaller artists</small></span>
         <span class="tf-state" id="tuneFreshState">Off</span>
       </button>
+      <div id="tuneFine" style="display:none;">
+        <div class="tune-label">Fine tuning<span id="tuneFinePill"></span></div>
+        <div class="tune-dec" id="tuneDec" role="group" aria-label="Decades"></div>
+        <button class="tune-fresh" id="tuneDeep">
+          <span class="tf-star">⛏️</span>
+          <span class="tf-txt"><b>Deep cuts only</b><small>past every artist's best-known songs</small></span>
+          <span class="tf-state" id="tuneDeepState">Off</span>
+        </button>
+        <button class="tune-fresh" id="tuneClean">
+          <span class="tf-star">🧼</span>
+          <span class="tf-txt"><b>Clean only</b><small>nothing marked explicit</small></span>
+          <span class="tf-state" id="tuneCleanState">Off</span>
+        </button>
+      </div>
       <div class="tune-label" id="hapticLabel">Swipe feedback</div>
       <div class="tune-seg" id="hapticSeg">
         <button data-hap="0">Off</button><button data-hap="1">Light</button><button data-hap="2">Full</button>
@@ -2784,6 +2802,7 @@ const state = {
   seedSongs: [],
   tagProfile: null,     // tag -> weight: what this deck is ABOUT (see "Deck coherence profile")
   eraProfile: null,     // decade -> weight: which eras your loves cluster in
+  tune: null,           // fine tuning (Sift Pro): { dec: [1980, ...], deep, clean }
   haptics: 2,           // 2 = Full, 1 = Light (verdicts only), 0 = Off
 };
 
@@ -3595,6 +3614,7 @@ const AppleLBProvider = {
       id: r.trackId, title: r.trackName, preview: r.previewUrl, link: r.trackViewUrl,
       rank: Math.max(1, Math.round(base * Math.max(0.25, 1 - i * 0.05))),
       year: r.releaseDate ? +String(r.releaseDate).slice(0, 4) || 0 : 0,
+      explicit: r.trackExplicitness === "explicit",
       artist: { id: artistId != null ? artistId : "ap-" + r.artistId, name: r.artistName },
       album: { id: r.collectionId, cover_big: art.replace("100x100bb", "600x600bb"), cover_medium: art },
     };
@@ -4120,7 +4140,9 @@ function ensureArtist(id, name, score, meta) {
 /* ---------- Track normalization ---------- */
 function normalize(t, reason) {
   const cover = t.album && (t.album.cover_big || t.album.cover_medium || t.album.cover);
-  return { id: t.id, title: t.title, artist: t.artist.name, artistId: t.artist.id, cover, preview: t.preview, link: t.link, rank: t.rank || 0, year: t.year || 0, albumId: t.album && t.album.id, reason };
+  const nt = { id: t.id, title: t.title, artist: t.artist.name, artistId: t.artist.id, cover, preview: t.preview, link: t.link, rank: t.rank || 0, year: t.year || 0, albumId: t.album && t.album.id, reason };
+  if (t.explicit) nt.explicit = true;
+  return nt;
 }
 function queueTracks(list, reason, srcFan) {
   let n = 0;
@@ -4133,6 +4155,7 @@ function queueTracks(list, reason, srcFan) {
     if (state.knownKeys.has(key)) continue;
     if (state.disliked.has(t.artist.name)) continue;
     if (Owned.has(t.title, t.artist.name)) continue;   // already theirs: Sift deals what they don't have
+    if (!Tune.pass(t)) continue;                       // before it is marked seen: it can be dealt once the filter changes
     state.knownIds.add(t.id); state.knownKeys.add(key);
     const nt = normalize(t, reason);
     if (srcFan != null) nt.nbFan = srcFan; // fan-count of the artist this came from (for Fresh Finds)
@@ -4260,6 +4283,63 @@ async function fetchRelatedInto(a) {
 // From an artist's ranked track list (biggest hits first), reach PAST the hits into
 // album cuts — the songs you're less likely to already know. How deep depends on your
 // adventure dial + learned familiarity (how often you've hit "heard it").
+/* ---------- Fine tuning (Sift Pro): decades, deep cuts only, clean only ----------
+   Three switches on top of the dials. Two of them are FILTERS (decades, clean): a song
+   either gets through or it doesn't, so a pull can come back empty and the deck can run
+   dry. Everything that follows from that lives next to the filter:
+     - the pull asks for more of each catalogue, since most of it will be thrown away;
+     - an artist with nothing that fits is marked tuneMiss, not written off, and gets
+       another turn the moment the filters change;
+     - an empty deck says which filter is doing it and offers to clear it.
+   The third (deep cuts) is not a filter: it holds the depth dial at its limit.
+   Saved with the taste, so a recipe can be "80s only". Without Pro none of it applies,
+   whatever is saved. */
+const DECADES = [[1960, "60s & before"], [1970, "70s"], [1980, "80s"], [1990, "90s"], [2000, "00s"], [2010, "10s"], [2020, "20s"]];
+const decadeOf = y => y < 1970 ? 1960 : Math.floor(y / 10) * 10;
+const Tune = {
+  get t() { return state.tune || (state.tune = { dec: [], deep: false, clean: false }); },
+  on() { const t = state.tune; return !!t && Pro.can("tuner") && ((t.dec || []).length > 0 || !!t.clean); },
+  deep() { return !!state.tune && Pro.can("tuner") && !!state.tune.deep; },
+  // t: a catalogue track or a queued card; both carry year and explicit. A song with
+  // no year on record can't be shown to belong to a decade, so a decade filter drops it.
+  pass(t) {
+    if (!this.on()) return true;
+    const f = state.tune;
+    if (f.clean && t.explicit) return false;
+    if (f.dec.length && !(t.year && f.dec.includes(decadeOf(t.year)))) return false;
+    return true;
+  },
+  era() { return this.on() && state.tune.dec.length > 0; },
+  pullN() { return this.on() ? 60 : 25 },   // one request either way; more to choose from when most is filtered out
+  // With a decade picked, the artists that just produced something are the best lead:
+  // the acts people play alongside an 80s band are mostly 80s bands. Measured on a
+  // Rock + Pop deck (9 Dec 2026): walking the graph blind took 41 empty pulls and 67 s
+  // to find 16 songs from the 80s.
+  lead() {
+    const hits = Object.values(state.artists).filter(a => a.tuneHit && !a.exhausted && !state.disliked.has(a.name));
+    return hits.length ? hits[Math.floor(Math.random() * hits.length)] : null;
+  },
+  // Apple dates a track by the EDITION it is on, so a 1969 single on a 1984 best-of
+  // reads as 1984. Within one artist's catalogue the earliest date a song appears
+  // with is the nearest thing to its real one.
+  firstYears(pool) {
+    const first = {};
+    (pool || []).forEach(t => { if (t && t.year) { const k = songCore(t.title); if (!first[k] || t.year < first[k]) first[k] = t.year; } });
+    (pool || []).forEach(t => { if (t && t.year) t.year = first[songCore(t.title)]; });
+    // Apple also dates some covers by the ORIGINAL (Ellie Goulding's "Your Song" is
+    // filed under 1970). A song a generation older than the middle of its own artist's
+    // catalogue is more likely that than a real early single, so it has no decade.
+    const ys = (pool || []).filter(t => t && t.year).map(t => t.year).sort((a, b) => a - b);
+    if (ys.length < 8) return;   // too few songs to say where the middle is
+    const mid = ys[ys.length >> 1];
+    (pool || []).forEach(t => { if (t && t.year && t.year < mid - 25) t.year = 0; });
+  },
+  label() {
+    const f = state.tune || {}, names = DECADES.filter(d => (f.dec || []).includes(d[0])).map(d => d[1]);
+    const dec = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
+    return [dec && "the " + dec, f.clean && "clean songs"].filter(Boolean).join(", ");
+  },
+};
 // How far past an artist's hits to reach, as a fraction of their catalogue. Pulled
 // out of pickArtistTracks so the Tune sheet can SHOW this number: a second copy of
 // the formula for display would drift from the real one the first time either moved,
@@ -4270,6 +4350,7 @@ function currentDepth() {
   // Familiarity nudges deeper, but its own contribution is capped first.
   let depth = DEPTH_BASE[state.adventure] + Math.min(state.familiarity || 0, 3) * 0.06;
   if (state.freshFinds) depth = Math.max(depth, 0.5);
+  if (Tune.deep()) depth = DEPTH_CAP;
   return Math.max(0, Math.min(DEPTH_CAP, depth));
 }
 // A pull is meant to be THIS artist's song. Apple's song lookup for an artist also
@@ -4283,9 +4364,10 @@ function leadsCredit(credit, name) {
   return !!want && (nameKey(credit) === want || nameKey(primaryArtist(credit)) === want);
 }
 function pickArtistTracks(pool, name) {
+  if (Tune.era()) Tune.firstYears(pool);
   // Songs they already own come out BEFORE the pick, so a pull from an artist they
   // collect lands on the cuts they don't have instead of coming back empty.
-  let list = (pool || []).filter(t => t && t.preview && t.artist && !Owned.has(t.title, t.artist.name));
+  let list = (pool || []).filter(t => t && t.preview && t.artist && !Owned.has(t.title, t.artist.name) && Tune.pass(t));
   if (name) {
     const own = list.filter(t => leadsCredit(t.artist.name, name));
     if (own.length >= 2) list = own;
@@ -4335,12 +4417,13 @@ async function refill() {
   state.refilling = true;
   try {
     let added = 0, attempts = 0;
-    while (added < 6 && attempts < 5) {
+    const tuned = Tune.on();   // most of each pull is filtered out, so it takes more of them
+    while (added < 6 && attempts < (tuned ? 8 : 5)) {
       attempts++;
       // Adventurousness dial controls how often we reach further out in the graph.
       const advExploreChance = [0.05, 0.2, 0.55][state.adventure];
       const explore = state.exploreBoost > 0 || Math.random() < advExploreChance;
-      const S = pickSource(explore);
+      const S = (tuned && Tune.era() && Math.random() < 0.7 && Tune.lead()) || pickSource(explore);
       if (!S) break;
       await fetchRelatedInto(S);
 
@@ -4398,10 +4481,12 @@ async function refill() {
       }
 
       for (const T of targets) {
-        const pool = await artistTop(T.id, 25);   // pull deep, then reach past the hits
+        const pool = await artistTop(T.id, Tune.pullN());   // pull deep, then reach past the hits
         if (!pool) continue;   // catalogue unreachable right now — leave T for a later pass
         const tracks = pickArtistTracks(pool, T.name);
         T.topPulled = true;
+        if (tuned && !tracks.length && pool.length) T.tuneMiss = true;   // nothing that fits the filters: asked again when they change
+        if (tuned && tracks.length) T.tuneHit = true;
         let reason = reasonOverride;
         if (!reason) {
           if (S.genreName && S.origin === "seed") reason = "Exploring " + S.genreName;
@@ -4712,6 +4797,7 @@ function save() {
       adventure: state.adventure,
       familiarity: state.familiarity,
       freshFinds: state.freshFinds,
+      tune: state.tune,
       following: state.following,
       shareFinds: state.shareFinds,
       activitySeen: state.activitySeen,
@@ -4768,6 +4854,7 @@ function load() {
     if (typeof d.adventure === "number") state.adventure = d.adventure;
     if (typeof d.familiarity === "number") state.familiarity = d.familiarity;
     if (typeof d.freshFinds === "boolean") state.freshFinds = d.freshFinds;
+    state.tune = d.tune || null;
     state.following = d.following || {};
     if (typeof d.shareFinds === "boolean") state.shareFinds = d.shareFinds;
     if (typeof d.activitySeen === "number") state.activitySeen = d.activitySeen;
@@ -5647,7 +5734,7 @@ async function buildFirstDeck() {
     if (!arts.length) continue;
     const a = arts[Math.floor(Math.random() * arts.length)];
     try {
-      const pool = await artistTop(a.id, 25, a.name);
+      const pool = await artistTop(a.id, Tune.pullN(), a.name);
       if (!pool) continue;   // unreachable ≠ pulled — refill will get their catalogue later
       queueTracks(pickArtistTracks(pool, a.name), "Exploring " + g, a.nbFan);
       a.topPulled = true;   // or the first refill re-pulls the exact catalogue we just took
@@ -5856,7 +5943,8 @@ function renderEmpty() {
     if (state.queue.length) { emptyRetries = 0; next(); return; }
     emptyRetries++;
     if (emptyRetries >= 2) Object.values(state.artists).forEach(a => { a.exhausted = false; });
-    if (emptyRetries >= 3) Object.values(state.artists).forEach(a => { a.topPulled = false; });
+    // (An artist with nothing that fits the filters is not asked again until they change.)
+    if (emptyRetries >= 3) Object.values(state.artists).forEach(a => { if (!a.tuneMiss) a.topPulled = false; });
     // A real button, not a tappable block. The line used to say "tap to dig now"
     // with the whole panel wired to a click and nothing on screen that looked
     // pressable — so the one person who ever reached this state had no way to know.
@@ -5867,12 +5955,23 @@ function renderEmpty() {
     // precisely what the button underneath offers to do.
     deck.innerHTML = '<div class="empty" id="deckRetry">' + scene("digScene") +
       '<div>Nothing up top — digging deeper…</div>' +
-      '<div style="opacity:.6;font-size:12.5px;margin-top:-6px">Trying again on its own in a moment.</div>' +
+      (Tune.on() ? '<div style="opacity:.85;font-size:13px;margin-top:-6px;max-width:260px;text-align:center;">Only ' + esc(Tune.label()) + ' get through right now, and ' + (emptyRetries >= 2 ? 'Shef found none of that near your picks.' : 'there is not much of that near your picks.') + '</div>'
+                 : '<div style="opacity:.6;font-size:12.5px;margin-top:-6px">Trying again on its own in a moment.</div>') +
       // The shared ghost border is 8% white, which is right beside a filled button
       // and invisible alone on a dark empty screen. Lifted just enough here to read
       // as an edge, which is the entire job this button has.
       '<button class="btn-mini ghost" id="deckDig" style="flex:0 0 auto;padding:11px 24px;border-color:rgba(255,255,255,.26);">Dig now</button></div>';
     document.getElementById("deckDig").onclick = () => renderEmpty();
+    if (Tune.on()) {
+      const b = document.createElement("button");
+      b.className = "btn-mini"; b.id = "deckUntune"; b.textContent = "Clear the filters";
+      b.style.cssText = "flex:0 0 auto;padding:11px 24px;";
+      b.onclick = () => { state.tune.dec = []; state.tune.clean = false; tuneChanged("Filters cleared"); renderEmpty(); };
+      document.getElementById("deckRetry").appendChild(b);
+    }
+    // With a filter on, two rounds is a fair look (about 50 artists). After that the
+    // honest answer is "not near your picks", and trying forever only spends requests.
+    if (Tune.on() && emptyRetries >= 2) return;
     emptyTimer = setTimeout(() => { if (document.getElementById("deckRetry") && !state.queue.length) renderEmpty(); }, 9000);
   });
 }
@@ -6427,7 +6526,9 @@ function renderDepth() {
   const base = DEPTH_BASE[state.adventure];
   const famAdd = Math.min(state.familiarity || 0, 3) * 0.06;
   const out = ["Sift skips the top <b>" + pct + "%</b> of each artist's catalogue before choosing a song."];
-  if (state.freshFinds && base + famAdd < 0.5) {
+  if (Tune.deep()) {
+    out.push("<b>⛏️ Deep cuts only</b> is holding it there.");
+  } else if (state.freshFinds && base + famAdd < 0.5) {
     out.push("<b>✦ Fresh Finds</b> is holding it at least this deep.");
   } else if (famAdd >= 0.03) {
     out.push("Your <b>Heard it</b> taps have pushed it " + Math.round(famAdd * 100) +
@@ -6436,7 +6537,7 @@ function renderDepth() {
   } else {
     out.push("Tap <b>Heard it</b> on songs you already know and this digs deeper by itself.");
   }
-  if (d >= DEPTH_CAP) out.push("It is at its limit — deeper than this stops sounding like the artist you came for.");
+  if (d >= DEPTH_CAP && !Tune.deep()) out.push("It is at its limit — deeper than this stops sounding like the artist you came for.");
   document.getElementById("depthNote").innerHTML = out.join(" ");
 }
 function applyAdventureUI() {
@@ -6470,6 +6571,77 @@ function setFresh() {
   orderQueue();
 }
 document.getElementById("tuneFresh").onclick = setFresh;
+
+/* ---------- Fine tuning controls (Sift Pro) ---------- */
+function redrawPeeks() {   // the queue's head changed under a card that is already up
+  if (!state.current || !deck.querySelector(".card:not(.ghost)")) return;
+  deck.querySelectorAll(".card.ghost").forEach(g => g.remove());
+  const ghost = peekGhost(state.queue[0]);
+  if (ghost) deck.insertBefore(ghost, deck.firstChild);
+  const back = peekGhost(state.queue[1], "g2");
+  if (back) deck.insertBefore(back, deck.firstChild);
+}
+function applyTuneUI() {
+  const box = document.getElementById("tuneFine");
+  box.style.display = Pro.shown("tuner") ? "" : "none";
+  document.getElementById("tuneFinePill").innerHTML = Pro.pill();
+  const can = Pro.can("tuner"), f = state.tune || {};
+  document.querySelectorAll("#tuneDec button").forEach(b => {
+    const on = can && (f.dec || []).includes(Number(b.dataset.dec));
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+  [["tuneDeep", "deep"], ["tuneClean", "clean"]].forEach(([id, k]) => {
+    const on = can && !!f[k];
+    document.getElementById(id).classList.toggle("on", on);
+    document.getElementById(id + "State").textContent = on ? "On" : "Off";
+  });
+  renderDepth();
+}
+// A filter moved. Whatever was judged under the old one is judged again, and cards
+// already cooked that no longer fit go back in the crate (unmarked, so they can be
+// dealt another day).
+function tuneChanged(msg) {
+  Object.values(state.artists).forEach(a => { a.exhausted = false; delete a.tuneHit; if (a.tuneMiss) { a.topPulled = false; delete a.tuneMiss; } });
+  const keep = [];
+  state.queue.forEach(c => {
+    if (Tune.pass(c)) { keep.push(c); return; }
+    state.knownIds.delete(c.id); state.knownKeys.delete((c.title + "|" + c.artist).toLowerCase());
+  });
+  const cut = state.queue.length - keep.length;
+  state.queue = keep;
+  emptyRetries = 0;
+  applyTuneUI(); save();
+  if (msg) toast(msg);
+  if (cut) redrawPeeks();
+  if (state.queue.length < 5 && !state.refilling && !startPending && !tasteIsEmpty()) refill().then(redrawPeeks);
+  else orderQueue();
+}
+(function () {
+  const box = document.getElementById("tuneDec");
+  DECADES.forEach(([d, name]) => {
+    const b = document.createElement("button");
+    b.dataset.dec = d; b.textContent = name; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      if (!Pro.need("tuner")) return;
+      const f = Tune.t, i = f.dec.indexOf(d);
+      if (i < 0) f.dec.push(d); else f.dec.splice(i, 1);
+      f.dec.sort();
+      tuneChanged(f.dec.length ? "Only " + Tune.label() + " from here" : f.clean ? "Any decade, clean songs only" : "Any decade");
+    };
+    box.appendChild(b);
+  });
+  document.getElementById("tuneDeep").onclick = () => {
+    if (!Pro.need("tuner")) return;
+    Tune.t.deep = !Tune.t.deep;
+    tuneChanged(Tune.t.deep ? "⛏️ Deep cuts only: past every artist's best-known songs" : "Deep cuts only off");
+  };
+  document.getElementById("tuneClean").onclick = () => {
+    if (!Pro.need("tuner")) return;
+    Tune.t.clean = !Tune.t.clean;
+    tuneChanged(Tune.t.clean ? "🧼 Clean only: nothing marked explicit" : "Clean only off");
+  };
+  document.addEventListener("sift:pro", applyTuneUI);   // bought, restored or lapsed while the sheet is open
+})();
 
 /* ---------- Swipe feedback (haptics) ---------- */
 // Hidden entirely on the web, where there's nothing to feel — an inert control that
@@ -6556,7 +6728,7 @@ async function toggleGenreLive(g, chip) {
   const before = state.queue.length;
   let added = 0;
   for (const art of seeds) {
-    const pool = await artistTop(art.id, 25);
+    const pool = await artistTop(art.id, Tune.pullN());
     added += queueTracks(pickArtistTracks(pool, art.name), "Exploring " + g, art.nbFan);
   }
   if (added) { const fresh = state.queue.splice(before, added); state.queue.unshift(...fresh); }
@@ -6566,7 +6738,7 @@ async function toggleGenreLive(g, chip) {
   save();
   toast(added ? ("Now mixing in " + g + " — swipe on") : ("Added " + g + " to your mix"));
 }
-function openGenreSheet() { paintSongDoors(); Lib.paintDoors(); renderCookbook(); renderGenreSheet(); applyAdventureUI(); applyFreshUI(); applyHapticUI(); document.getElementById("genreSheet").style.display = "flex"; }
+function openGenreSheet() { paintSongDoors(); Lib.paintDoors(); applyTuneUI(); renderCookbook(); renderGenreSheet(); applyAdventureUI(); applyFreshUI(); applyHapticUI(); document.getElementById("genreSheet").style.display = "flex"; }
 function closeGenreSheet() { document.getElementById("genreSheet").style.display = "none"; }
 document.getElementById("genreSheetX").onclick = closeGenreSheet;
 document.getElementById("genreSheet").onclick = (e) => { if (e.target.id === "genreSheet") closeGenreSheet(); };
@@ -6607,6 +6779,7 @@ const Pro = (() => {
     ["songs", "🎧", "Hand Shef your songs", "Give him songs you love and he cooks a deck from them."],
     ["moreLike", "✨", "More like this one", "A run of new songs around any find, dealt next."],
     ["cookbook", "📖", "A bigger Cookbook", COOKBOOK_PRO + " recipes instead of " + COOKBOOK_FREE + "."],
+    ["tuner", "🎚️", "Fine tuning", "Pick the decades, dig for deep cuts only, or keep it clean."],
   ];
   // Product ids as they must be created in App Store Connect.
   const PLANS = [
@@ -7199,7 +7372,7 @@ function tasteSnapshot() {
   return JSON.parse(JSON.stringify({
     artists: state.artists, nopes: state.nopes, disliked: [...state.disliked],
     seedLabels: state.seedLabels || [], seedSongs: state.seedSongs || [], tagProfile: state.tagProfile, eraProfile: state.eraProfile,
-    adventure: state.adventure, familiarity: state.familiarity, freshFinds: state.freshFinds,
+    adventure: state.adventure, familiarity: state.familiarity, freshFinds: state.freshFinds, tune: state.tune,
   }));
 }
 function applyTaste(t) {
@@ -7215,6 +7388,7 @@ function applyTaste(t) {
   state.adventure = typeof t.adventure === "number" ? t.adventure : 1;
   state.familiarity = typeof t.familiarity === "number" ? t.familiarity : 0;
   state.freshFinds = !!t.freshFinds;
+  state.tune = t.tune || null;
   state.exploreBoost = 0;
 }
 function tasteIsEmpty() { return !Object.keys(state.artists || {}).length; }

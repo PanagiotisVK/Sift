@@ -461,6 +461,41 @@ async function landing(userAgent, url, touch) {
   st = await t.ev(`JSON.stringify([Pro.can("importLib"), document.getElementById("tuneLib").style.display, document.getElementById("obLib").style.display])`);
   check("reading a library is free and on offer with Pro switched off", st === '[true,"",""]', st);
 
+  // Fine tuning: nothing shows or filters without Pro; with it, a decade and "clean"
+  // decide what is queued, cards already cooked that no longer fit are put back
+  // unmarked, and "deep cuts only" pins the depth at its limit.
+  st = await t.ev(`(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), out = [];
+    const keep = { q: state.queue, i: state.knownIds, k: state.knownKeys, a: state.artists, t: state.tune, r: state.refilling };
+    state.queue = []; state.knownIds = new Set(); state.knownKeys = new Set(); state.artists = {}; state.refilling = true;   // no network from here
+    const mk = (id, title, year, explicit) => ({ id, title, year, explicit, preview: "x", artist: { id: "a1", name: "Band" }, album: { cover_medium: "c" } });
+    try {
+      state.tune = { dec: [1980], deep: true, clean: true };
+      applyTuneUI();
+      out.push($("tuneFine").style.display, Tune.on(), Tune.pass(mk(1, "A", 2020, true)), currentDepth() < DEPTH_CAP);
+      Pro.lab({ live: true }); applyTuneUI();
+      out.push($("tuneFine").style.display, $("tuneFinePill").textContent, Tune.on());
+      $("tuneClean").click(); await wait(120);
+      out.push($("proSheet").style.display);
+      $("proGo").click(); await wait(150);
+      out.push(Pro.has(), Tune.on(), currentDepth() === DEPTH_CAP, $("tuneDeepState").textContent, document.querySelectorAll("#tuneDec button.on").length, Tune.label());
+      out.push(queueTracks([mk(1, "Eighties", 1984), mk(2, "Nineties", 1994), mk(3, "Rude", 1986, true), mk(4, "Undated", 0)], "t"), state.queue.map(x => x.title).join(","), state.knownIds.has(2));
+      out.push(pickArtistTracks([mk(5, "Old", 1981), mk(6, "New", 2019)], "Band").map(x => x.title).join(","));
+      const pool = [mk(7, "Hit (Remastered 2009)", 2009), mk(8, "Hit", 1983), mk(9, "Cover", 1950), mk(10, "B", 1985), mk(11, "C", 1988), mk(12, "D", 1989), mk(13, "E", 1984), mk(14, "F", 1986), mk(15, "G", 1987)];
+      Tune.firstYears(pool); out.push(pool[0].year, pool[2].year);
+      state.tune.dec = [1990]; tuneChanged("");
+      out.push(state.queue.length, state.knownIds.has(1));
+      out.push(queueTracks([mk(2, "Nineties", 1994)], "t"));
+    } finally {
+      Pro.lab(null);
+      state.queue = keep.q; state.knownIds = keep.i; state.knownKeys = keep.k; state.artists = keep.a; state.tune = keep.t; state.refilling = keep.r;
+      applyTuneUI(); save();
+    }
+    out.push($("tuneFine").style.display);
+    return out.join("|"); })()`);
+  check("fine tuning: off without Pro, sells when on sale, filters by decade and clean, puts back what no longer fits",
+    st === "none|false|true|true||PRO|false|flex|true|true|true|On|1|the 80s, clean songs|1|Eighties|false|Old|1983|0|0|false|1|none", st);
+
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();
