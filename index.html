@@ -165,7 +165,7 @@
      on short screens the strip's buttons were getting vertically clipped. */
   .famrow { display: flex; gap: 7px; overflow-x: auto; padding: 1px 0 11px; scrollbar-width: none; -webkit-overflow-scrolling: touch; flex-shrink: 0; }
   .famrow::-webkit-scrollbar { display: none; }
-  /* 17 families over 178 genres, and the scrollbar is deliberately hidden — so nothing
+  /* 17 families over 184 genres, and the scrollbar is deliberately hidden — so nothing
      told anyone the strip continued past the screen edge. These fade the row out where
      it carries on, and ONLY on the side that actually has more: scrolled to the start
      you get a right fade alone, mid-way you get both, at the end only a left one. A
@@ -2890,7 +2890,12 @@ const GENRE_ANCHORS = {
   // "Eve" resolves to the American rapper and "Savage" to a DJ, not the anime singer or
   // the Italo act; "Pasek and Paul", Harmonik, Zenglen, Alan Cavé and most Haitian bands
   // have no neighbours at all; Christian Nodal, Ludmilla, Calema and Orelsan have
-  // neighbours, but they lead straight out of the scene into chart pop.
+  // neighbours, but they lead straight out of the scene into chart pop. The same goes
+  // for the famous name in six scenes, which is why their chips are anchored on quieter
+  // acts: El Alfa (Dembow), Capital Bra and Apache 207 (German Rap), A.R. Rahman (Tamil),
+  // Talking Heads and Tears for Fears (New Wave), Sewerslvt and Venetian Snares
+  // (Breakcore), Steely Dan and Toto (Yacht Rock). Rage and Trap Soul were tried with
+  // two sets of anchors each and dealt mainstream rap both times; they are not chips.
   "Baile Funk": ["MC Kevinho","MC Fioti","MC Livinho","MC Hariel"],
   "Sertanejo": ["Marília Mendonça","Jorge & Mateus","Henrique & Juliano","Zé Neto & Cristiano"],
   "Regional Mexican": ["Calibre 50","Grupo Firme","Carin León","Banda MS"],
@@ -2910,6 +2915,12 @@ const GENRE_ANCHORS = {
   "Eurodance": ["Vengaboys","Haddaway","La Bouche","Corona"],
   "Musicals": ["Lin-Manuel Miranda","Leslie Odom Jr.","Idina Menzel","Kristin Chenoweth"],
   "Christian/Worship": ["Hillsong Worship","Elevation Worship","Maverick City Music","Bethel Music"],
+  "Dembow": ["Chimbala","Kiko El Crazy","Rochy RD","Ceky Viciny","Bulin 47"],
+  "German Rap": ["Bonez MC","Gzuz","Kollegah","Farid Bang","RAF Camora"],
+  "Tamil": ["G. V. Prakash Kumar","Hiphop Tamizha","Vijay Antony","Pradeep Kumar","D. Imman"],
+  "New Wave": ["Duran Duran","The Human League","Thompson Twins","A Flock of Seagulls","Orchestral Manoeuvres in the Dark"],
+  "Breakcore": ["Goreshit","bye2","DJ Sharpnel","Bong-Ra","Nero's Day at Disneyland"],
+  "Yacht Rock": ["Pablo Cruise","Robbie Dupree","Stephen Bishop","Michael McDonald","Player"],
   "Indie Sleaze": ["Yeah Yeah Yeahs","LCD Soundsystem","The Rapture","Crystal Castles"]
 };
 const GENRES = Object.keys(GENRE_ANCHORS).sort(); // alphabetized for easy scanning
@@ -2924,22 +2935,22 @@ const GENRE_FAMILIES = {
   // in its name. Filing each in one place would hide it from half the people looking.
   // (★ Popular has always double-listed this way, so the rendering handles it.)
   "★ Popular": [],   // filled from POPULAR_GENRES below — the default view
-  "Pop": ["Pop", "Dream Pop", "Bedroom Pop", "Hyperpop", "Synthwave", "Synthpop", "City Pop", "Chillwave", "Italo Disco", "Eurodance"],
-  "Hip-Hop": ["Hip-Hop/Rap", "Trap", "Drill", "Grime", "Phonk", "Lo-Fi", "Boom Bap", "Cloud Rap", "Jazz Rap", "Trip-Hop", "West Coast", "UK Rap", "Afroswing", "Memphis Rap", "French Rap"],
+  "Pop": ["Pop", "Dream Pop", "Bedroom Pop", "Hyperpop", "Synthwave", "Synthpop", "City Pop", "Chillwave", "Italo Disco", "Eurodance", "New Wave"],
+  "Hip-Hop": ["Hip-Hop/Rap", "Trap", "Drill", "Grime", "Phonk", "Lo-Fi", "Boom Bap", "Cloud Rap", "Jazz Rap", "Trip-Hop", "West Coast", "UK Rap", "Afroswing", "Memphis Rap", "French Rap", "German Rap"],
   "R&B & Soul": ["R&B/Soul", "Neo-Soul", "Alt R&B", "Classic Soul", "Motown", "Funk", "Disco", "Gospel", "Italo Disco", "Nu Disco", "Christian/Worship"],
-  "Rock": ["Rock", "Indie", "Alternative", "Indie Rock", "Classic Rock", "Hard Rock", "Punk", "Pop Punk", "Grunge", "Emo", "Post-Punk", "Post-Rock", "Shoegaze", "Psychedelic", "Prog Rock", "Math Rock", "Garage Rock", "Britpop", "Surf Rock", "J-Rock", "Turkish Rock", "Ska", "Hardcore Punk", "Midwest Emo", "Indie Sleaze"],
+  "Rock": ["Rock", "Indie", "Alternative", "Indie Rock", "Classic Rock", "Hard Rock", "Punk", "Pop Punk", "Grunge", "Emo", "Post-Punk", "Post-Rock", "Shoegaze", "Psychedelic", "Prog Rock", "Math Rock", "Garage Rock", "Britpop", "Surf Rock", "J-Rock", "Turkish Rock", "Ska", "Hardcore Punk", "Midwest Emo", "Indie Sleaze", "New Wave", "Yacht Rock"],
   "Metal": ["Metal", "Metalcore", "Thrash Metal", "Death Metal", "Black Metal", "Doom Metal", "Nu Metal", "Djent", "Power Metal"],
   "House": ["House", "Deep House", "Tech House", "Melodic House", "Progressive House", "Afro House", "Organic House", "French House", "Disco House", "Soulful House", "Bass House", "Oriental House", "UK Garage", "Amapiano", "Nu Disco"],
   "Techno": ["Techno", "Melodic Techno", "Minimal Techno", "Hard Techno", "Detroit Techno", "Industrial Techno"],
-  "Electronic": ["Electronic", "EDM", "Trance", "Psytrance", "Dubstep", "Drum & Bass", "Jungle", "Breakbeat", "Hardstyle", "Future Bass", "IDM", "Ambient", "Downtempo", "Trip-Hop", "Electro Swing", "Synthwave", "Lo-Fi", "UK Garage", "Nu Jazz", "Dub", "Vaporwave", "Chillwave", "Italo Disco", "Nu Disco", "Eurodance"],
-  "Afro & Caribbean": ["Afrobeats", "Amapiano", "Gqom", "Highlife", "Ethio-Jazz", "Afro House", "Afroswing", "Reggae", "Dancehall", "Dub", "Soca", "Kizomba", "Kompa"],
-  "Latin": ["Latin", "Reggaeton", "Latin Trap", "Corridos Tumbados", "Mariachi", "Salsa", "Bachata", "Merengue", "Cumbia", "Tango", "Samba", "MPB", "Bossa Nova", "Flamenco", "Regional Mexican", "Baile Funk", "Sertanejo"],
-  "Asia": ["K-Pop", "K-R&B", "K-Hip-Hop", "J-Pop", "J-Rock", "City Pop", "Mandopop", "Cantopop", "Bollywood/Desi", "Punjabi", "OPM", "Anime"],
+  "Electronic": ["Electronic", "EDM", "Trance", "Psytrance", "Dubstep", "Drum & Bass", "Jungle", "Breakbeat", "Hardstyle", "Future Bass", "IDM", "Ambient", "Downtempo", "Trip-Hop", "Electro Swing", "Synthwave", "Lo-Fi", "UK Garage", "Nu Jazz", "Dub", "Vaporwave", "Chillwave", "Italo Disco", "Nu Disco", "Eurodance", "Breakcore"],
+  "Afro & Caribbean": ["Afrobeats", "Amapiano", "Gqom", "Highlife", "Ethio-Jazz", "Afro House", "Afroswing", "Reggae", "Dancehall", "Dub", "Soca", "Kizomba", "Kompa", "Dembow"],
+  "Latin": ["Latin", "Reggaeton", "Latin Trap", "Corridos Tumbados", "Mariachi", "Salsa", "Bachata", "Merengue", "Cumbia", "Tango", "Samba", "MPB", "Bossa Nova", "Flamenco", "Regional Mexican", "Baile Funk", "Sertanejo", "Dembow"],
+  "Asia": ["K-Pop", "K-R&B", "K-Hip-Hop", "J-Pop", "J-Rock", "City Pop", "Mandopop", "Cantopop", "Bollywood/Desi", "Punjabi", "OPM", "Anime", "Tamil"],
   "Mediterranean": ["Greek", "Rebetiko/Laiko", "Turkish", "Turkish Rock", "Balkan", "Arabic", "Raï", "Persian", "Mizrahi", "Flamenco", "Oriental House", "Fado"],
   "Jazz & Blues": ["Jazz", "Nu Jazz", "Jazz Fusion", "Bebop", "Swing", "Soul Jazz", "Smooth Jazz", "Jazz Rap", "Ethio-Jazz", "Blues"],
   "Country & Folk": ["Country", "Outlaw Country", "Americana", "Bluegrass", "Folk", "Indie Folk", "Singer-Songwriter", "Celtic", "Sertanejo"],
   "Classical": ["Classical", "Neoclassical", "Solo Piano", "Baroque", "Romantic", "Minimalism", "Opera", "Soundtrack", "Video Game", "Musicals"],
-  "Vibes": ["Euro Summer", "Jersey Club", "Indie Sleaze", "Vaporwave", "Chillwave", "Eurodance", "Anime", "Musicals"]
+  "Vibes": ["Euro Summer", "Jersey Club", "Indie Sleaze", "Vaporwave", "Chillwave", "Eurodance", "Anime", "Musicals", "Yacht Rock"]
 };
 // Broad genres shown by default so the initial list isn't overwhelming; the rest
 // (incl. specific/vibe ones like Euro Summer) appear via search or "Show all".
@@ -2980,7 +2991,8 @@ const GENRE_EMOJI = {
   "Baile Funk":"🇧🇷","Sertanejo":"🪗","Regional Mexican":"🎺","Kizomba":"🇦🇴","Kompa":"🇭🇹","Fado":"🇵🇹",
   "French Rap":"🥖","OPM":"🇵🇭","Anime":"🎌","Ska":"🏁","Hardcore Punk":"👊",
   "Midwest Emo":"🌽","Vaporwave":"🗿","Chillwave":"🌊","Italo Disco":"🇮🇹","Nu Disco":"🕶️","Eurodance":"💿",
-  "Musicals":"🎟️","Christian/Worship":"✝️","Indie Sleaze":"📸"
+  "Musicals":"🎟️","Christian/Worship":"✝️","Indie Sleaze":"📸",
+  "Dembow":"🇩🇴","German Rap":"🇩🇪","Tamil":"🎞️","New Wave":"📼","Breakcore":"🧨","Yacht Rock":"⛵"
 };
 
 const audio = new Audio();
@@ -7671,7 +7683,7 @@ function maybeAskReview() {
    shows once more. A first-time install has nothing to catch up on and never sees it. */
 const NEWS = { id: "2026-12b", items: [
   ["Achievements", "Badges for streaks, finds and genres. They live on the You tab."],
-  ["New genres", "Ska, Fado, Anime, French Rap, Vaporwave, Italo Disco and more."],
+  ["New genres", "Ska, Fado, Anime, New Wave, Vaporwave, Yacht Rock and more."],
   ["A deck you can see", "The next songs wait under the card you're on."],
   ["Unblock people", "Changed your mind? Your blocked list is at the bottom of Friends."],
 ] };
