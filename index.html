@@ -1299,6 +1299,16 @@
   .toast { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); background: rgba(22,22,26,.96); border: 1px solid var(--glass-brd); color: var(--text); padding: 10px 16px; border-radius: var(--r-md); font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s, transform .3s; z-index: 70; pointer-events: none; box-shadow: var(--shadow-1); }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
   /* Chip icons: emoji for genres, artist photo for artists */
+  /* Song suggestions reuse the artist dropdown with two changes: the sleeve is square, and
+     each row carries the artist underneath (half a dozen records are called "Alive"). */
+  .song-sug img, .song-sug .sug-ph { border-radius: 5px; }
+  .song-sug .sug-2 { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .song-sug .sug-2 b { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .song-sug .sug-2 i { font-size: 12px; font-style: normal; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip-cov { width: 2em; height: 2em; border-radius: 5px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255,255,255,.18); margin-right: 9px; }
+  .chip .by { opacity: .55; font-weight: 500; margin-left: 5px; }
+  .chip.song { cursor: default; }
+  .chip.song .chip-x { cursor: pointer; padding: 4px 2px 4px 6px; }
   .chip-x { margin-left: 8px; opacity: .5; font-weight: 700; font-size: .85em; }
   .chip-av { width: 1.8em; height: 1.8em; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255,255,255,.18); }
   .chip.has-av { display: inline-flex; align-items: center; padding-left: 6px; }
@@ -1565,6 +1575,16 @@
         <div class="artist-sug" id="artistSug"></div>
       </div>
       <div class="chips" id="artistChips" style="margin-top:12px;"></div>
+      <!-- Songs you love (Sift Pro). No + button, unlike artists: a song has to be TAPPED
+           from the list, because the lookup needs the exact title and the exact artist. -->
+      <div id="obSongs" style="display:none;">
+        <div class="section-label">Songs you love — hand Shef a few and he cooks from them</div>
+        <div class="artist-row">
+          <input id="songInput" placeholder="Type a song, then tap it in the list…" autocomplete="off" />
+          <div class="artist-sug song-sug" id="songSug"></div>
+        </div>
+        <div class="chips" id="songChips" style="margin-top:12px;"></div>
+      </div>
       <div class="start-bar"><button class="btn-primary" id="startBtn" disabled>Pick at least 2 to start</button></div>
     </section>
 
@@ -2218,6 +2238,11 @@
           <button class="btn-mini ghost" id="cbNew">＋ New recipe</button>
         </div>
       </div>
+      <button class="tune-fresh" id="tuneSongs" style="display:none;margin:0 0 4px;">
+        <span class="tf-star">🎧</span>
+        <span class="tf-txt"><b>Hand Shef your songs<span id="tuneSongsPill"></span></b><small>he cooks from songs you already love</small></span>
+        <span class="tf-state">›</span>
+      </button>
       <div class="tune-label">How far should Sift reach?</div>
       <div class="tune-seg" id="tuneSeg">
         <button data-adv="0">🛋️ Cozy</button><button data-adv="1">⚖️ Balanced</button><button data-adv="2">🧭 Adventurous</button>
@@ -2244,6 +2269,20 @@
       <input id="gsGenreSearch" class="genre-search" placeholder="Search genres…" autocomplete="off" style="margin-bottom:10px;" />
       <div class="famrow" id="gsFamRow"></div>
       <div class="gsheet-chips" id="genreSheetChips"></div>
+    </div>
+  </div>
+
+  <!-- Hand Shef your songs (Sift Pro): for a deck that is already running. -->
+  <div class="gsheet-ov" id="songsSheet" style="display:none;">
+    <div class="gsheet" style="min-height:66%;">
+      <div class="gsheet-head"><span>Hand Shef your songs</span><button class="gsheet-x" id="songsSheetX" aria-label="Close">✕</button></div>
+      <p class="gsheet-sub">Pick songs you already love. Shef looks up what people play alongside each one and deals those next.</p>
+      <div class="artist-row" style="margin-top:0;">
+        <input id="songInput2" placeholder="Type a song, then tap it in the list…" autocomplete="off" />
+        <div class="artist-sug song-sug" id="songSug2"></div>
+      </div>
+      <div class="chips" id="songChips2" style="margin-top:12px;"></div>
+      <button class="btn-primary" id="songsGo" style="margin-top:16px;" disabled>Pick a song to start</button>
     </div>
   </div>
 
@@ -2675,6 +2714,10 @@ const state = {
   streak: 0,            // consecutive days the daily 20 was finished
   lastDailyDone: "",    // date the daily 20 was last finished ("YYYY-MM-DD")
   seedLabels: [],       // for display
+  // Songs handed to Shef: [{title, artist}]. Deliberately NOT folded into seedLabels:
+  // that list doubles as the live genre filter (genreActive, pickSource), so a song
+  // called "Disco" or "House" would read as a picked genre.
+  seedSongs: [],
   tagProfile: null,     // tag -> weight: what this deck is ABOUT (see "Deck coherence profile")
   eraProfile: null,     // decade -> weight: which eras your loves cluster in
   haptics: 2,           // 2 = Full, 1 = Light (verdicts only), 0 = Off
@@ -4531,6 +4574,7 @@ function save() {
       knownIds: [...state.knownIds].slice(-1200),
       knownKeys: [...state.knownKeys].slice(-1200),
       seedLabels: state.seedLabels,
+      seedSongs: state.seedSongs,
       tagProfile: state.tagProfile,
       eraProfile: state.eraProfile,
       haptics: state.haptics,
@@ -4586,6 +4630,7 @@ function load() {
     state.knownIds = new Set(d.knownIds || []);
     state.knownKeys = new Set(d.knownKeys || []);
     state.seedLabels = d.seedLabels || [];
+    state.seedSongs = d.seedSongs || [];   // absent in every profile saved before songs existed
     state.tagProfile = d.tagProfile || null;
     state.eraProfile = d.eraProfile || null;
     if (typeof d.haptics === "number") state.haptics = d.haptics;
@@ -5138,8 +5183,163 @@ function addArtistChip(pic) {
   }
   input.value = ""; updateStart();
 }
+/* ---------- Songs you love: the third kind of seed, and much the most exact (Sift Pro) ----------
+   A genre says "somewhere in this neighbourhood". An artist says "near this person".
+   A song says "this exact record". None of the hard part is new: similarSongsFor()
+   already turns a track into its real neighbours and has run on every love since
+   launch. This is the same machinery at the front door, so it can work BEFORE the
+   first card (the songs box on the setup screen) and on demand (the sheet under Tune).
+   Keyed on title|artist, not the store's track id: the id changes with every remaster,
+   and title plus artist is what the lookup wants anyway. */
+const MAX_SEED_SONGS = 8;   // each one costs real calls; more than this reads as a hang
+const songKey = (t, a) => (t + "|" + a).toLowerCase();
+function makeSongPicker(o) {
+  const input = document.getElementById(o.input), sug = document.getElementById(o.sug), chips = document.getElementById(o.chips);
+  const picked = new Map();
+  let timer = null, seq = 0;
+  const bar = () => o.dodge ? document.querySelector(".start-bar") : null;
+  const changed = () => { if (o.onChange) o.onChange(picked.size); };
+  function hide() { sug.style.display = "none"; sug.innerHTML = ""; const sb = bar(); if (sb) sb.classList.remove("dodge"); }
+  function add(t) {
+    hide();
+    input.value = "";
+    const title = t.title, artist = t.artist.name, k = songKey(title, artist);
+    if (picked.has(k)) return;
+    if (picked.size >= MAX_SEED_SONGS) { toast("That's plenty. " + MAX_SEED_SONGS + " songs is a strong start."); return; }
+    const cover = (t.album && (t.album.cover_medium || t.album.cover_big)) || "";
+    picked.set(k, { title, artist, cover });
+    const el = document.createElement("div");
+    el.className = "chip w1 has-av song";
+    el.innerHTML = (cover ? '<img class="chip-cov" src="' + cover + '" alt="" />' : "") +
+      esc(title) + '<span class="by">' + esc(artist) + "</span>" +
+      '<span class="chip-x" role="button" aria-label="Remove ' + esc(title) + '">✕</span>';
+    // ✕ only. An artist chip cycles its weight on a tap, but a song has no weight to
+    // cycle, and "tap anywhere to delete" on something you just chose is a trap.
+    el.onclick = e => { if (!e.target.closest(".chip-x")) return; picked.delete(k); el.remove(); changed(); };
+    chips.appendChild(el);
+    changed();
+  }
+  input.addEventListener("input", () => {
+    const q = input.value.trim();
+    clearTimeout(timer);
+    if (q.length < 2) { hide(); return; }
+    timer = setTimeout(async () => {
+      const mine = ++seq;
+      let list = [];
+      try { list = await PROVIDER.searchTracks(q, 12); } catch (_) {}
+      if (mine !== seq || input.value.trim().length < 2) return;   // a newer keystroke took over
+      // One row per title + artist: the album cut, the single and the remaster all come
+      // back as separate results, and three identical rows is noise, not a choice.
+      const seen = new Set(), rows = [];
+      for (const t of list) {
+        if (!t || !t.title || !t.artist) continue;
+        const k = songKey(t.title, t.artist.name);
+        if (seen.has(k) || picked.has(k)) continue;
+        seen.add(k); rows.push(t);
+        if (rows.length >= 6) break;
+      }
+      if (!rows.length) { hide(); return; }
+      sug.innerHTML = "";
+      rows.forEach(t => {
+        const cover = (t.album && (t.album.cover_medium || t.album.cover_big)) || "";
+        const r = document.createElement("div");
+        r.className = "sug-row";
+        r.innerHTML = (cover ? '<img src="' + cover + '" alt="" />' : '<span class="sug-ph"></span>') +
+          '<span class="sug-2"><b>' + esc(t.title) + "</b><i>" + esc(t.artist.name) + "</i></span>";
+        r.onmousedown = e => e.preventDefault();   // keep the input focused so blur doesn't eat the tap
+        r.onclick = () => add(t);
+        sug.appendChild(r);
+      });
+      sug.style.display = "block";
+      const sb = bar(); if (sb) sb.classList.add("dodge");   // it would cover the dropdown
+    }, 320);
+  });
+  input.addEventListener("blur", () => setTimeout(hide, 150));
+  return {
+    picked, add,
+    list: () => [...picked.values()].map(x => ({ title: x.title, artist: x.artist })),
+    clear() { picked.clear(); chips.innerHTML = ""; input.value = ""; hide(); },
+  };
+}
+// Turn songs into deck material. Each song's artist becomes a seed (so the graph has a
+// foothold whether or not the song lookup lands), then the songs people play alongside
+// it are queued. `front` deals them next, behind the card already peeking; without it
+// they join the queue for the first deck to order.
+async function cookFromSongs(songs, o) {
+  o = o || {};
+  const before = new Set(state.queue.map(x => x.id));
+  let queued = 0, landed = 0;
+  for (let i = 0; i < songs.length; i++) {
+    const sg = songs[i];
+    if (o.say) o.say("Listening to “" + sg.title + "”…", i, songs.length);
+    try {
+      let artistId = null;
+      const a = await searchArtist(sg.artist);
+      if (a) { ensureArtist(a.id, a.name, 2.0, { origin: "seed", nbFan: a.nb_fan }); artistId = a.id; }
+      const sim = await similarSongsFor({ title: sg.title, artist: sg.artist, artistId });
+      if (!sim.length) continue;   // thin coverage for this record: the artist seed above carries it
+      const n = queueTracks(await resolveSimilarToTracks(sim, sg.artist, o.per || 3), "Because you love “" + sg.title + "”");
+      queued += n; if (n) landed++;
+    } catch (_) { /* one dud song must not take the whole build down with it */ }
+  }
+  const known = new Set((state.seedSongs || []).map(x => songKey(x.title, x.artist)));
+  state.seedSongs = (state.seedSongs || []).concat(songs.filter(x => !known.has(songKey(x.title, x.artist))).map(x => ({ title: x.title, artist: x.artist })));
+  if (o.front && queued) {
+    const fresh = state.queue.filter(x => !before.has(x.id)), rest = state.queue.filter(x => before.has(x.id));
+    state.queue = rest.slice(0, 1).concat(spreadByArtist(fresh), rest.slice(1));   // queue[0] is the drawn peek: leave it
+  }
+  save();
+  return { queued, landed };
+}
+const obSongs = makeSongPicker({ input: "songInput", sug: "songSug", chips: "songChips", dodge: true, onChange: () => updateStart() });
+const sheetSongs = makeSongPicker({ input: "songInput2", sug: "songSug2", chips: "songChips2", onChange: n => {
+  const go = document.getElementById("songsGo");
+  go.disabled = !n; go.textContent = !n ? "Pick a song to start" : "Cook from " + (n === 1 ? "this song" : "these " + n + " songs") + " →";
+} });
+// The songs box on the setup screen is there only for someone who may use it: nobody
+// should meet a locked box before their first card.
+const obSongCount = () => Pro.can("songs") ? obSongs.picked.size : 0;
+function paintSongDoors() {
+  document.getElementById("obSongs").style.display = Pro.can("songs") ? "" : "none";
+  document.getElementById("tuneSongs").style.display = Pro.shown("songs") ? "" : "none";
+  document.getElementById("tuneSongsPill").innerHTML = Pro.pill();
+}
+document.addEventListener("sift:pro", () => { paintSongDoors(); updateStart(); });
+function openSongsSheet() {
+  if (!Pro.need("songs")) return;
+  if (tasteIsEmpty() && !state.current) { toast("Start a deck first, then hand Shef songs."); return; }
+  closeGenreSheet();
+  sheetSongs.clear();
+  const go = document.getElementById("songsGo");
+  go.disabled = true; go.textContent = "Pick a song to start";
+  document.getElementById("songsSheet").style.display = "flex";
+  setTimeout(() => { try { document.getElementById("songInput2").focus(); } catch (_) {} }, 250);
+}
+function closeSongsSheet() { document.getElementById("songsSheet").style.display = "none"; }
+document.getElementById("tuneSongs").onclick = openSongsSheet;
+document.getElementById("songsSheetX").onclick = closeSongsSheet;
+document.getElementById("songsSheet").onclick = e => { if (e.target.id === "songsSheet" && !songsCooking) closeSongsSheet(); };
+let songsCooking = false;
+document.getElementById("songsGo").onclick = async () => {
+  const songs = sheetSongs.list();
+  if (!songs.length || songsCooking || !Pro.need("songs")) return;
+  songsCooking = true;
+  const go = document.getElementById("songsGo");
+  go.disabled = true;
+  let r = { queued: 0, landed: 0 };
+  try {
+    r = await cookFromSongs(songs, { front: true, say: (m, i, n) => { go.textContent = m + (n > 1 ? " (" + (i + 1) + " of " + n + ")" : ""); } });
+  } catch (e) { noteError("songs", "Couldn't cook from those songs: " + String((e && e.message) || e), "songs"); }
+  songsCooking = false;
+  closeSongsSheet();
+  if (!r.queued) { toast("Shef couldn't find neighbours for " + (songs.length === 1 ? "that one" : "those") + ". The artist" + (songs.length === 1 ? " is" : "s are") + " in your mix now."); return; }
+  toast(r.queued + (r.queued === 1 ? " song" : " songs") + " from your picks " + (r.queued === 1 ? "is" : "are") + " up next");
+  showScreen("discover");
+  if (!state.current && !startPending) next();
+};
+
 function updateStart() {
-  const n = seedGenres.size + seedArtists.size;
+  const n = seedGenres.size + seedArtists.size + obSongCount();
   startBtn.disabled = n < 2;
   startBtn.textContent = n < 2 ? "Pick at least 2 to start" : (window.cbPendingNew ? "Start cooking →" : "Start discovering →");
 }
@@ -5201,6 +5401,7 @@ let startPending = null;   // set while Start is still building the first deck
 let startShown = false;    // a card is on screen that Start must not replace
 async function quickFirstCard(token) {
   let name = [...seedArtists.keys()][0], reason = null;
+  if (!name && !seedGenres.size && obSongCount()) name = obSongs.list()[0].artist;
   if (!name) {
     const g = [...seedGenres.keys()][0], anchors = g ? (GENRE_ANCHORS[g] || [g]) : [];
     name = anchors[Math.floor(Math.random() * anchors.length)];
@@ -5239,6 +5440,7 @@ startBtn.onclick = async () => {
   document.getElementById("tabbar").style.display = "flex";
   showScreen("discover");
   state.seedLabels = [...seedGenres.keys(), ...seedArtists.keys()];
+  state.seedSongs = [];
   const token = startPending = {};
   startShown = false;
   quickFirstCard(token).catch(e => console.warn("quick first card failed; the deck will deal the first card", e));
@@ -5291,6 +5493,10 @@ async function buildFirstDeck() {
   // why-sheet can draw its route) rather than starting a second copy of the artist.
   const cur = state.current;
   if (cur && cur._early && /^ap-/.test(cur.artistId || "") && seedIdByKey[nameKey(cur.artist)]) cur.artistId = seedIdByKey[nameKey(cur.artist)];
+  // Songs go after the artist and genre seeds, so a song whose neighbours can't be found
+  // still has a graph to fall back on, and BEFORE warmProfile, so the artists they
+  // register are in the room when the coherence profile is baked.
+  if (obSongCount()) await cookFromSongs(obSongs.list(), { say: m => setDeckStatus(m) });
   // One batched MusicBrainz call turns the seeds' tags into the deck's coherence
   // profile — worth the ~1s so even the FIRST refill filters against it.
   setDeckStatus("Learning what that sounds like…");
@@ -6222,7 +6428,7 @@ async function toggleGenreLive(g, chip) {
   save();
   toast(added ? ("Now mixing in " + g + " — swipe on") : ("Added " + g + " to your mix"));
 }
-function openGenreSheet() { renderCookbook(); renderGenreSheet(); applyAdventureUI(); applyFreshUI(); applyHapticUI(); document.getElementById("genreSheet").style.display = "flex"; }
+function openGenreSheet() { paintSongDoors(); renderCookbook(); renderGenreSheet(); applyAdventureUI(); applyFreshUI(); applyHapticUI(); document.getElementById("genreSheet").style.display = "flex"; }
 function closeGenreSheet() { document.getElementById("genreSheet").style.display = "none"; }
 document.getElementById("genreSheetX").onclick = closeGenreSheet;
 document.getElementById("genreSheet").onclick = (e) => { if (e.target.id === "genreSheet") closeGenreSheet(); };
@@ -6260,6 +6466,7 @@ const Pro = (() => {
   // What the sheet promises, in the order it lists them. A line goes in here only when
   // the feature behind it is built: the sheet must never sell something that isn't there.
   const FEATS = [
+    ["songs", "🎧", "Hand Shef your songs", "Give him songs you love and he cooks a deck from them."],
     ["moreLike", "✨", "More like this one", "A run of new songs around any find, dealt next."],
     ["cookbook", "📖", "A bigger Cookbook", COOKBOOK_PRO + " recipes instead of " + COOKBOOK_FREE + "."],
   ];
@@ -6468,7 +6675,7 @@ const cbFind = id => cookbook.recipes.find(r => r.id === id);
 function tasteSnapshot() {
   return JSON.parse(JSON.stringify({
     artists: state.artists, nopes: state.nopes, disliked: [...state.disliked],
-    seedLabels: state.seedLabels || [], tagProfile: state.tagProfile, eraProfile: state.eraProfile,
+    seedLabels: state.seedLabels || [], seedSongs: state.seedSongs || [], tagProfile: state.tagProfile, eraProfile: state.eraProfile,
     adventure: state.adventure, familiarity: state.familiarity, freshFinds: state.freshFinds,
   }));
 }
@@ -6479,6 +6686,7 @@ function applyTaste(t) {
   state.nopes = t.nopes || {};
   state.disliked = new Set(t.disliked || []);
   state.seedLabels = t.seedLabels || [];
+  state.seedSongs = t.seedSongs || [];
   state.tagProfile = t.tagProfile || null;
   state.eraProfile = t.eraProfile || null;
   state.adventure = typeof t.adventure === "number" ? t.adventure : 1;
@@ -6488,7 +6696,8 @@ function applyTaste(t) {
 }
 function tasteIsEmpty() { return !Object.keys(state.artists || {}).length; }
 function cbDefaultName() {
-  const picks = (state.seedLabels || []).slice(0, 2);
+  // Songs are quoted, so a recipe started from "Disco" the song can't read as the genre.
+  const picks = (state.seedLabels || []).concat((state.seedSongs || []).map(x => "“" + x.title + "”")).slice(0, 2);
   let name = picks.length ? picks.join(" + ") : "My mix";
   if (name.length > 30) name = name.slice(0, 29) + "…";
   let n = name, i = 2;
@@ -6629,7 +6838,7 @@ document.getElementById("cbNew").onclick = () => {
 };
 document.getElementById("obBack").onclick = () => { if (cookbook.pendingReturn) cookRecipe(cookbook.pendingReturn); };
 function resetOnboarding() {
-  seedGenres.clear(); seedArtists.clear();
+  seedGenres.clear(); seedArtists.clear(); obSongs.clear(); paintSongDoors();
   genreChips.querySelectorAll(".chip").forEach(el => renderChip(el, el.dataset.g, 0, (GENRE_EMOJI[el.dataset.g] || "🎵") + " "));
   artistChips.innerHTML = "";
   const gs = document.getElementById("genreSearch");
@@ -10392,6 +10601,7 @@ function noteFriends(profs, mine) {
     const returning = load();
     achBoot();
     Pro.boot();
+    paintSongDoors();
     cbLoad();
     cbBootRepair();
     bumpUsage("opens");
@@ -10403,7 +10613,9 @@ function noteFriends(profs, mine) {
     function showHome() {
       if (returning) {
         document.getElementById("welcomeStat").textContent = state.liked.length;
-        const artistsLine = state.seedLabels.length ? ("Started from: " + state.seedLabels.slice(0, 5).join(", ")) : "";
+        // Songs are quoted so "Started from: Disco" can't be misread as the genre.
+        const startedFrom = (state.seedLabels || []).concat((state.seedSongs || []).map(x => "“" + x.title + "”"));
+        const artistsLine = startedFrom.length ? ("Started from: " + startedFrom.slice(0, 5).join(", ")) : "";
         document.getElementById("welcomeArtists").textContent = artistsLine;
         updateFinds();
         showNews(true);
