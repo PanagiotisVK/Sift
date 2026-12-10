@@ -729,8 +729,19 @@
   .add-a { display: block; text-align: center; text-decoration: none; box-sizing: border-box; margin-bottom: 10px; }
   #addWebBtns .btn-mini { width: 100%; padding: 12px; }
   @keyframes fflash { 0%,40% { background: rgba(255,255,255,.08); } 100% { background: transparent; } }
-  .fdet-actions { display: flex; gap: 8px; margin-top: 10px; }
-  .fdet-actions .btn-mini { flex: 1; }
+  /* One quiet "more" button where Remove / Block / Report used to sit side by side,
+     right under the row you tap to open the panel (see friendMore). */
+  .fdet-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .fdet-actions .btn-mini { flex: 0 0 auto; padding: 7px 16px; letter-spacing: 2px; }
+  .more-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .more-rows .btn-mini { flex: none; width: 100%; padding: 14px; text-align: left; font-size: 14.5px; }
+  .more-rows .btn-mini.danger { color: var(--danger); }
+  .rep-reasons { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }
+  .rep-reasons button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--glass-brd); background: var(--glass); color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .rep-reasons button i { flex: 0 0 16px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-2); box-sizing: border-box; }
+  .rep-reasons button.on { border-color: var(--accent); }
+  .rep-reasons button.on i { border: 5px solid var(--accent); }
+  .rep-note { width: 100%; box-sizing: border-box; min-height: 64px; resize: none; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--glass-brd); background: var(--glass); color: var(--text); font: inherit; font-size: 14px; }
   /* Avatars: curated color + glyph; falls back to the initial on plain glass */
   .avtr { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 17px; color: var(--text); background: rgba(255,255,255,.10); border: 1px solid var(--glass-brd); flex-shrink: 0; overflow: hidden; user-select: none; }
   .avtr.has-av { font-size: 21px; border-color: transparent; }
@@ -844,6 +855,13 @@
   .fdet-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
   .fdet-chips span { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: 999px; padding: 5px 11px; font-size: 12px; }
   .fdet-note { color: var(--muted); font-size: 12.5px; margin-bottom: 4px; }
+  /* 1.1.5: a friend's numbers, at the top of their panel (see statsHtml). */
+  .fstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 8px; }
+  .fstats.two { grid-template-columns: repeat(2, 1fr); }
+  .fstats div { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: 12px; padding: 9px 6px 8px; text-align: center; }
+  .fstats b { display: block; font-size: 16px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .fstats span { display: block; margin-top: 2px; font-size: 9.5px; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .fstats-line { color: var(--muted); font-size: 12.5px; margin-bottom: 13px; }
   .fdet-swipe { margin-top: 2px; }
   /* Send-a-deck */
   .dm-title { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 20px; }
@@ -2499,9 +2517,31 @@
   <div class="gsheet-ov" id="blockSheet" style="display:none;">
     <div class="gsheet">
       <div class="gsheet-head"><span id="blockTitle">Block?</span><button class="gsheet-x" id="blockSheetX" aria-label="Close">✕</button></div>
-      <p class="gsheet-sub">They won't be able to send you friend requests or songs, and they'll come off your friends list. You can unblock them any time at the bottom of the Friends tab.</p>
+      <p class="gsheet-sub" id="blockSub"></p>
       <button class="btn-primary" id="blockYes">Block</button>
       <button class="btn-mini ghost" id="blockNo" style="width:100%;margin-top:10px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- 1.1.5: Remove / Block / Report live here, one tap further away than they were. -->
+  <div class="gsheet-ov" id="moreSheet" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+    <div class="gsheet">
+      <div class="gsheet-head"><span id="moreTitle">Friend options</span><button class="gsheet-x" id="moreSheetX" aria-label="Close">✕</button></div>
+      <div class="more-rows">
+        <button class="btn-mini ghost" id="moreRemove">Remove friend</button>
+        <button class="btn-mini ghost danger" id="moreBlock">Block</button>
+        <button class="btn-mini ghost danger" id="moreReport">Report</button>
+      </div>
+    </div>
+  </div>
+  <div class="gsheet-ov" id="reportSheet" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="gsheet" style="max-height:88%;">
+      <div class="gsheet-head"><span id="reportTitle">Report</span><button class="gsheet-x" id="reportSheetX" aria-label="Close">✕</button></div>
+      <p class="gsheet-sub" id="reportSub"></p>
+      <div class="rep-reasons" id="reportReasons" role="radiogroup" aria-label="What's wrong"></div>
+      <textarea class="rep-note" id="reportNote" maxlength="300" placeholder="Anything we should know? (optional)" aria-label="Details, optional"></textarea>
+      <label class="terms-ok" style="margin:12px 0 14px;"><input type="checkbox" id="reportAlsoBlock" /><span id="reportAlsoBlockT">Also block them</span></label>
+      <button class="btn-primary" id="reportSend" disabled>Pick what's wrong</button>
     </div>
   </div>
 
@@ -9355,6 +9395,36 @@ function tasteMatch(me, them) {
   return Math.min(99, Math.max(pct, (gShared || aShared) ? 15 : 5));
 }
 
+// ---------- Numbers on a profile (1.1.5) ----------
+// What a friend sees beside your finds: songs swiped, your streak, badges earned.
+// Counts only, on purpose. A written bio would be the first free text one person could
+// put in front of another, which needs a filter and someone to answer for it; the
+// avatar is built from a fixed set for the same reason.
+let statsColumn = true;
+function myStats() {
+  return { sw: state.seenCount || 0, st: curStreak(), bd: achList().filter(a => state.ach && state.ach[a.id]).length };
+}
+// A profile row is its owner's to write, so nothing in it is trusted to be a number.
+const statNum = v => Math.max(0, Math.min(9999999, Math.floor(Number(v) || 0)));
+// One song kept in every N swiped, or 0 when there is too little to say. A new phone
+// brings the finds back but starts the swipe count again, so kept can outrun swiped.
+function keepEvery(swiped, kept) { return (kept >= 1 && swiped >= 20 && swiped >= kept) ? Math.max(1, Math.round(swiped / kept)) : 0; }
+function statsHtml(p) {
+  const st = p && p.stats;
+  if (!st || typeof st !== "object") return "";
+  const swiped = statNum(st.sw), kept = statNum(p.finds_count), streak = statNum(st.st), badges = statNum(st.bd);
+  if (!swiped) return "";
+  const every = keepEvery(swiped, kept), mine = keepEvery(state.seenCount || 0, state.liked.length);
+  const tiles = [[swiped.toLocaleString("en-US"), "Swiped"], [kept.toLocaleString("en-US"), "Kept"]];
+  if (every) tiles.push(["1 in " + every.toLocaleString("en-US"), "Keep rate"]);
+  const line = [];
+  if (every && mine) line.push(every > mine * 1.25 ? "Pickier than you" : every < mine / 1.25 ? "Easier to please than you" : "About as picky as you");
+  if (streak > 1) line.push("🔥 " + streak + " days in a row");
+  if (badges) line.push(badges + (badges === 1 ? " badge" : " badges"));
+  return '<div class="fstats' + (tiles.length === 2 ? " two" : "") + '">' + tiles.map(t => "<div><b>" + t[0] + "</b><span>" + t[1] + "</span></div>").join("") + "</div>" +
+    (line.length ? '<div class="fstats-line">' + line.join(" · ") + "</div>" : "");
+}
+
 async function syncProfile() {
   if (!SB || !me_profile) return;
   const t = myTaste();
@@ -9369,6 +9439,14 @@ async function syncProfile() {
         : [];
       await SB.from("profiles").update({ recent_finds: recent }).eq("id", me_profile.id);
     } catch (_) { /* recent_finds column not created yet — taste swiping simply inactive */ }
+    // The numbers friends see (1.1.5). Apart again, and it stops asking for the rest of
+    // the visit if the column isn't there (supabase/2026-12-profile-stats-1.1.5.sql adds it).
+    if (statsColumn) {
+      try {
+        const { error } = await SB.from("profiles").update({ stats: myStats() }).eq("id", me_profile.id);
+        if (error) { statsColumn = false; console.warn("profile stats not saved:", error.message); }
+      } catch (_) { /* offline: the next sync carries them */ }
+    }
     const us = document.getElementById("userSync"); if (us) us.textContent = "Backed up ✓ · " + t.finds_count + (t.finds_count === 1 ? " find" : " finds");
   } catch (e) { /* offline → keep local */ }
 }
@@ -9537,14 +9615,14 @@ async function removeFriend(id) {   // sever both directions
   } catch (_) {}
   renderFriends(); renderActivity();
 }
-// Asks before blocking: a block also ends the friendship, and one stray tap used to do it.
-// Resolves true to go ahead.
+// Asks before anything that ends a friendship. One stray tap used to block someone,
+// and until 1.1.5 one stray tap still removed them. Resolves true to go ahead.
 let blockAnswer = null;
 function closeBlockSheet(ok) {
   document.getElementById("blockSheet").style.display = "none";
   if (blockAnswer) { const r = blockAnswer; blockAnswer = null; r(!!ok); }
 }
-function confirmBlock(uname) {
+function askFirst(title, body, yes) {
   const ov = document.getElementById("blockSheet");
   if (!ov.dataset.wired) {
     ov.dataset.wired = "1";
@@ -9555,9 +9633,44 @@ function confirmBlock(uname) {
     attachSheetDrag("blockSheet", () => closeBlockSheet(false));
   }
   if (blockAnswer) closeBlockSheet(false);
-  document.getElementById("blockTitle").textContent = "Block @" + (uname || "them") + "?";
+  document.getElementById("blockTitle").textContent = title;
+  document.getElementById("blockSub").textContent = body;
+  document.getElementById("blockYes").textContent = yes;
   ov.style.display = "flex";
   return new Promise(r => { blockAnswer = r; });
+}
+const confirmBlock = uname => askFirst("Block @" + (uname || "them") + "?",
+  "They won't be able to send you friend requests or songs, and they'll come off your friends list. You can unblock them any time at the bottom of the Friends tab.", "Block");
+const confirmRemove = uname => askFirst("Remove @" + (uname || "them") + "?",
+  "You'll come off each other's friends list and stop seeing each other's finds. Either of you can send a new request later.", "Remove friend");
+async function removeFriendAsk(id, uname) {
+  if (!await confirmRemove(uname)) return false;
+  await removeFriend(id);
+  toast("Removed @" + (uname || "them"));
+  return true;
+}
+// The way to Remove / Block / Report. These used to be three buttons in a row inside
+// the panel that opens when you tap a friend, i.e. directly under the thumb that just
+// tapped, and Report filed on the first touch. Now they are behind one small button,
+// and each of the three asks before it does anything. opts.request: someone who has
+// only asked to be a friend, so there is nothing to remove yet.
+function friendMore(id, uname, opts) {
+  opts = opts || {};
+  const ov = document.getElementById("moreSheet"), close = () => { ov.style.display = "none"; };
+  if (!ov.dataset.wired) {
+    ov.dataset.wired = "1";
+    document.getElementById("moreSheetX").onclick = close;
+    ov.onclick = e => { if (e.target === ov) close(); };
+    attachSheetDrag("moreSheet", close);
+  }
+  document.getElementById("moreTitle").textContent = "@" + (uname || "someone");
+  const rm = document.getElementById("moreRemove");
+  rm.style.display = opts.request ? "none" : "";
+  const done = ok => { if (ok && opts.after) opts.after(); };
+  rm.onclick = async () => { close(); done(await removeFriendAsk(id, uname)); };
+  document.getElementById("moreBlock").onclick = async () => { close(); done(await blockUser(id, uname)); };
+  document.getElementById("moreReport").onclick = async () => { close(); done(await reportUser(id, uname)); };
+  ov.style.display = "flex";
 }
 async function blockUser(id, uname) {
   if (!await confirmBlock(uname)) return false;
@@ -9605,14 +9718,76 @@ async function unblockUser(id, uname) {
 // if they cancel the email: a row in `reports` (silent on a pre-migration database),
 // then a prefilled mail to the support address so it lands in front of a human. The
 // anchor-click is the one way to open mailto: that works in both Safari and WKWebView.
-async function reportUser(id, uname) {
-  if (!SB || !me_session) return;
-  try { await SB.from("reports").insert({ reporter: me_session.user.id, reported: id, reason: "user" }); } catch (_) {}
-  const a = document.createElement("a");
-  a.href = "mailto:petervlahosk2000@gmail.com?subject=" + encodeURIComponent("Sift report: @" + (uname || id))
-         + "&body=" + encodeURIComponent("Reporting @" + (uname || "") + " (" + id + ")." + String.fromCharCode(10, 10) + "What happened:" + String.fromCharCode(10));
-  a.click();
-  toast("Thanks — we've got the report and will look at it.");
+// Reporting. Until 1.1.5 the first touch of Report filed one (which emails the owner,
+// who has promised to look within 24 hours) and then threw the reporter into their mail
+// app to explain. Now it asks what is wrong first, takes an optional note in the app,
+// and files nothing until Send. The reason and note travel in reports.reason, which has
+// always been free text. Resolves true if a report was sent.
+const REPORT_REASONS = [["spam", "Spam or a fake account"], ["offensive", "Offensive name or picture"], ["harassment", "Harassing or bothering me"], ["other", "Something else"]];
+let reportAnswer = null;
+function closeReportSheet(sent) {
+  document.getElementById("reportSheet").style.display = "none";
+  if (reportAnswer) { const r = reportAnswer; reportAnswer = null; r(!!sent); }
+}
+function reportUser(id, uname) {
+  if (!SB || !me_session) return Promise.resolve(false);
+  const $ = x => document.getElementById(x), ov = $("reportSheet"), who = "@" + (uname || "them");
+  if (!ov.dataset.wired) {
+    ov.dataset.wired = "1";
+    $("reportSheetX").onclick = () => closeReportSheet(false);
+    ov.onclick = e => { if (e.target === ov) closeReportSheet(false); };
+    attachSheetDrag("reportSheet", () => closeReportSheet(false));
+  }
+  if (reportAnswer) closeReportSheet(false);
+  let picked = "";
+  $("reportTitle").textContent = "Report " + who;
+  $("reportSub").textContent = "Reports are private: " + who + " isn't told, and we look at every one within 24 hours.";
+  $("reportAlsoBlockT").textContent = "Also block " + who;
+  $("reportAlsoBlock").checked = false;
+  $("reportNote").value = "";
+  const send = $("reportSend");
+  send.disabled = true; send.textContent = "Pick what's wrong";
+  const box = $("reportReasons");
+  box.innerHTML = "";
+  REPORT_REASONS.forEach(([key, label]) => {
+    const b = document.createElement("button");
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false");
+    b.innerHTML = "<i></i><span>" + esc(label) + "</span>";
+    b.onclick = () => {
+      picked = key;
+      box.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
+      send.disabled = false; send.textContent = "Send report";
+    };
+    box.appendChild(b);
+  });
+  send.onclick = async () => {
+    if (!picked || send.disabled) return;
+    send.disabled = true; send.textContent = "Sending…";
+    const note = $("reportNote").value.trim().replace(/\s+/g, " ").slice(0, 300);
+    let failed = false;
+    try {
+      const { error } = await SB.from("reports").insert({ reporter: me_session.user.id, reported: id, reason: picked + (note ? ": " + note : "") });
+      failed = !!error;
+    } catch (_) { failed = true; }
+    if (failed) { send.disabled = false; send.textContent = "Send report"; toast("Couldn't send the report. Check your connection and try again."); return; }
+    const alsoBlock = $("reportAlsoBlock").checked;
+    closeReportSheet(true);
+    toast("Thanks. We'll look at it within 24 hours.");
+    if (alsoBlock) await blockQuietly(id, uname);
+  };
+  ov.style.display = "flex";
+  return new Promise(r => { reportAnswer = r; });
+}
+// Block without asking again: the box on the report sheet was the question.
+async function blockQuietly(id, uname) {
+  try {
+    const { error } = await SB.from("blocks").insert({ blocker: me_session.user.id, blocked: id });
+    if (error && error.code !== "23505") { toast("Reported, but couldn't block right now. Try Block again."); return false; }
+  } catch (_) { toast("Reported, but couldn't block right now. Try Block again."); return false; }
+  await removeFriend(id);
+  renderFriendRequests(); renderBlocked();
+  toast("Reported and blocked @" + (uname || "them") + ".");
+  return true;
 }
 // What you share with a friend + swipe their taste. Used by the strip at the
 // top of Friends and by the full list (which adds remove / block / report).
@@ -9623,7 +9798,7 @@ function friendDetail(p, mine, withActions) {
     .concat((p.top_artists || []).filter(a => meA.has(String(a).toLowerCase())));
   const fresh = friendFresh(p);
   const det = document.createElement("div"); det.className = "fdet";
-  det.innerHTML =
+  det.innerHTML = statsHtml(p) +
     (chips.length
       ? '<div class="fdet-lbl">You both love</div><div class="fdet-chips">' + chips.slice(0, 8).map(c => '<span>' + esc(c) + '</span>').join("") + '</div>'
       : '<div class="fdet-note">No shared favorites yet — one of you is about to influence the other.</div>') +
@@ -9633,15 +9808,13 @@ function friendDetail(p, mine, withActions) {
         ? '<div class="fdet-note">You’ve already heard everything they shared ✓</div>'
         : '<div class="fdet-note">Their recent Finds will show up here once they share some.</div>'));
   if (Pro.shown("blend") && Blend.can(p)) det.innerHTML += '<button class="btn-mini ghost fdet-blend" style="margin-top:8px;">🥣 Blend our tastes into a recipe</button>';
-  if (withActions) det.innerHTML += '<div class="fdet-actions"><button class="btn-mini ghost fdet-rm">Remove friend</button><button class="btn-mini ghost fdet-block">Block</button><button class="btn-mini ghost fdet-report">Report</button></div>';
+  if (withActions) det.innerHTML += '<div class="fdet-actions"><button class="btn-mini ghost fdet-more" aria-label="More for @' + esc(p.username) + ': remove, block or report">•••</button></div>';
   const sw = det.querySelector(".fdet-swipe");
   if (sw) sw.onclick = (e) => { e.stopPropagation(); startTasteSwipe(p, fresh); };
   const bl = det.querySelector(".fdet-blend");
   if (bl) bl.onclick = (e) => { e.stopPropagation(); Blend.start(p, bl); };
   if (withActions) {
-    det.querySelector(".fdet-rm").onclick = (e) => { e.stopPropagation(); removeFriend(p.id); toast("Removed @" + p.username); };
-    det.querySelector(".fdet-block").onclick = (e) => { e.stopPropagation(); blockUser(p.id, p.username); };
-    det.querySelector(".fdet-report").onclick = (e) => { e.stopPropagation(); reportUser(p.id, p.username); };
+    det.querySelector(".fdet-more").onclick = (e) => { e.stopPropagation(); friendMore(p.id, p.username); };
   }
   return det;
 }
@@ -9740,7 +9913,7 @@ async function renderFriendRequests() {
       const row = document.createElement("div"); row.className = "inbox-row";
       row.innerHTML = '<div class="inbox-ic">🤝</div><div class="inbox-body"><b>@' + esc(uname) + '</b> wants to be friends' +
         '<div class="inbox-sub">' + timeAgo(r.created_at) + '</div></div>' +
-        '<button class="btn-mini freq-ok">Accept</button><button class="btn-mini ghost freq-no" aria-label="Decline">✕</button><button class="btn-mini ghost freq-block" aria-label="Block" title="Block">🚫</button><button class="btn-mini ghost freq-report" aria-label="Report" title="Report">🚩</button>';
+        '<button class="btn-mini freq-ok">Accept</button><button class="btn-mini ghost freq-no" aria-label="Decline">✕</button><button class="btn-mini ghost freq-more" aria-label="More: block or report">•••</button>';
       row.querySelector(".freq-ok").onclick = async () => {
         try {
           await SB.from("friendships").update({ status: "accepted" }).eq("user_id", r.user_id).eq("friend_id", me_session.user.id);
@@ -9755,11 +9928,7 @@ async function renderFriendRequests() {
         try { await SB.from("friendships").delete().eq("user_id", r.user_id).eq("friend_id", me_session.user.id); } catch (_) {}
         renderFriendRequests(); renderActivity();
       };
-      row.querySelector(".freq-block").onclick = async () => {
-        await blockUser(r.user_id, uname);
-        renderFriendRequests();
-      };
-      row.querySelector(".freq-report").onclick = async () => { await reportUser(r.user_id, uname); };
+      row.querySelector(".freq-more").onclick = () => friendMore(r.user_id, uname, { request: true, after: renderFriendRequests });
       wrap.appendChild(row);
     });
   } catch (e) { wrap.innerHTML = ""; /* pre-migration database — requests simply don't exist yet */ }
