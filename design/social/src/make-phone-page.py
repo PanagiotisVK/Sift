@@ -66,7 +66,7 @@ for slug in ORDER:
         continue
     title, s = sections(os.path.join(d, "caption.txt"))
     ig = s.get("ig") or s.get("tiktok", "")
-    src = f"posts/{slug}/video.mp4"
+    src = f"posts/{slug}/video.mp4?v={int(os.path.getmtime(os.path.join(d, 'video.mp4')))}"
     sound = SOUND.get(slug, "Silent: add a sound that fits the genre in Instagram (low volume).")
     cards['r:' + slug] = (
         f'<section id="r-{slug}"><h2>{html.escape(title)}</h2><p class="note">{html.escape(sound)}</p>'
