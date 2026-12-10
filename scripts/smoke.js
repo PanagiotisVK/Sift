@@ -150,6 +150,8 @@ async function landing(userAgent, url, touch) {
     "find with a very long title": `renderShareCard("find", { title: "${"Extended Sunrise Mix ".repeat(12)}", artist: "${"Long Band Name ".repeat(10)}" })`,
     "find with one unbroken 200-letter word": `renderShareCard("find", { title: "${"W".repeat(200)}", artist: "A" })`,
     "find in Greek": `renderShareCard("find", { title: "Συννεφιασμένη Κυριακή", artist: "Βασίλης Τσιτσάνης" })`,
+    "badge": `renderShareCard("badge", { name: "Full week", desc: "Finish Today's 20 seven days in a row.", when: "Dec 9, 2026" })`,
+    "badge with a very long name": `renderShareCard("badge", { name: "${"Record collector ".repeat(8)}", desc: "${"Keep songs you'd never heard. ".repeat(8)}", when: "" })`,
   };
   for (const [name, expr] of Object.entries(CARDS)) {
     const r = await t.ev(expr + `.then(b => createImageBitmap(b).then(i => b.type + " " + i.width + "x" + i.height + " " + (b.size > 20000 ? "ok" : "tiny:" + b.size)))`);
@@ -272,7 +274,7 @@ async function landing(userAgent, url, touch) {
   check("the Friends tab has a place for the blocked list", await t.ev(`!!document.getElementById("blockedList")`) === true);
 
   // ---------- 1.1.5: Shef, the deck, achievements, offline, a new friend ----------
-  st = await t.ev(`["peek","party","wink","windup","throw","watch","shrug","ready","caught","disc","hugOpen","hug","note"]
+  st = await t.ev(`["peek","party","wink","windup","throw","watch","shrug","ready","caught","disc","duo","plate"]
     .filter(k => !/^<svg[\\s\\S]*<\\/svg>$/.test(ShefArt[k]("smile"))).join(",") || "all"`);
   check("every Shef drawing is a whole SVG", st === "all", st);
   // Two cards peek out under the top one, and a button swipe stamps the card it throws.
@@ -308,21 +310,52 @@ async function landing(userAgent, url, touch) {
     state.ach = keep.ach; state.seenCount = keep.seen; state.sentCount = keep.sent; save();
     return quiet + "|" + kept + "|" + cele + "|" + badges; })()`);
   check("achievements unlock, stay unlocked, and the first one celebrates", st === "true|true|flex|First pass|true", st);
-  // A new friend: the first look seeds silently; after that a new one gets the hug,
+  // Genre badges count the chips you've tried and the genres your finds fall into.
+  st = await t.ev(`(() => {
+    const keep = { ach: state.ach, tried: state.genresTried, liked: state.liked };
+    state.ach = {}; state.genresTried = ["House", "Techno", "Jazz", "Funk"];
+    noteGenreTried("House"); noteGenreTried("Not A Genre");
+    const same = state.genresTried.length;
+    noteGenreTried("Disco");
+    const tried = !!state.ach.tried5;
+    state.liked = ["Dance", "Jazz", "Rock", "Pop", "Latin", "Mixed", ""].map((g, i) => ({ id: "g" + i, title: "t", artist: "a", genre: g }));
+    const n = findGenreCount(); achCheck(true);
+    const out = same + "|" + tried + "|" + n + "|" + !!state.ach.genres5 + "|" + !!state.ach.genres10;
+    achQueue.length = 0;
+    state.ach = keep.ach; state.genresTried = keep.tried; state.liked = keep.liked; save();
+    return out; })()`);
+  check("genre badges count genres tried and genres kept", st === "4|true|5|true|false", st);
+  // Today's 20 shows how far the next streak badge is; sharing a badge opens its picture.
+  st = await t.ev(`(async () => {
+    const keep = { streak: state.streak, last: state.lastDailyDone, daily: state.daily, ach: state.ach };
+    state.streak = 4; state.lastDailyDone = dateStr(); ensureDaily(); state.daily.count = 20; state.daily.loves = 3;
+    showDailySheet();
+    const next = document.getElementById("dailyNext").style.display + "|" + document.getElementById("dailyNextTxt").textContent + "|" + document.getElementById("dailyNextBar").style.width;
+    hideDailySheet(false);
+    state.ach = { streak3: Date.now() };
+    showAch(achList().find(a => a.id === "streak3"), false);
+    await document.getElementById("celeShare").onclick();
+    const card = document.getElementById("cardSheet").style.display + "|" + document.getElementById("cardTitle").textContent + "|" + document.getElementById("celeOv").style.display;
+    closeShareCard();
+    state.streak = keep.streak; state.lastDailyDone = keep.last; state.daily = keep.daily; state.ach = keep.ach; save();
+    return next + "|" + card; })()`);
+  check("Today's 20 points at the next streak badge, and a badge shares as a picture",
+    st === "|3 more days to “Full week” ›|57%|flex|Share your achievement|none", st);
+  // A new friend: the first look seeds silently; after that a new one gets the dance,
   // on the Friends tab or right after Accept, and waits otherwise.
   st = await t.ev(`(() => {
-    const keepS = me_session, keepH = state.hugged, keepM = state.friendsMax, scr = document.querySelector(".screen.active").id;
-    me_session = { user: { id: "smoke" } }; state.hugged = {}; showScreen("finds");
+    const keepS = me_session, keepH = state.friendsMet, keepM = state.friendsMax, scr = document.querySelector(".screen.active").id;
+    me_session = { user: { id: "smoke" } }; state.friendsMet = {}; showScreen("finds");
     noteFriends([{ id: "a", username: "amy" }], {});
-    const seeded = document.getElementById("hugOv").style.display;
+    const seeded = document.getElementById("duoOv").style.display;
     noteFriends([{ id: "a" }, { id: "b", username: "maya" }], {});
-    const waited = document.getElementById("hugOv").style.display;
-    hugNow = true; noteFriends([{ id: "a" }, { id: "b", username: "maya" }], {});
-    const out = seeded + "|" + waited + "|" + document.getElementById("hugOv").style.display + "|" + document.getElementById("hugTitle").textContent;
-    closeFriendHug();
-    me_session = keepS; state.hugged = keepH; state.friendsMax = keepM; showScreen(scr); save();
+    const waited = document.getElementById("duoOv").style.display;
+    danceNow = true; noteFriends([{ id: "a" }, { id: "b", username: "maya" }], {});
+    const out = seeded + "|" + waited + "|" + document.getElementById("duoOv").style.display + "|" + document.getElementById("duoTitle").textContent;
+    closeFriendDance();
+    me_session = keepS; state.friendsMet = keepH; state.friendsMax = keepM; showScreen(scr); save();
     return out; })()`);
-  check("a new friend gets the hug once, and only where you'll see it", st === "none|none|flex|You and @maya are friends!", st);
+  check("a new friend gets the dance once, and only where you'll see it", st === "none|none|flex|You and @maya are friends!", st);
   const late =t.events.filter(e => e.method === "Runtime.exceptionThrown").length - thrown.length;
   check("no uncaught exception while sharing", late <= 1, String(late));   // 1 = the rejection this test made on purpose above
   t.close();
